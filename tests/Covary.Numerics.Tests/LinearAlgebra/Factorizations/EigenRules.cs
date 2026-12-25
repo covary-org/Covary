@@ -88,10 +88,12 @@ public class EigenRules
                 var missed = -value * v[i];
                 for (var j = 0; j < v.Length; j++) missed += a[i, j] * v[j];
 
-                // if both sizes are 0, nothing says how large rounding is, and Eigen takes that of the largest entry
+                // two blocks that are a single 0 have the value 0 twice, and a join can leave it only one vector.
+                // Nothing in them says how large rounding is, and Eigen takes that of the largest entry
                 var b = places[i].Block;
-                var own = blocks[b].Largest + size;
-                var room = (own == 0 ? a.LargestMagnitude : own) * longest[b];
+                var isZeroTwice = value == 0 && blocks[b].Largest == 0 && blocks[(b + 1)..].Any(q => q.Largest == 0);
+                var own = isZeroTwice ? a.LargestMagnitude : blocks[b].Largest + size;
+                var room = own * longest[b];
                 for (var q = b + 1; q < blocks.Length; q++) room += problem.LargestJoin(b, q) * longest[q];
 
                 Assert.InRange(missed.Magnitude, 0, VectorShare * room);

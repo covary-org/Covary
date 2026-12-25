@@ -12,13 +12,15 @@ namespace Covary.Numerics.Tests.LinearAlgebra.Factorizations;
 /// </summary>
 public class LinearSystemRules
 {
-    // where A is singular, Lu, BandedLu and SparseLu now and then answer all the same, because their estimate of the
-    // error is too low. A few are the known fault, and more mean that a check is broken
+    // where A is singular, or so nearly that rounding can move x by a tenth, Lu, BandedLu and SparseLu now and then
+    // return a wrong answer, because their estimate of the error is too low. A few are the known fault, issue 234,
+    // and more mean that a check is broken
     [Fact]
     public void Solve_WhenTheAnswerIsChosenFirst_ReturnsItOrThrows()
     {
         const double usualShare = 5e-6; // 43 of 13,200,000 on 25 December 2026
-        var (singular, answered, last) = (0, 0, "");
+        const double uncertainShare = 7e-7; // 2 of 2,990,000 on 25 December 2026
+        var (singular, answered, uncertain, wrong, last) = (0, 0, 0, 0, "");
         Property.ForAll(Matrices, Digits, Halves, (known, digits, halves) =>
         {
             var system = new ChosenSystem(known, digits, halves);
@@ -33,7 +35,9 @@ public class LinearSystemRules
 
             // Lu and BandedLu mostly answer the same matrices, so count the matrices and not the answers
             if (known.Weak == 0) singular++;
-            if (isAnswered) answered++;
+            else if (system.IsUncertain) uncertain++;
+            if (isAnswered && known.Weak == 0) answered++;
+            else if (isAnswered) wrong++;
             if (!known.IsSymmetric) return;
             system.AssertSolvedOrRefused("Cholesky", (a, b) => Cholesky<double>.Factorize(a).Solve(b), inUnits: true);
 
@@ -48,7 +52,7 @@ public class LinearSystemRules
                 {
                     system.AssertSolvedOrRefused(solver, solve);
                 }
-                catch (XunitException error) when (known.Weak == 0)
+                catch (XunitException error) when (system.IsUncertain)
                 {
                     isAnswered = true;
                     last = $"{error.Message}: {JsonSerializer.Serialize(new { known, digits })}";
@@ -56,9 +60,11 @@ public class LinearSystemRules
             }
         }).CheckOn(500, turns: 2);
 
-        var result = $"{answered} of {singular} singular matrices got an answer. The last: {last}";
+        var result = $"{answered} of {singular} singular matrices got an answer, and {wrong} of {uncertain} that are " +
+            $"nearly singular a wrong one. The last: {last}";
         TestContext.Current.TestOutputHelper?.WriteLine(result);
         Assert.True(answered <= Rules.MostOf(singular, usualShare), result);
+        Assert.True(wrong <= Rules.MostOf(uncertain, uncertainShare), result);
     }
 
     /// <summary>Nothing is weak, or A is singular, or one pivot is 1/2, 1/4 and so on, down to 2^-60.</summary>
@@ -110,11 +116,15 @@ public class LinearSystemRules
         // as MostLost, but if the halves were equal
         private readonly double _lostToRounding;
 
+        // it can take a second, and is seldom needed
+        private readonly Lazy<Vector<double>?> _exact;
+
         public ChosenSystem(KnownFactors known, int[] digits, double[] halves)
         {
             var n = known.Size;
             _known = known;
             _a = known.A();
+            _exact = new(SolveExactly);
             _x = Vector<double>.Create(n, i => digits[i % digits.Length] / known.ColumnUnit(i));
             _deviations = [.. Enumerable.Range(0, n).Select(i => known.IsSymmetric ? Math.Sqrt(_a[i, i]) : 1)];
 
@@ -158,6 +168,9 @@ public class LinearSystemRules
         /// <summary>True if no solver may refuse, unless the unknowns are far apart in size.</summary>
         public bool HasToBeSolved => MostLost * _rowsApart < EasyLoss;
 
+        /// <summary>Whether rounding A and b can move x by a tenth or more, so that a refusal is right.</summary>
+        public bool IsUncertain => _room.Max() >= _x.ToArray().Max(Math.Abs) / 10;
+
         /// <summary>
         /// Checks for x, to the accuracy that A allows. If it leaves few digits or none, a refusal is right as well.
         /// </summary>
@@ -198,8 +211,25 @@ public class LinearSystemRules
 
             // it promises a tenth, but by an estimate that can be a few times too low
             var off = (answer - _x).ToArray().Select(Of).Max();
-            Assert.True(
-                off <= Math.Min(10 * room * lost, size / 2), $"{solver} is {off / size:G2} of the size of x off");
+            if (off <= Math.Min(10 * room * lost, size / 2)) return;
+
+            // storing b rounds it. If that alone moves the answer by a tenth, x is no judge, but the exact one still is
+            if (_exact.Value is { } exact && (exact - _x).ToArray().Select(Of).Max() >= size / 10)
+            {
+                off = (answer - exact).ToArray().Select(Of).Max();
+                size = inUnits ? exact.ToArray().Select(Of).Sum() : exact.ToArray().Select(Of).Max();
+                if (off <= size / 2) return;
+            }
+
+            Assert.Fail($"{solver} is {off / size:G2} of the size of x off");
+        }
+
+        /// <summary>The answer for A and b as they are stored, or null if that A is singular.</summary>
+        private Vector<double>? SolveExactly()
+        {
+            var x = ExactEquations.Solve(
+                [.. _b.Select((right, i) => _a.Row(i).ToArray().Append(right).Select(v => (Fraction)v).ToArray())]);
+            return x is null ? null : Vector<double>.From([.. x.Select(value => value.ToDouble())]);
         }
 
         private void MoveUpperHalf(double[] shares, Matrix<double> moved)
