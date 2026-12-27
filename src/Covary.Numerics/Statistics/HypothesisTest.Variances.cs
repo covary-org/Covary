@@ -42,11 +42,11 @@ public static partial class HypothesisTest
 
     /// <summary>
     /// Levene's test of whether two or more populations have the same variance, with medians (the Brown-Forsythe test).
-    /// It also works if they are not normal, where the $F$ test and Bartlett's test go badly wrong. Each group needs at
+    /// It also works if they are not normal, where the F test and Bartlett's test go badly wrong. Each group needs at
     /// least three values.
     /// </summary>
     /// <returns>
-    /// $F$, the variance between the groups over the variance within them, of the distances from the medians, and its
+    /// F, the variance between the groups over the variance within them, of the distances from the medians, and its
     /// p-value.
     /// </returns>
     /// <remarks>

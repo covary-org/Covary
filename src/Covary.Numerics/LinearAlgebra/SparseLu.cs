@@ -5,11 +5,11 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.LinearAlgebra;
 
 /// <summary>
-/// The LU factorisation of a sparse square matrix $A$ that need not be symmetric, to solve $Ax = b$ directly, as for
+/// The LU factorisation of a sparse square matrix A that need not be symmetric, to solve $Ax = b$ directly, as for
 /// heat in a moving liquid, an electric circuit or a Markov chain.
 /// </summary>
 /// <remarks>
-/// It is Gaussian elimination, as in <see cref="Lu{T}"/>, in an order that keeps the factors sparse. If $A$ is
+/// It is Gaussian elimination, as in <see cref="Lu{T}"/>, in an order that keeps the factors sparse. If A is
 /// symmetric and positive definite, <see cref="SparseCholesky{T}"/> is faster. In a large grid in three dimensions, or
 /// a large network with many links across it, the factors fill up, so try <see cref="Gmres{T}"/> first.
 /// <para>
@@ -45,9 +45,9 @@ public sealed class SparseLu<T> where T : IFloatingPointIeee754<T>
         _upper = Array.ConvertAll(unknowns, _ => new List<(int Step, T Value)>());
     }
 
-    /// <summary>Finds what elimination does to $A$, so that Solve only has to do it to $b$.</summary>
+    /// <summary>Finds what elimination does to A, so that Solve only has to do it to b.</summary>
     /// <exception cref="CalculationException">
-    /// $A$ is singular, to within rounding: one of its rows is a combination of the others. A pivot counts as 0 under
+    /// A is singular, to within rounding: one of its rows is a combination of the others. A pivot counts as 0 under
     /// 100 epsilon of what elimination took from it, or about $2 \times 10^{-14}$ for a double.
     /// </exception>
     public static SparseLu<T> Factorize(SparseMatrix<T> a)
@@ -155,7 +155,7 @@ public sealed class SparseLu<T> where T : IFloatingPointIeee754<T>
         return isNearlyAsLarge ? diagonal : best;
     }
 
-    /// <summary>Finds $x$ where $Ax = b$, for the matrix $A$ that was factorised.</summary>
+    /// <summary>Finds x where $Ax = b$, for the matrix A that was factorised.</summary>
     /// <remarks>As in Lu, the error is compared with the largest unknown.</remarks>
     /// <exception cref="CalculationException">
     /// Rounding can change an unknown by a tenth of the largest one or more.

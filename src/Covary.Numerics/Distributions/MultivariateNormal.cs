@@ -93,7 +93,7 @@ public sealed class MultivariateNormal
         new(mean, covariance, variancesBefore);
 
     /// <summary>
-    /// Fits by maximum likelihood, so the covariance divides by $n$: for $n - 1$, multiply it by <c>n / (n - 1.0)</c>.
+    /// Fits by maximum likelihood, so the covariance divides by n: for $n - 1$, multiply it by <c>n / (n - 1.0)</c>.
     /// </summary>
     /// <param name="points">
     /// Independent points, a row for each. With no more rows than columns, or columns with a fixed total such as 100%,
@@ -134,7 +134,7 @@ public sealed class MultivariateNormal
     public Matrix<double> Covariance => _covariance.Copy();
 
     /// <summary>
-    /// The log of the density at $x$, which has one value for each entry of the mean. For a nearly singular covariance
+    /// The log of the density at x, which has one value for each entry of the mean. For a nearly singular covariance
     /// it may only be right to about $10^{-4}$, because the covariance itself is rounded. For many points, write
     /// <c>points.Sum(p => normal.LogDensity(p))</c>.
     /// </summary>

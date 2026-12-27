@@ -151,7 +151,7 @@ public static partial class HypothesisTest
     /// <remarks>
     /// The p-value adds up all tables with the same totals that are no more likely than this one, as SciPy does. R also
     /// counts one that is up to 1e-7 more likely, so its p-value can be larger. SciPy's statistic is the odds ratio,
-    /// $ad / (bc)$ if the rows are $a$, $b$ and $c$, $d$. The time grows with the counts, so if all four are in the
+    /// $ad / (bc)$ if the rows are a, b and c, d. The time grows with the counts, so if all four are in the
     /// millions, use <see cref="ChiSquaredIndependence"/>.
     /// <para>
     /// For a one-sided p-value, if you predicted a large <c>table[0, 0]</c>, use

@@ -73,7 +73,7 @@ public sealed class Matrix<T>(int rows, int columns) where T : INumberBase<T>
     }
 
     /// <summary>
-    /// Builds a matrix where $(i, j)$ and $(j, i)$ are equal. Asks for each pair once, with $j$ at most $i$.
+    /// Builds a matrix where $(i, j)$ and $(j, i)$ are equal. Asks for each pair once, with j at most i.
     /// </summary>
     public static Matrix<T> CreateSymmetric(int size, Func<int, int, T> entry)
     {
@@ -173,7 +173,7 @@ public sealed class Matrix<T>(int rows, int columns) where T : INumberBase<T>
     }
 
     /// <summary>
-    /// Multiplies row $i$ by <c>factors[i]</c>. This is $DA$, where $D$ has the factors on its diagonal and 0
+    /// Multiplies row i by <c>factors[i]</c>. This is $DA$, where D has the factors on its diagonal and 0
     /// elsewhere.
     /// </summary>
     public Matrix<T> ScaleRows(ReadOnlySpan<T> factors)
@@ -258,7 +258,7 @@ public sealed class Matrix<T>(int rows, int columns) where T : INumberBase<T>
     }
 
     /// <summary>
-    /// Multiplies two matrices (matrix multiplication). Entry $(i, j)$ is row $i$ of the first times column $j$ of the
+    /// Multiplies two matrices (matrix multiplication). Entry $(i, j)$ is row i of the first times column j of the
     /// second.
     /// </summary>
     public static Matrix<T> operator *(Matrix<T> first, Matrix<T> second)

@@ -4,7 +4,7 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.SpecialFunctions;
 
 /// <summary>
-/// The Bessel functions $J_\nu$, $Y_\nu$, $I_\nu$ and $K_\nu$ of any order $\nu$ from 0 up, whole or not. $J$ and $Y$
+/// The Bessel functions $J_\nu$, $Y_\nu$, $I_\nu$ and $K_\nu$ of any order $\nu$ from 0 up, whole or not. J and Y
 /// are the waves of something round, such as a drum or a ripple, and $I$ and $K$ are the growth and decay of heat in a
 /// cylinder.
 /// </summary>
@@ -27,11 +27,11 @@ public static class BesselFunction
 
     /// <summary>The Bessel function of the first kind, which is finite at 0.</summary>
     /// <param name="order">From 0 to 1,000,000.</param>
-    /// <param name="x">At least 0. For a whole order $n$, $J_n(-x) = (-1)^nJ_n(x)$.</param>
+    /// <param name="x">At least 0. For a whole order n, $J_n(-x) = (-1)^nJ_n(x)$.</param>
     /// <remarks>
     /// About 14 digits are right, or 12 for an order near 1,000,000, for answers down to $10^{-300}$. For an order
-    /// below $x$ it is a wave of height $\sqrt{2 / (\pi x)}$. Close to one of its zeros, such as 2.4048 for order 0,
-    /// the error is about $10^{-14}$ of that height, or $10^{-12}$ for an order near 1,000,000, and not of $J$, which
+    /// below x it is a wave of height $\sqrt{2 / (\pi x)}$. Close to one of its zeros, such as 2.4048 for order 0,
+    /// the error is about $10^{-14}$ of that height, or $10^{-12}$ for an order near 1,000,000, and not of J, which
     /// is nearly 0.
     /// </remarks>
     public static double J(double order, double x)
@@ -74,7 +74,7 @@ public static class BesselFunction
 
     /// <summary>The modified Bessel function of the first kind, which grows like $e^x / \sqrt{x}$.</summary>
     /// <param name="order">From 0 to 1,000,000.</param>
-    /// <param name="x">At least 0. For a whole order $n$, $I_n(-x) = (-1)^nI_n(x)$.</param>
+    /// <param name="x">At least 0. For a whole order n, $I_n(-x) = (-1)^nI_n(x)$.</param>
     /// <remarks>
     /// About 12 digits are right, or 9 for an order near 1,000,000. It is infinity above about $x = 713$, where LogI
     /// still has a value.
@@ -132,7 +132,7 @@ public static class BesselFunction
     }
 
     /// <summary>
-    /// The log of $K$, for an $x$ or an order where $K$ itself is too small or too large for a double.
+    /// The log of K, for an x or an order where K itself is too small or too large for a double.
     /// </summary>
     /// <param name="order">From 0 to 1,000,000.</param>
     /// <param name="x">At least $10^{-300}$.</param>

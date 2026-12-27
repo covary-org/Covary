@@ -16,7 +16,7 @@ namespace Covary.Numerics.Distributions;
 /// $\mu - \sigma / \xi$. For the smallest of many values, change all the signs.
 /// <para>
 /// For probabilities, about 12 digits are right, and for the variance about 10. Next to an end of the range, rounding
-/// $x$ costs some of them.
+/// x costs some of them.
 /// </para>
 /// </remarks>
 public sealed record GeneralizedExtremeValue : IContinuousDistribution
@@ -124,7 +124,7 @@ public sealed record GeneralizedExtremeValue : IContinuousDistribution
     private double LogMeanPower => GammaFunction.EulersConstant + Shape * GammaFunction.LogAboveTangent(-Shape);
 
     /// <summary>
-    /// The probability density function: probability per unit of $x$, so it can be above 1. It is infinite at the upper
+    /// The probability density function: probability per unit of x, so it can be above 1. It is infinite at the upper
     /// end for a shape below -1.
     /// </summary>
     public double Density(double x)
@@ -148,7 +148,7 @@ public sealed record GeneralizedExtremeValue : IContinuousDistribution
         return logPower - Math.Exp(-y) - Math.Log(Scale);
     }
 
-    /// <summary>The cumulative distribution function: the probability of $x$ or less.</summary>
+    /// <summary>The cumulative distribution function: the probability of x or less.</summary>
     public double CumulativeProbability(double x)
     {
         // of many independent values, the number above x has a Poisson distribution. The largest is x or less when that
@@ -156,11 +156,11 @@ public sealed record GeneralizedExtremeValue : IContinuousDistribution
         return Math.Exp(-ExpectedAbove(x));
     }
 
-    /// <summary>The probability of more than $x$.</summary>
+    /// <summary>The probability of more than x.</summary>
     public double ProbabilityAbove(double x) => -ExpMinusOne(-ExpectedAbove(x));
 
     /// <summary>
-    /// The inverse of the cumulative distribution function: the $x$ with this probability below it. For the highest
+    /// The inverse of the cumulative distribution function: the x with this probability below it. For the highest
     /// level in a year, <c>Quantile(0.99)</c> is the 100-year flood: a year has a chance of 1/100 to be above it.
     /// </summary>
     /// <param name="probability">

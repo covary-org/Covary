@@ -86,15 +86,15 @@ public sealed class BayesianLinearRegression
         Residuals = rest + _u * Vector<double>.Create(along.Length, k => along[k] * Average(noise => Doubt(k, noise)));
     }
 
-    /// <summary>How far each $y$ is above the mean of the line there, in the order they were given.</summary>
+    /// <summary>How far each y is above the mean of the line there, in the order they were given.</summary>
     public Vector<double> Residuals { get; }
 
-    /// <summary>The mean of what is known about the standard deviation of the noise, in the units of $y$.</summary>
+    /// <summary>The mean of what is known about the standard deviation of the noise, in the units of y.</summary>
     public double NoiseStandardDeviation { get; }
 
     /// <summary>
     /// The log of the marginal likelihood, also called the evidence: how well the inputs and their priors predicted
-    /// $y$. For two choices with the same $y$, <c>Math.Exp</c> of the difference is the Bayes factor.
+    /// y. For two choices with the same y, <c>Math.Exp</c> of the difference is the Bayes factor.
     /// </summary>
     /// <remarks>
     /// Compare only priors that you mean: one that is ten times as wide can make the marginal likelihood ten times
@@ -108,8 +108,8 @@ public sealed class BayesianLinearRegression
 
     /// <summary>Fits a line to the points $(x_i, y_i)$. It needs at least four.</summary>
     /// <param name="x">Where each point was measured.</param>
-    /// <param name="y">What was measured there, in the same order as $x$.</param>
-    /// <param name="slope">What you expect of the slope: how much $y$ changes when $x$ goes up by 1.</param>
+    /// <param name="y">What was measured there, in the same order as x.</param>
+    /// <param name="slope">What you expect of the slope: how much y changes when x goes up by 1.</param>
     /// <inheritdoc cref="Fit(Matrix{double}, ReadOnlySpan{double}, ReadOnlySpan{Normal})" path="/exception" />
     public static BayesianLinearRegression Fit(ReadOnlySpan<double> x, ReadOnlySpan<double> y, Normal slope)
     {
@@ -119,7 +119,7 @@ public sealed class BayesianLinearRegression
     }
 
     /// <summary>
-    /// Fits several inputs at once, with one row in $x$ for each point and one column for each input. Do not add a
+    /// Fits several inputs at once, with one row in x for each point and one column for each input. Do not add a
     /// column of ones, because the intercept is fitted for you. It needs at least three more points than inputs.
     /// </summary>
     /// <param name="x">An input may be a linear combination of others, because the priors share the slope out.</param>
@@ -130,7 +130,7 @@ public sealed class BayesianLinearRegression
     /// out.
     /// </param>
     /// <exception cref="CalculationException">
-    /// The points lie on a line, to within about 1e-15 of $y$ and of the line of the prior means, so nothing shows the
+    /// The points lie on a line, to within about 1e-15 of y and of the line of the prior means, so nothing shows the
     /// size of the noise. Or one prior is so much wider than another that rounding hides the other input: about
     /// $10^{14}$ times for inputs of the same size, and less if the two inputs are almost the same.
     /// </exception>
@@ -214,7 +214,7 @@ public sealed class BayesianLinearRegression
         return Posterior(Vector<double>.From(weights), height: 0, noiseShare: 0);
     }
 
-    /// <summary>What is known about the height of the line at $x$.</summary>
+    /// <summary>What is known about the height of the line at x.</summary>
     /// <remarks>Far from the points it is a guess, because nothing there shows that the line stays straight.</remarks>
     public IContinuousDistribution Predict(double x) => Predict([x]);
 
@@ -226,7 +226,7 @@ public sealed class BayesianLinearRegression
         return Posterior(FromMean(x), _meanY, noiseShare: 1.0 / _rest.Length);
     }
 
-    /// <summary>Where one new $y$ at $x$ may be. It has noise of its own, so this is wider than the line.</summary>
+    /// <summary>Where one new y at x may be. It has noise of its own, so this is wider than the line.</summary>
     public IContinuousDistribution PredictObservation(double x) => PredictObservation([x]);
 
     /// <inheritdoc cref="PredictObservation(double)" />
@@ -234,8 +234,8 @@ public sealed class BayesianLinearRegression
         Posterior(FromMean(x), _meanY, noiseShare: 1 + 1.0 / _rest.Length);
 
     /// <summary>
-    /// How well each $y$ is predicted by all the other points: the log of the density that they give to it. Of two fits
-    /// to the same $y$, the one with the larger sum is likely to predict new points better.
+    /// How well each y is predicted by all the other points: the log of the density that they give to it. Of two fits
+    /// to the same y, the one with the larger sum is likely to predict new points better.
     /// </summary>
     /// <remarks>
     /// A confidence interval for the mean of the differences, point by point, says how sure that is.

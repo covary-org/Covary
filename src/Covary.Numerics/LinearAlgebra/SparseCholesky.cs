@@ -5,13 +5,13 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.LinearAlgebra;
 
 /// <summary>
-/// The Cholesky factorisation of a sparse matrix $A$ that is symmetric and positive definite, to solve $Ax = b$
+/// The Cholesky factorisation of a sparse matrix A that is symmetric and positive definite, to solve $Ax = b$
 /// directly.
 /// </summary>
 /// <remarks>
 /// Use it where the factor stays sparse, as for a grid in two dimensions or a road network, and above all for several
-/// $b$ or a badly conditioned $A$. In a large grid in three dimensions the factor fills up, and
-/// <see cref="ConjugateGradient{T}"/> is faster. If $A$ is not symmetric, use <see cref="SparseLu{T}"/>.
+/// b or a badly conditioned A. In a large grid in three dimensions the factor fills up, and
+/// <see cref="ConjugateGradient{T}"/> is faster. If A is not symmetric, use <see cref="SparseLu{T}"/>.
 /// </remarks>
 public sealed class SparseCholesky<T> where T : IFloatingPointIeee754<T>
 {
@@ -36,16 +36,18 @@ public sealed class SparseCholesky<T> where T : IFloatingPointIeee754<T>
         LogDeterminant = T.CreateChecked(2) * diagonal.Aggregate(T.Zero, (sum, value) => sum + T.Log(value));
     }
 
-    /// <summary>$\log \det A$. The determinant itself is often too small or too large to store.</summary>
+    /// <summary>
+    /// The log of the determinant, $\log \det A$. The determinant itself is often too small or too large to store.
+    /// </summary>
     public T LogDeterminant { get; }
 
-    /// <summary>Factorises $A$ into $LL^T$, with its rows and columns in another order.</summary>
+    /// <summary>Factorises A into $LL^T$, with its rows and columns in another order.</summary>
     /// <param name="a">
     /// Both halves have to be stored. They may differ by rounding, as in <see cref="Cholesky{T}"/>: for a double, by up
     /// to $6 \times 10^{-6}$ of the product of the two standard deviations.
     /// </param>
     /// <exception cref="CalculationException">
-    /// $A$ is not positive definite, or so close to singular that rounding can change an answer by a tenth or more. The
+    /// A is not positive definite, or so close to singular that rounding can change an answer by a tenth or more. The
     /// limit is a condition number of about $5 \times 10^{14}$ in the 1-norm for a double, as in Cholesky.
     /// </exception>
     public static SparseCholesky<T> Factorize(SparseMatrix<T> a)
@@ -127,7 +129,7 @@ public sealed class SparseCholesky<T> where T : IFloatingPointIeee754<T>
                * T.CreateChecked(Conditioning.EstimateNorm<T>(_a.Rows, SolveC, SolveC));
     }
 
-    /// <summary>Finds $x$ where $Ax = b$, for the matrix $A$ that was factorised.</summary>
+    /// <summary>Finds x where $Ax = b$, for the matrix A that was factorised.</summary>
     /// <remarks>As in Lu, the error is compared with the largest unknown.</remarks>
     /// <exception cref="CalculationException">
     /// Rounding can change an unknown by a tenth of the largest one or more.

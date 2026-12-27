@@ -5,7 +5,7 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Optimization;
 
 /// <summary>
-/// The L-BFGS method: BFGS with a limited memory, for thousands of unknowns. For $n$ unknowns Bfgs keeps an
+/// The L-BFGS method: BFGS with a limited memory, for thousands of unknowns. For n unknowns Bfgs keeps an
 /// $n \times n$ matrix, and this keeps the last 10 steps. It can also keep each input within limits.
 /// </summary>
 /// <remarks>
@@ -47,8 +47,8 @@ public sealed class LimitedMemoryBfgs<T> : IGradientOptimizer<T>
     /// those that are on it, and where the objective only gets lower beyond it. Such an input is exactly equal to its
     /// limit in the result, and its gradient there is not 0.
     /// <para>
-    /// For $x^2$ with $x$ at least 3 the answer is 3, where the gradient is 6. Lower values lie towards 0, but $x$ may
-    /// not go there. Moving the limit by a small $d$ would change the lowest value by about $6 d$.
+    /// For $x^2$ with x at least 3 the answer is 3, where the gradient is 6. Lower values lie towards 0, but x may
+    /// not go there. Moving the limit by a small d would change the lowest value by about $6 d$.
     /// </para>
     /// </remarks>
     /// <exception cref="ArgumentException">
@@ -67,7 +67,7 @@ public sealed class LimitedMemoryBfgs<T> : IGradientOptimizer<T>
     /// value on a limit, as $\log(x)$ has none at 0.
     /// </summary>
     /// <remarks>
-    /// Each step asks for at least $2 n + 1$ values for $n$ inputs, so write a gradient if there are many. Scale the
+    /// Each step asks for at least $2 n + 1$ values for n inputs, so write a gradient if there are many. Scale the
     /// inputs to a size near 1, as the estimate looks $6 \times 10^{-6}$ to each side (in double), and divide the
     /// objective by its usual size. An input held by two equal limits has a gradient of 0, as there is no value beside
     /// it to compare.

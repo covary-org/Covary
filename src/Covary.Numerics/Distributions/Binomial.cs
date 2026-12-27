@@ -5,8 +5,8 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// The number of successes $k$ in $n$ independent trials, such as the number of heads in 10 flips of a coin:
-/// $P(k) = \binom{n}{k} p^k (1 - p)^{n-k}$, where $p$ is the probability of success in each trial.
+/// The number of successes k in n independent trials, such as the number of heads in 10 flips of a coin:
+/// $P(k) = \binom{n}{k} p^k (1 - p)^{n-k}$, where p is the probability of success in each trial.
 /// </summary>
 /// <remarks>
 /// For probabilities, about 12 digits are right, and 10 far out in the tails of a billion trials.
@@ -15,8 +15,8 @@ public sealed record Binomial
 {
     private readonly Bernoulli _trial;
 
-    /// <param name="trials">The number of trials $n$.</param>
-    /// <param name="successProbability">The probability $p$ of success in each trial, from 0 to 1.</param>
+    /// <param name="trials">The number of trials n.</param>
+    /// <param name="successProbability">The probability p of success in each trial, from 0 to 1.</param>
     public Binomial(int trials, double successProbability)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(trials);
@@ -25,10 +25,10 @@ public sealed record Binomial
         _trial = new Bernoulli(successProbability);
     }
 
-    /// <summary>The number of trials $n$.</summary>
+    /// <summary>The number of trials n.</summary>
     public int Trials { get; }
 
-    /// <summary>The probability $p$ of success in each trial.</summary>
+    /// <summary>The probability p of success in each trial.</summary>
     public double SuccessProbability => _trial.SuccessProbability;
 
     /// <summary>The mean, $np$.</summary>

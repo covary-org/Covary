@@ -15,7 +15,7 @@ public static partial class HypothesisTest
     /// How many steps back to look. Start with 10, or two periods if there is a season, but at most a fifth of the
     /// values (Hyndman and Athanasopoulos, Forecasting: Principles and Practice).
     /// </param>
-    /// <returns>$Q$, which grows with the autocorrelation at every lag, and its approximate p-value.</returns>
+    /// <returns>Q, which grows with the autocorrelation at every lag, and its approximate p-value.</returns>
     /// <remarks>
     /// To see which lag it is, plot <see cref="CrossCorrelation.Between"/> of the values with themselves. Noise mostly
     /// stays within $2 / \sqrt{n}$ of 0. A large p-value does not show that the values are independent, because they
@@ -26,7 +26,7 @@ public static partial class HypothesisTest
     /// some of the noise, such as a curve with many parameters or a Gaussian process with a short length scale.
     /// </para>
     /// <para>
-    /// If the values of $c$ points before are inputs of the fit, as in an ARIMA model, the p-value is too large. Use
+    /// If the values of c points before are inputs of the fit, as in an ARIMA model, the p-value is too large. Use
     /// <c>new ChiSquared(lags - c).ProbabilityAbove(Statistic)</c> then.
     /// </para>
     /// </remarks>

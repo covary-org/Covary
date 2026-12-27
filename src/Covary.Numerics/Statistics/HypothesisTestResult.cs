@@ -3,7 +3,7 @@ namespace Covary.Numerics.Statistics;
 /// <summary>
 /// How surprising some values would be under a null hypothesis, such as "the two groups have the same mean".
 /// </summary>
-/// <param name="Statistic">The number that the test is based on, such as $t$ or $\chi^2$.</param>
+/// <param name="Statistic">The number that the test is based on, such as t or $\chi^2$.</param>
 /// <param name="PValue">The probability of a statistic at least this extreme if the null hypothesis is true.</param>
 /// <remarks>
 /// The p-value is not the probability that the null hypothesis is true. A large one does not show that nothing differs,
@@ -14,7 +14,7 @@ namespace Covary.Numerics.Statistics;
 public record HypothesisTestResult(double Statistic, double PValue);
 
 /// <summary>The result of a test that compares its statistic with a well-known distribution.</summary>
-/// <param name="Statistic">The number that the test is based on, such as $t$ or $\chi^2$.</param>
+/// <param name="Statistic">The number that the test is based on, such as t or $\chi^2$.</param>
 /// <param name="PValue">The probability of a statistic at least this extreme if the null hypothesis is true.</param>
 /// <param name="NullDistribution">
 /// The distribution that the test compares the statistic with. If the null hypothesis is true, the statistic has it, or
@@ -48,7 +48,7 @@ public enum PValueMethod
     Asymptotic,
 
     /// <summary>
-    /// From random shuffles, so it is never less than $1 / (n + 1)$ for $n$ shuffles. Only Kendall has it.
+    /// From random shuffles, so it is never less than $1 / (n + 1)$ for n shuffles. Only Kendall has it.
     /// </summary>
     Permutation,
 }

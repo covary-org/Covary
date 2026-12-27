@@ -17,12 +17,12 @@ public static partial class HypothesisTest
     private const int LargestExactDifferences = 1_023;
 
     /// <summary>
-    /// The Mann-Whitney $U$ test, or Wilcoxon's rank-sum test: whether the values of one population tend to be larger
+    /// The Mann-Whitney U test, or Wilcoxon's rank-sum test: whether the values of one population tend to be larger
     /// than those of another.
     /// </summary>
     /// <returns>
-    /// $U$, which counts the pairs of a value from first and a smaller one from second, with ties as half, and a
-    /// two-sided p-value. If neither population tends to be larger, $U$ is about half of the pairs.
+    /// U, which counts the pairs of a value from first and a smaller one from second, with ties as half, and a
+    /// two-sided p-value. If neither population tends to be larger, U is about half of the pairs.
     /// </returns>
     /// <remarks>
     /// It compares medians only if both populations have the same shape. If the shapes differ, equal medians can give a
@@ -136,12 +136,12 @@ public static partial class HypothesisTest
     /// some groups tend to be larger. It shuffles the values between the groups, as <see cref="Permutation"/> does.
     /// </summary>
     /// <returns>
-    /// $H$, which is 0 if every group has the same mean rank, and its p-value, at least $1 / (n + 1)$ for $n$ shuffles.
+    /// H, which is 0 if every group has the same mean rank, and its p-value, at least $1 / (n + 1)$ for n shuffles.
     /// </returns>
     /// <remarks>
     /// A small p-value does not say which group differs. Only values that are exactly equal are ties. SciPy and R
-    /// compare $H$ with a chi-squared distribution, which is only close for large groups. For three groups of 5, a
-    /// p-value of 0.009 becomes 0.018. To do the same for $k$ groups, use
+    /// compare H with a chi-squared distribution, which is only close for large groups. For three groups of 5, a
+    /// p-value of 0.009 becomes 0.018. To do the same for k groups, use
     /// <c>new ChiSquared(k - 1).ProbabilityAbove(Statistic)</c>.
     /// </remarks>
     /// <exception cref="CalculationException">Every value is the same.</exception>

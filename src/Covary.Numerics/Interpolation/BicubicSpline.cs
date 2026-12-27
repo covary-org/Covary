@@ -4,7 +4,7 @@ namespace Covary.Numerics.Interpolation;
 
 /// <summary>
 /// Interpolates between values on a grid with a smooth surface, such as the ground between heights measured at every
-/// kilometre. Along $x$ and along $y$ it is a <see cref="CubicSpline"/>, which is called a tensor product of splines.
+/// kilometre. Along x and along y it is a <see cref="CubicSpline"/>, which is called a tensor product of splines.
 /// </summary>
 /// <remarks>
 /// The surface goes through every value, so it also follows any noise, and it can overshoot where the values jump,
@@ -29,14 +29,14 @@ public sealed class BicubicSpline
     }
 
     /// <summary>
-    /// Finds the surface with the height <c>values[i, j]</c> at $(x_i, y_j)$, so values has a row for each $x$ and a
-    /// column for each $y$. Needs increasing $x$ and $y$.
+    /// Finds the surface with the height <c>values[i, j]</c> at $(x_i, y_j)$, so values has a row for each x and a
+    /// column for each y. Needs increasing x and y.
     /// </summary>
     /// <remarks>
-    /// The edges are those of <see cref="CubicSpline.Through"/>, so two rows give straight lines along $x$, and three
+    /// The edges are those of <see cref="CubicSpline.Through"/>, so two rows give straight lines along x, and three
     /// give parabolas.
     /// <para>
-    /// If there are as many $x$ as $y$, nothing shows that the two were swapped. To check, <c>At(x[0], y[1])</c> is
+    /// If there are as many x as y, nothing shows that the two were swapped. To check, <c>At(x[0], y[1])</c> is
     /// <c>values[0, 1]</c>.
     /// </para>
     /// </remarks>
@@ -58,7 +58,7 @@ public sealed class BicubicSpline
     }
 
     /// <summary>The height of the surface at $(x, y)$.</summary>
-    /// <exception cref="ArgumentOutOfRangeException">$x$ or $y$ is outside the grid.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">x or y is outside the grid.</exception>
     public double At(double x, double y)
     {
         var i = Gaps.IndexAt(_x, x, nameof(x));
@@ -68,10 +68,10 @@ public sealed class BicubicSpline
     }
 
     /// <summary>
-    /// The gradient at $(x, y)$: the partial derivative along $x$, and the one along $y$. It points up the steepest
+    /// The gradient at $(x, y)$: the partial derivative along x, and the one along y. It points up the steepest
     /// slope.
     /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">$x$ or $y$ is outside the grid.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">x or y is outside the grid.</exception>
     public (double X, double Y) GradientAt(double x, double y)
     {
         var i = Gaps.IndexAt(_x, x, nameof(x));

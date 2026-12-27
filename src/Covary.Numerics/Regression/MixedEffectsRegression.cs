@@ -9,7 +9,7 @@ namespace Covary.Numerics.Regression;
 
 /// <summary>
 /// A straight line for readings that belong to groups, such as pupils in schools or several readings of each patient.
-/// Every group has a line of its own around that of an average group: in group $j$, $y = (b_0 + u_j) + (b_1 + v_j) x$
+/// Every group has a line of its own around that of an average group: in group j, $y = (b_0 + u_j) + (b_1 + v_j) x$
 /// plus noise. Here $b_0$ and $b_1$ are the intercept and the slope of an average group, and $u_j$, and $v_j$ if you
 /// let the slope vary, are normal with a mean of 0. This is a linear mixed-effects model, also called multilevel or
 /// hierarchical, fitted by REML.
@@ -19,8 +19,8 @@ namespace Covary.Numerics.Regression;
 /// chose its method of teaching. A category with several levels cannot be tested as one, so use <see cref="TestSlope"/>
 /// to compare each with the one left out, and <see cref="MultipleTesting"/>.
 /// <para>
-/// If groups with a large $x$ also have a large $y$ for another reason, add the mean of $x$ in each group as an input.
-/// The slope of $x$ is then the one inside the groups.
+/// If groups with a large x also have a large y for another reason, add the mean of x in each group as an input.
+/// The slope of x is then the one inside the groups.
 /// </para>
 /// </remarks>
 public sealed class MixedEffectsRegression
@@ -77,10 +77,10 @@ public sealed class MixedEffectsRegression
     /// <summary>The value of the line of an average group where every input is 0.</summary>
     public double Intercept { get; }
 
-    /// <summary>How much $y$ changes in an average group when one input goes up by 1 and the others stay.</summary>
+    /// <summary>How much y changes in an average group when one input goes up by 1 and the others stay.</summary>
     public Vector<double> Slopes { get; }
 
-    /// <summary>How far each $y$ is above the line of its own group, in the order they were given.</summary>
+    /// <summary>How far each y is above the line of its own group, in the order they were given.</summary>
     public Vector<double> Residuals { get; }
 
     /// <summary>An estimate of the standard deviation of the noise around the line of a group.</summary>
@@ -110,13 +110,13 @@ public sealed class MixedEffectsRegression
     }
 
     /// <summary>
-    /// Fits a line to readings with several inputs, with one row in $x$ for each reading and one column for each input.
+    /// Fits a line to readings with several inputs, with one row in x for each reading and one column for each input.
     /// </summary>
     /// <param name="x">
     /// Where each reading was made. To see only how much the groups differ, without an input, pass
     /// <c>new Matrix&lt;double&gt;(n, 0)</c>.
     /// </param>
-    /// <param name="y">What was measured there, in the same order as $x$.</param>
+    /// <param name="y">What was measured there, in the same order as x.</param>
     /// <param name="groups">
     /// The name of the group of each reading. Two groups need two names: classes called "1" in every school are one.
     /// </param>
@@ -135,7 +135,7 @@ public sealed class MixedEffectsRegression
     /// <exception cref="CalculationException">
     /// An input does not vary, or is a linear combination of the others: to within about 1e-14 of its size, or 1e-10 of
     /// its standard deviation if their slopes vary. Or the readings scatter around the lines of their groups by at most
-    /// 1e-15 of the largest $y$, or the search for how the groups differ does not end.
+    /// 1e-15 of the largest y, or the search for how the groups differ does not end.
     /// </exception>
     public static MixedEffectsRegression Fit(
         Matrix<double> x, ReadOnlySpan<double> y, ReadOnlySpan<string> groups, ReadOnlySpan<int> varyingSlopes)
@@ -182,7 +182,7 @@ public sealed class MixedEffectsRegression
     }
 
     /// <summary>
-    /// The value at $x$ of the line of an average group, which is also the best guess for a new group.
+    /// The value at x of the line of an average group, which is also the best guess for a new group.
     /// </summary>
     /// <remarks>Far from the readings it is a guess, because nothing there shows that it stays straight.</remarks>
     public double Predict(double x) => Predict([x]);
@@ -191,7 +191,7 @@ public sealed class MixedEffectsRegression
     public double Predict(ReadOnlySpan<double> x) => _scalingOfY.Undo(LineAt(PointAt(x)));
 
     /// <summary>
-    /// The value at $x$ of the line of one of the groups. How far that is above an average group is
+    /// The value at x of the line of one of the groups. How far that is above an average group is
     /// <c>Predict(x, group) - Predict(x)</c>.
     /// </summary>
     /// <remarks>
@@ -210,7 +210,7 @@ public sealed class MixedEffectsRegression
     }
 
     /// <summary>
-    /// How far apart the groups are: the standard deviation of their lines at $x$. It is the same at every $x$ if no
+    /// How far apart the groups are: the standard deviation of their lines at x. It is the same at every x if no
     /// slope varies.
     /// </summary>
     /// <remarks>With few groups 0 is common, and does not show that the groups are the same.</remarks>
@@ -255,7 +255,7 @@ public sealed class MixedEffectsRegression
     /// Tests whether the groups differ at all: the null hypothesis is that one line fits all of them, in height and in
     /// the slopes that you let vary.
     /// </summary>
-    /// <returns>$F$, which is near 1 if the groups do not differ, and its p-value.</returns>
+    /// <returns>F, which is near 1 if the groups do not differ, and its p-value.</returns>
     public HypothesisTestResult<FisherF> TestGroups()
     {
         var oneLine = new GroupLines(_points, [[.. _rows.SelectMany(rows => rows)]], [0]);
@@ -268,7 +268,7 @@ public sealed class MixedEffectsRegression
     /// same in all of them. Inputs are counted from 0. You can ask for any input, also for one that you did not let
     /// vary.
     /// </summary>
-    /// <returns>$F$, which is near 1 if the slopes do not differ, and its p-value.</returns>
+    /// <returns>F, which is near 1 if the slopes do not differ, and its p-value.</returns>
     /// <remarks>
     /// If the p-value is small, let the slope vary. A large one does not show that the slopes are the same, so with few
     /// groups let it vary if you think that it may.
@@ -303,7 +303,7 @@ public sealed class MixedEffectsRegression
     }
 
     /// <summary>
-    /// The range where one new $y$ at $x$ falls with this probability, such as 0.95, for a group that was not measured
+    /// The range where one new y at x falls with this probability, such as 0.95, for a group that was not measured
     /// yet.
     /// </summary>
     public PredictionInterval PredictionIntervalAt(double x, double probability) =>
@@ -321,7 +321,7 @@ public sealed class MixedEffectsRegression
     }
 
     /// <summary>
-    /// The range where the next $y$ at $x$ falls with this probability, such as 0.95, for one of the groups.
+    /// The range where the next y at x falls with this probability, such as 0.95, for one of the groups.
     /// </summary>
     /// <inheritdoc cref="Predict(double, string)" path="/exception" />
     public PredictionInterval PredictionIntervalAt(double x, string group, double probability) =>

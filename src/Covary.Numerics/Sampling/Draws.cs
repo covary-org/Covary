@@ -92,7 +92,7 @@ public sealed class Draws
     /// <c>draws.Probability(p => p[0] > p[1])</c>. So 0 means that no draw did, and not that it is impossible, and 1
     /// means that every draw did.
     /// </summary>
-    /// <remarks>If none of $n$ independent draws met it, it is probably rarer than 3 in $n$.</remarks>
+    /// <remarks>If none of n independent draws met it, it is probably rarer than 3 in n.</remarks>
     /// <inheritdoc cref="Mean" path="/exception" />
     public double Probability(Func<Vector<double>, bool> condition)
     {

@@ -8,7 +8,7 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.LinearAlgebra;
 
 /// <summary>
-/// Splits a square matrix $A$ into a lower triangular $L$ times an upper triangular $U$, to solve $Ax = b$ and find the
+/// Splits a square matrix A into a lower triangular L times an upper triangular U, to solve $Ax = b$ and find the
 /// determinant.
 /// </summary>
 /// <remarks>
@@ -46,8 +46,8 @@ public sealed class Lu<T> where T : INumberBase<T>
     }
 
     /// <summary>
-    /// The determinant: how many times larger $A$ makes an area, or a volume for three rows. It is negative if $A$ also
-    /// reflects shapes, like a mirror, and 0 if $A$ squashes them flat. For complex numbers it is complex too.
+    /// The determinant: how many times larger A makes an area, or a volume for three rows. It is negative if A also
+    /// reflects shapes, like a mirror, and 0 if A squashes them flat. For complex numbers it is complex too.
     /// </summary>
     /// <remarks>
     /// $\begin{pmatrix} 3 &amp; 0 \\ 0 &amp; 2 \end{pmatrix}$ turns a 1 by 1 square into a 3 by 2 rectangle, so its
@@ -58,7 +58,7 @@ public sealed class Lu<T> where T : INumberBase<T>
     public T Determinant { get; }
 
     /// <summary>
-    /// True if the rows of $A$ are linearly dependent, to within rounding: one is a combination of the others. $Ax = b$
+    /// True if the rows of A are linearly dependent, to within rounding: one is a combination of the others. $Ax = b$
     /// then has no solution or infinitely many, so Solve throws.
     /// </summary>
     /// <remarks>
@@ -69,7 +69,7 @@ public sealed class Lu<T> where T : INumberBase<T>
     public bool IsSingular { get; }
 
     /// <summary>
-    /// Splits $A$ into $LU$, with its rows in the order they were used. Unlike Cholesky and Qr, it accepts a singular
+    /// Splits A into $LU$, with its rows in the order they were used. Unlike Cholesky and Qr, it accepts a singular
     /// matrix, because that still has a determinant.
     /// </summary>
     public static Lu<T> Factorize(Matrix<T> a)
@@ -112,10 +112,10 @@ public sealed class Lu<T> where T : INumberBase<T>
         return new Lu<T>(a, lu, order, determinant, isSingular);
     }
 
-    /// <summary>Finds $x$ where $Ax = b$, for the matrix $A$ that was factorised.</summary>
+    /// <summary>Finds x where $Ax = b$, for the matrix A that was factorised.</summary>
     /// <remarks>
-    /// $x$ is right to about the last digit of its largest entry, for the numbers as they are stored. But storing a
-    /// number rounds it, and that alone can move the $x$ of a badly conditioned $A$ much further.
+    /// x is right to about the last digit of its largest entry, for the numbers as they are stored. But storing a
+    /// number rounds it, and that alone can move the x of a badly conditioned A much further.
     /// <para>
     /// The error of that rounding is compared with the largest unknown. So a small one beside a huge one, or one that
     /// depends only on others near 0, can be all rounding error, and Solve does not say so. If the unknowns have
@@ -123,7 +123,7 @@ public sealed class Lu<T> where T : INumberBase<T>
     /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// $A$ is singular, or rounding can change an unknown by a tenth of the largest one or more.
+    /// A is singular, or rounding can change an unknown by a tenth of the largest one or more.
     /// </exception>
     public Vector<T> Solve(ReadOnlySpan<T> b)
     {
@@ -138,11 +138,11 @@ public sealed class Lu<T> where T : INumberBase<T>
     }
 
     /// <summary>
-    /// Finds $X$ where $AX = B$, with one right-hand side in each column of $B$. It throws if any of them would alone.
+    /// Finds X where $AX = B$, with one right-hand side in each column of B. It throws if any of them would alone.
     /// </summary>
     /// <remarks>
-    /// It takes as long as one call for each column. For $B = I$ it gives the inverse of $A$, which is rarely needed:
-    /// to find $x$, <c>Solve(b)</c> is faster and more accurate.
+    /// It takes as long as one call for each column. For $B = I$ it gives the inverse of A, which is rarely needed:
+    /// to find x, <c>Solve(b)</c> is faster and more accurate.
     /// </remarks>
     public Matrix<T> Solve(Matrix<T> b)
     {

@@ -55,7 +55,7 @@ public static class VectorOperations
         }
 
         /// <summary>
-        /// The inner product $\sum_i \overline{v_i} w_i$ of this vector $v$ and another, $w$. Some books conjugate the
+        /// The inner product $\sum_i \overline{v_i} w_i$ of this vector v and another, w. Some books conjugate the
         /// second instead.
         /// </summary>
         public Complex InnerProduct(Vector<Complex> other)

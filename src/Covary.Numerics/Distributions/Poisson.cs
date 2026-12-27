@@ -5,7 +5,7 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// The number of events $k$ in an interval of time, when events come at a steady rate and are independent: one does not
+/// The number of events k in an interval of time, when events come at a steady rate and are independent: one does not
 /// affect another. With a mean $\lambda$, $P(k) = \lambda^k e^{-\lambda} / k!$. <see cref="Exponential"/> is the wait
 /// between them.
 /// </summary>

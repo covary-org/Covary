@@ -53,7 +53,7 @@ public sealed record Normal : IContinuousDistribution
     public static Normal FromVariance(double mean, double variance) => new(mean, variance);
 
     /// <summary>
-    /// Fits by maximum likelihood, so the variance divides by $n$: for $n - 1$, write
+    /// Fits by maximum likelihood, so the variance divides by n: for $n - 1$, write
     /// <c>Normal.FromVariance(values.Mean(), values.SampleVariance())</c>. No other normal makes the values more
     /// likely.
     /// </summary>
@@ -81,7 +81,7 @@ public sealed record Normal : IContinuousDistribution
     public double Variance { get; }
     public double StandardDeviation => Math.Sqrt(Variance);
 
-    /// <summary>The probability density function: probability per unit of $x$, so it can be above 1.</summary>
+    /// <summary>The probability density function: probability per unit of x, so it can be above 1.</summary>
     /// <exception cref="CalculationException">The variance is 0, so there is no density.</exception>
     public double Density(double x)
     {
@@ -118,7 +118,7 @@ public sealed record Normal : IContinuousDistribution
         return WithSlope(x, LogDensity(x.Value), (Mean - x.Value) / Variance);
     }
 
-    /// <summary>The cumulative distribution function: the probability of $x$ or less.</summary>
+    /// <summary>The cumulative distribution function: the probability of x or less.</summary>
     public double CumulativeProbability(double x)
     {
         if (double.IsNaN(x)) return double.NaN;
@@ -132,7 +132,7 @@ public sealed record Normal : IContinuousDistribution
         return AreaBelow((x - Mean) / StandardDeviation);
     }
 
-    /// <summary>The probability of more than $x$.</summary>
+    /// <summary>The probability of more than x.</summary>
     public double ProbabilityAbove(double x)
     {
         if (Variance == 0) return 1 - CumulativeProbability(x);
@@ -143,7 +143,7 @@ public sealed record Normal : IContinuousDistribution
     }
 
     /// <summary>
-    /// The inverse of the cumulative distribution function: the $x$ with this probability below it. For heights with a
+    /// The inverse of the cumulative distribution function: the x with this probability below it. For heights with a
     /// mean of 170 and a standard deviation of 10, <c>Quantile(0.975)</c> is 189.6: 97.5% of people are shorter.
     /// </summary>
     /// <param name="probability">Above 0 and below 1, because a normal has no smallest or largest value.</param>

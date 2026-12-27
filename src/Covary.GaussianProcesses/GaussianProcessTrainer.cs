@@ -9,7 +9,7 @@ namespace Covary.GaussianProcesses;
 /// maximising the log marginal likelihood $\log p(y \mid X, \theta, \sigma^2)$.
 /// </summary>
 /// <remarks>
-/// Start from the scale of the data: length scales of 1/50, 1/10 and 1/2 of the range of $x$, the variance of $y$, and
+/// Start from the scale of the data: length scales of 1/50, 1/10 and 1/2 of the range of x, the variance of y, and
 /// a tenth of that as noise. A periodic kernel needs a start within a few percent of its period. If every length scale
 /// is far from right, the observations look unrelated, and training can stay there and still converge.
 /// <para>
@@ -17,7 +17,7 @@ namespace Covary.GaussianProcesses;
 /// can stay there.
 /// </para>
 /// <para>
-/// Training does not change the prior mean. If the average of $y$ is far from it, training can give a useless curve and
+/// Training does not change the prior mean. If the average of y is far from it, training can give a useless curve and
 /// still converge. With a mean of 0, temperatures of 290 K with a standard deviation of 5 K did that in over a third of
 /// trials with 10 observations. <c>new ConstantMean(y.Mean())</c> avoids it.
 /// </para>
@@ -48,7 +48,7 @@ public sealed class GaussianProcessTrainer(
         ReadOnlySpan<double> x, ReadOnlySpan<double> y, params ReadOnlySpan<GaussianProcess> starts) =>
         Train(Matrix<double>.FromColumns(x.ToArray()), y, starts);
 
-    /// <summary>The same for several inputs. Each row of $x$ is one observation, and each column an input.</summary>
+    /// <summary>The same for several inputs. Each row of x is one observation, and each column an input.</summary>
     /// <exception cref="CalculationException">
     /// Every start failed numerically, the mean of one is not finite at an observation, or its kernel is not symmetric
     /// to within about $10^{-8}$ of its variance.
@@ -65,8 +65,8 @@ public sealed class GaussianProcessTrainer(
     /// and training always looks for some. If the errors are right, it finds almost none.
     /// </summary>
     /// <param name="x">Where each observation was made.</param>
-    /// <param name="y">What was measured there, in the same order as $x$.</param>
-    /// <param name="standardErrors">The standard error of each $y$, in the units of $y$, and not its variance.</param>
+    /// <param name="y">What was measured there, in the same order as x.</param>
+    /// <param name="standardErrors">The standard error of each y, in the units of y, and not its variance.</param>
     /// <param name="starts">The starting models, as for observations without errors.</param>
     /// <remarks>The trained model remembers that it had errors, and throws if you fit it without any.</remarks>
     /// <exception cref="CalculationException">
@@ -80,7 +80,7 @@ public sealed class GaussianProcessTrainer(
         params ReadOnlySpan<GaussianProcess> starts) =>
         Train(Matrix<double>.FromColumns(x.ToArray()), y, standardErrors, starts);
 
-    /// <summary>The same for several inputs. Each row of $x$ is one observation, and each column an input.</summary>
+    /// <summary>The same for several inputs. Each row of x is one observation, and each column an input.</summary>
     /// <exception cref="CalculationException">
     /// Every start failed numerically, the mean of one is not finite at an observation, or its kernel is not symmetric
     /// to within about $10^{-8}$ of its variance.

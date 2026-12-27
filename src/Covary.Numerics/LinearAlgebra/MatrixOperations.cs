@@ -18,8 +18,8 @@ public static class MatrixOperations
     extension<T>(Matrix<T> matrix) where T : IFloatingPointIeee754<T>
     {
         /// <summary>
-        /// The size of a matrix, $\sqrt{\sum_{i,j} a_{ij}^2}$, so the norm of $a - b$ is the distance between $a$ and
-        /// $b$.
+        /// The size of a matrix, $\sqrt{\sum_{i,j} a_{ij}^2}$, so the norm of $a - b$ is the distance between a and
+        /// b.
         /// </summary>
         /// <remarks>
         /// It is at least the spectral norm, the most that the matrix can stretch a vector, which is
@@ -30,17 +30,17 @@ public static class MatrixOperations
             Vector<T>.Create(matrix.Rows, i => Vector<T>.From(matrix.Row(i)).Norm).Norm;
 
         /// <summary>
-        /// The Moore-Penrose pseudo-inverse $P$, which every matrix has: $Pb$ is the $x$ that brings $Ax$ closest to
-        /// $b$, and the shortest such $x$ if there are several. If $A$ has an inverse, and no singular value counts as
-        /// 0, that is $P$.
+        /// The Moore-Penrose pseudo-inverse P, which every matrix has: $Pb$ is the x that brings $Ax$ closest to
+        /// b, and the shortest such x if there are several. If A has an inverse, and no singular value counts as
+        /// 0, that is P.
         /// </summary>
         /// <remarks>
-        /// $A = \begin{pmatrix} 1 &amp; 1 \end{pmatrix}$ has no inverse, because $x + y = 2$ has many solutions. $P$ is
+        /// $A = \begin{pmatrix} 1 &amp; 1 \end{pmatrix}$ has no inverse, because $x + y = 2$ has many solutions. P is
         /// $\begin{pmatrix} 0.5 \\ 0.5 \end{pmatrix}$, and $P \cdot 2$ is the shortest, $(1, 1)$. Singular values that
         /// <see cref="Svd{T}.Values"/> gives as 0 count as 0 here too, so use units that make the entries about equally
         /// large.
         /// <para>
-        /// To solve $Ax = b$, <see cref="Qr{T}"/> is more accurate if $A$ is nearly singular.
+        /// To solve $Ax = b$, <see cref="Qr{T}"/> is more accurate if A is nearly singular.
         /// </para>
         /// </remarks>
         public Matrix<T> PseudoInverse()
@@ -61,19 +61,19 @@ public static class MatrixOperations
     {
         /// <summary>
         /// The matrix exponential $e^A = I + A + A^2 / 2! + A^3 / 3! + \dots$, which says how a linear system moves. If
-        /// $x$ changes at the rate $Ax$, it is $e^{At} x$ after a time $t$, or <c>(A * t).Exponential() * x</c>. It is
-        /// not $e^a$ of each entry $a$.
+        /// x changes at the rate $Ax$, it is $e^{At} x$ after a time t, or <c>(A * t).Exponential() * x</c>. It is
+        /// not $e^a$ of each entry a.
         /// </summary>
         /// <remarks>
-        /// For $A = \begin{pmatrix} 0 &amp; -1 \\ 1 &amp; 0 \end{pmatrix}$, every $x$ moves at a right angle to itself,
-        /// so $e^{At}$ is the rotation by $t$ radians,
+        /// For $A = \begin{pmatrix} 0 &amp; -1 \\ 1 &amp; 0 \end{pmatrix}$, every x moves at a right angle to itself,
+        /// so $e^{At}$ is the rotation by t radians,
         /// $\begin{pmatrix} \cos t &amp; -\sin t \\ \sin t &amp; \cos t \end{pmatrix}$.
         /// <para>
         /// The error is compared with the largest entries. A small one beside them can be all rounding error, and so
         /// can a product with a vector in which they cancel. This does not say so.
         /// </para>
         /// <para>
-        /// The size of $A$ is at most its largest row sum of magnitudes, and units that make the entries about equally
+        /// The size of A is at most its largest row sum of magnitudes, and units that make the entries about equally
         /// large make it smaller. There is no limit for up to 16 variables that can be put in an order where each
         /// changes only with later ones, such as position, speed and acceleration.
         /// </para>

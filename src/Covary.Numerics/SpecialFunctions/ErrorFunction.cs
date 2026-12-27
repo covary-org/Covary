@@ -2,7 +2,7 @@ namespace Covary.Numerics.SpecialFunctions;
 
 /// <summary>
 /// The error function, $\mathrm{erf}(x) = \frac{2}{\sqrt{\pi}} \int_0^x e^{-t^2}\,dt$. It gives the probabilities of a
-/// normal distribution: $\mathrm{erf}(k / \sqrt{2})$ is that of a value within $k$ standard deviations of the mean,
+/// normal distribution: $\mathrm{erf}(k / \sqrt{2})$ is that of a value within k standard deviations of the mean,
 /// 0.683 for $k = 1$.
 /// </summary>
 public static class ErrorFunction
@@ -36,7 +36,7 @@ public static class ErrorFunction
     }
 
     /// <summary>
-    /// Dawson's integral, $D(x) = e^{-x^2} \int_0^xe^{t^2}\,dt$. It is close to $x$ near 0, highest at $x = 0.924$,
+    /// Dawson's integral, $D(x) = e^{-x^2} \int_0^xe^{t^2}\,dt$. It is close to x near 0, highest at $x = 0.924$,
     /// where it is 0.541, and close to $1 / (2x)$ far out. About 15 digits are right.
     /// </summary>
     /// <remarks>

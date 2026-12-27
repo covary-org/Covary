@@ -121,9 +121,9 @@ public sealed class Variable : ITapeStep
 
     // ----- functions ------
 
-    /// <summary>$f$ of this number, for any function written with Dual, which finds its derivative.</summary>
+    /// <summary>f of this number, for any function written with Dual, which finds its derivative.</summary>
     /// <remarks>
-    /// Inside $f$, <c>x.Value</c> is a plain number, so whatever is made from it counts as a constant.
+    /// Inside f, <c>x.Value</c> is a plain number, so whatever is made from it counts as a constant.
     /// </remarks>
     public Variable Map(Func<Dual, Dual> f)
     {
@@ -136,7 +136,7 @@ public sealed class Variable : ITapeStep
     /// <inheritdoc cref="Dual.Abs" />
     public static Variable Abs(Variable x) => x.Map(Dual.Abs);
 
-    /// <summary>The larger of $a$ and $b$. If they are equal, the derivative is halfway between theirs.</summary>
+    /// <summary>The larger of a and b. If they are equal, the derivative is halfway between theirs.</summary>
     public static Variable Max(Variable a, Variable b)
     {
         if (a == b) return a / 2 + b / 2;
@@ -144,13 +144,13 @@ public sealed class Variable : ITapeStep
         return a > b || double.IsNaN(a.Value) ? a : b;
     }
 
-    /// <summary>The smaller of $a$ and $b$. If they are equal, the derivative is halfway between theirs.</summary>
+    /// <summary>The smaller of a and b. If they are equal, the derivative is halfway between theirs.</summary>
     public static Variable Min(Variable a, Variable b) => -Max(-a, -b);
 
     /// <summary>At 0 the derivative is infinite.</summary>
     public static Variable Sqrt(Variable x) => x.Map(Dual.Sqrt);
 
-    /// <summary>$x$ to a power that is a constant.</summary>
+    /// <summary>x to a power that is a constant.</summary>
     public static Variable Pow(Variable x, double power) => x.Map(value => Dual.Pow(value, power));
 
     /// <inheritdoc cref="Dual.Exp" />
@@ -159,15 +159,15 @@ public sealed class Variable : ITapeStep
     /// <inheritdoc cref="Dual.Log" />
     public static Variable Log(Variable x) => x.Map(Dual.Log);
 
-    /// <summary>The sine of $x$.</summary>
+    /// <summary>The sine of x.</summary>
     /// <param name="x">The angle in radians.</param>
     public static Variable Sin(Variable x) => x.Map(Dual.Sin);
 
-    /// <summary>The cosine of $x$.</summary>
+    /// <summary>The cosine of x.</summary>
     /// <inheritdoc cref="Sin" path="/param" />
     public static Variable Cos(Variable x) => x.Map(Dual.Cos);
 
-    /// <summary>The tangent of $x$.</summary>
+    /// <summary>The tangent of x.</summary>
     /// <inheritdoc cref="Sin" path="/param" />
     public static Variable Tan(Variable x) => x.Map(Dual.Tan);
 

@@ -4,12 +4,12 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// The number of failures $k$ before $r$ successes, in independent trials: $P(k) = \binom{k + r - 1}{k} p^r (1 - p)^k$,
-/// where $p$ is the probability of success. It also describes counts that vary more than a <see cref="Poisson"/>, where
+/// The number of failures k before r successes, in independent trials: $P(k) = \binom{k + r - 1}{k} p^r (1 - p)^k$,
+/// where p is the probability of success. It also describes counts that vary more than a <see cref="Poisson"/>, where
 /// the rate of the events is not known exactly.
 /// </summary>
 /// <remarks>
-/// Some books count all the trials, which is the number of successes more. For counts with mean $m$ and variance $v$,
+/// Some books count all the trials, which is the number of successes more. For counts with mean m and variance v,
 /// where $v > m$, use $r = m^2 / (v - m)$ and $p = m / v$. For probabilities, about 12 digits are right. For fewer than
 /// 0.1 successes, a small probability is only right to about 13 decimal places.
 /// </remarks>
@@ -31,7 +31,7 @@ public sealed record NegativeBinomial
     }
 
     /// <summary>
-    /// Creates it from the successes $r$ to wait for and the probability $p$ of each. It counts the failures, and not
+    /// Creates it from the successes r to wait for and the probability p of each. It counts the failures, and not
     /// all the trials.
     /// </summary>
     /// <param name="successes">
@@ -41,10 +41,10 @@ public sealed record NegativeBinomial
     public static NegativeBinomial CountingFailures(double successes, double successProbability) =>
         new(successes, successProbability);
 
-    /// <summary>The number of successes $r$ to wait for.</summary>
+    /// <summary>The number of successes r to wait for.</summary>
     public double Successes { get; }
 
-    /// <summary>The probability $p$ of success in each trial.</summary>
+    /// <summary>The probability p of success in each trial.</summary>
     public double SuccessProbability { get; }
 
     /// <summary>The mean, $r(1 - p) / p$.</summary>

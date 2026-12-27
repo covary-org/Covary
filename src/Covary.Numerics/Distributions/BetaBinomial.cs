@@ -4,13 +4,13 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// The number of successes in $n$ trials, when their probability $p$ is not known exactly, or varies from group to
+/// The number of successes in n trials, when their probability p is not known exactly, or varies from group to
 /// group: $p \sim \mathrm{Beta}(a, b)$, and then $k \sim \mathrm{Binomial}(n, p)$. With a <see cref="Beta"/> posterior
-/// for $p$, it predicts the next trials.
+/// for p, it predicts the next trials.
 /// </summary>
 /// <remarks>
 /// After 7 heads and 3 tails and a uniform prior, <c>new BetaBinomial(5, new Beta(7 + 1, 3 + 1))</c> is the number of
-/// heads in the next 5 flips. All the trials share one draw of $p$, so the counts vary more than those of a
+/// heads in the next 5 flips. All the trials share one draw of p, so the counts vary more than those of a
 /// <see cref="Binomial"/>.
 /// <para>
 /// For probabilities, about 12 digits are right. The time for a cumulative probability or a quantile grows with the
@@ -30,10 +30,10 @@ public sealed record BetaBinomial
         SuccessProbability = successProbability;
     }
 
-    /// <summary>The number of trials $n$.</summary>
+    /// <summary>The number of trials n.</summary>
     public int Trials { get; }
 
-    /// <summary>What is known about the probability of success $p$.</summary>
+    /// <summary>What is known about the probability of success p.</summary>
     public Beta SuccessProbability { get; }
 
     /// <summary>The mean, $na / (a + b)$.</summary>

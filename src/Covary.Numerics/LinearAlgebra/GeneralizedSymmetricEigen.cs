@@ -5,8 +5,8 @@ using static Covary.Numerics.LinearAlgebra.MatrixChecks;
 namespace Covary.Numerics.LinearAlgebra;
 
 /// <summary>
-/// Solves the generalised eigenvalue problem $Ax = \lambda Bx$, for a symmetric $A$ and a symmetric, positive definite
-/// $B$. It gives the ways in which weights on springs can vibrate: $A$ is their stiffness, and $B$ their mass.
+/// Solves the generalised eigenvalue problem $Ax = \lambda Bx$, for a symmetric A and a symmetric, positive definite
+/// B. It gives the ways in which weights on springs can vibrate: A is their stiffness, and B their mass.
 /// </summary>
 /// <remarks>
 /// Hang 2 kg on a spring of 4 N/m, and 1 kg below it on one of 2 N/m. Then
@@ -14,7 +14,7 @@ namespace Covary.Numerics.LinearAlgebra;
 /// $B = \begin{pmatrix} 2 &amp; 0 \\ 0 &amp; 1 \end{pmatrix}$. For $x = (1, 2)$, $Ax = (2, 2) = Bx$, and for
 /// $x = (1, -1)$, $Ax = (8, -4) = 4Bx$. So $\lambda$ is 1 or 4, and the weights can swing together, or against each
 /// other at twice the frequency, which is $\sqrt{\lambda}$: 1 and 2 radians per second.
-/// <para>Every motion must move some weight. For one that moves none there is no $\lambda$, and $B$ is singular.</para>
+/// <para>Every motion must move some weight. For one that moves none there is no $\lambda$, and B is singular.</para>
 /// <para>Linear discriminant analysis is the same problem, with the spread between groups and that within them.</para>
 /// <para>With $B = I$ it is <see cref="SymmetricEigen{T}"/>. The time grows with $n^3$, as it does there.</para>
 /// </remarks>
@@ -29,7 +29,7 @@ public sealed class GeneralizedSymmetricEigen<T> where T : IFloatingPointIeee754
     /// <summary>The eigenvalues, from the largest to the smallest, so the slowest vibration comes last.</summary>
     /// <remarks>
     /// Rounding moves each by about $10^{-16}$ of the largest, so one that is far smaller has fewer digits. All of them
-    /// have fewer if $B$ is nearly singular.
+    /// have fewer if B is nearly singular.
     /// </remarks>
     public Vector<T> Values { get; }
 
@@ -47,8 +47,8 @@ public sealed class GeneralizedSymmetricEigen<T> where T : IFloatingPointIeee754
     /// <param name="a">A symmetric matrix, such as a stiffness.</param>
     /// <param name="b">A symmetric, positive definite matrix of the same size, such as a mass or a covariance.</param>
     /// <exception cref="CalculationException">
-    /// $B$ is not positive definite, or so close to singular that rounding decides the answer: at the condition number
-    /// where <see cref="Cholesky{T}"/> throws, or, for $n$ rows, if under about $10n$ epsilon of a variance is left
+    /// B is not positive definite, or so close to singular that rounding decides the answer: at the condition number
+    /// where <see cref="Cholesky{T}"/> throws, or, for n rows, if under about $10n$ epsilon of a variance is left
     /// once the other variables are known.
     /// </exception>
     public static GeneralizedSymmetricEigen<T> Factorize(Matrix<T> a, Matrix<T> b)

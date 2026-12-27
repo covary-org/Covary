@@ -15,18 +15,18 @@ public static partial class DifferentialEquation
         "passes a value, and holds y there";
 
     /// <summary>
-    /// Solves a stiff equation, where a part of $y$ settles far faster than the rest, such as heat in a rod or a
+    /// Solves a stiff equation, where a part of y settles far faster than the rest, such as heat in a rod or a
     /// chemical reaction. SolveAdaptively then needs tiny steps to the end, and this does not. It uses the implicit
     /// Euler method, with Richardson extrapolation.
     /// </summary>
-    /// <param name="slope">How fast $y$ changes, from the time $t$ and the value of $y$ then.</param>
-    /// <param name="initial">What $y$ is at the start of range.</param>
+    /// <param name="slope">How fast y changes, from the time t and the value of y then.</param>
+    /// <param name="initial">What y is at the start of range.</param>
     /// <param name="range">
-    /// The time where $y$ is known and the time to stop at, in the units of $t$ in slope. <c>(5, 0)</c> goes backwards
+    /// The time where y is known and the time to stop at, in the units of t in slope. <c>(5, 0)</c> goes backwards
     /// in time.
     /// </param>
     /// <param name="tolerance">
-    /// The error to allow in each step, in the units of $y$, or as a share of $|y|$ where that is above 1. Try
+    /// The error to allow in each step, in the units of y, or as a share of $|y|$ where that is above 1. Try
     /// $10^{-8}$ first.
     /// </param>
     /// <param name="until">
@@ -34,26 +34,26 @@ public static partial class DifferentialEquation
     /// SolveAdaptively.
     /// </param>
     /// <remarks>
-    /// Where slope jumps as $y$ passes a value, end there with until and start again, because no tolerance notices that
-    /// jump. If it jumps at 0 and $y$ dies away, end once $y$ is small, such as <c>y[0] &lt; 1e-12</c>, because after
-    /// that rounding decides the sign of $y$. In a log, keep such a $y$ above a limit, as with
+    /// Where slope jumps as y passes a value, end there with until and start again, because no tolerance notices that
+    /// jump. If it jumps at 0 and y dies away, end once y is small, such as <c>y[0] &lt; 1e-12</c>, because after
+    /// that rounding decides the sign of y. In a log, keep such a y above a limit, as with
     /// <c>Math.Max(1e-20, y[0])</c>. A much smaller limit can give a wrong answer without an error, and even with this
     /// one, what follows from the log can be off by 1,000 times the tolerance or more.
     /// <para>
     /// A change of slope shorter than 1/100 of the range can be missed. The errors of the steps add up, so solve again
-    /// with a tolerance 100 times smaller to see how many digits are right. Both must be far smaller than $y$ usually
-    /// is, and about 1,000 times smaller than a constant beside it, such as $K$ in $y' = -y / (K + y)$. SolveAdaptively
+    /// with a tolerance 100 times smaller to see how many digits are right. Both must be far smaller than y usually
+    /// is, and about 1,000 times smaller than a constant beside it, such as K in $y' = -y / (K + y)$. SolveAdaptively
     /// says why.
     /// </para>
     /// <para>
-    /// Each step solves simultaneous equations, one for each value of $y$, so its time grows with the cube of their
-    /// number. A few hundred is about the most that is practical. slope has to give a number a little beside $y$ too,
-    /// not only at $y$.
+    /// Each step solves simultaneous equations, one for each value of y, so its time grows with the cube of their
+    /// number. A few hundred is about the most that is practical. slope has to give a number a little beside y too,
+    /// not only at y.
     /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">
     /// The steps become too short, as where $y' = y^2$ blows up, 100,000 of them are not enough, slope has no value
-    /// close to $y$, or until has not become true by the end of range.
+    /// close to y, or until has not become true by the end of range.
     /// </exception>
     public static Trajectory<double> SolveStiff(
         Func<double, double, double> slope,
