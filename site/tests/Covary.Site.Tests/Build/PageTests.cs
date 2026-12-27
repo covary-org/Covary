@@ -173,7 +173,9 @@ public class PageTests
             ("Index.md", "# Learn maths\n\n## Games\n\n- [Dice](Learn/Dice.md)"),
             ("Learn/Dice.md", "# Dice"));
 
-        Assert.DoesNotContain("name=\"description\"", site.Pages["/learn/"] + site.Pages["/games/"] + site.Pages["/dice/"]);
+        Assert.DoesNotContain(
+            "name=\"description\"",
+            site.Pages["/learn/"] + site.Pages["/games/"] + site.Pages["/dice/"]);
         Assert.Contains(
             "<h1>Games</h1><ol><li><a href=\"/dice/\">Dice</a></li></ol>",
             TestSite.ReadPage(site, "/games/"));
