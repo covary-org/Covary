@@ -68,8 +68,7 @@ public class PageTests
         Assert.Contains("<h1>Heads &amp; tails</h1>", subject);
         Assert.Contains($"<a href=\"/coin-flips/\">{escaped}</a><p>{summary}</p>", subject);
 
-        Assert.Contains("<h1>Sines &amp; cosines</h1>", TestSite.ReadPage(site, "/"));
-        Assert.Contains("<span>Heads &amp; tails</span>", TestSite.ReadPage(site, "/"));
+        Assert.Contains("<h1>Sines &amp; cosines</h1>", TestSite.ReadPage(site, "/learn/"));
         Assert.Contains("<h2><a href=\"/heads--tails/\">Heads &amp; tails</a>", TestSite.ReadPage(site, "/learn/"));
     }
 
@@ -80,7 +79,7 @@ public class PageTests
             ("Index.md", "# Learn maths\n\nStart here.\n\n## Games\n\nOf chance.\n\n- [Dice](Learn/Dice.md)"),
             ("Learn/Dice.md", "# Dice"));
 
-        var home = TestSite.ReadPage(site, "/");
+        var home = TestSite.ReadPage(site, "/learn/");
         Assert.Contains("<html lang=\"en\">", home);
         Assert.Contains("content=\"Start here.\"", home);
         Assert.Contains("<p>Start here.</p>", home);
@@ -90,31 +89,13 @@ public class PageTests
         Assert.Contains("content=\"Of chance.\"", subject);
         Assert.Contains("<p>Of chance.</p>", subject);
 
-        Assert.Matches("Games</a></h2>.*<a href=\"/dice/\">Dice</a>", TestSite.ReadPage(site, "/learn/"));
-    }
-
-    [Fact]
-    public void Build_WhenTheHomePageShowsCholesky_HasTheRightNumbers()
-    {
-        // KaTeX keeps what it was given for a screen reader. The colours do not matter here
-        var site = TestSite.Build(("Index.md", "# Learn maths"));
-        var home = Regex.Replace(WebUtility.HtmlDecode(site.Pages["/"]), @"\\textcolor\{#\w+\}\{(.*?)\}", "$1");
-
-        // the product of the last two has 2 * 2 = 4, 2 * 1 = 2 and 1 * 1 + root(2) * root(2) = 3
-        Assert.Contains(@"\begin{pmatrix} 4 & 2 \\ 2 & 3 \end{pmatrix} =", home);
-        Assert.Contains(@"\begin{pmatrix} 2 & 0 \\ 1 & \sqrt{2} \end{pmatrix}", home);
-        Assert.Contains(@"\begin{pmatrix} 2 & 1 \\ 0 & \sqrt{2} \end{pmatrix}", home);
-
-        Assert.Contains(@"\sqrt{4} = 2<", home);
-        Assert.Contains(@"2 \div 2 = 1<", home);
-        Assert.Contains(@"\sqrt{3 - 1^2} = \sqrt{2}<", home);
-        Assert.Contains("/katex/", home);
+        Assert.Matches("Games</a></h2>.*<a href=\"/dice/\">Dice</a>", home);
     }
 
     [Theory]
     [InlineData("[us](https://example.com/Index.md)", "https://example.com/Index.md")]
     [InlineData("[lesson](CoinFlips.md)", "/probability/coin-flips/")]
-    [InlineData("[home](../../Index.md)", "/")]
+    [InlineData("[contents](../../Index.md)", "/learn/")]
     [InlineData("[subject](../../Index.md#probability)", "/probability/")]
     [InlineData("[here](#heads)", "/probability/coin-flips/#heads")]
     public void Build_WhenALinkIsKnown_FollowsIt(string link, string address)
@@ -176,13 +157,13 @@ public class PageTests
     }
 
     [Fact]
-    public void Build_WhenASubjectHasADrawing_ShowsItOnTheHomePage()
+    public void Build_WhenASubjectHasADrawing_ShowsItOnTheLearnPage()
     {
         var site = TestSite.Build(
             ("Index.md", "# Learn maths\n\n## Probability\n\n- [Dice](Learn/Dice.md)"),
             ("Learn/Dice.md", "# Dice"));
 
-        Assert.Contains("/drawings/probability.svg#drawing", site.Pages["/"]);
+        Assert.Contains("/drawings/probability.svg#drawing", site.Pages["/learn/"]);
     }
 
     [Fact]
@@ -192,7 +173,7 @@ public class PageTests
             ("Index.md", "# Learn maths\n\n## Games\n\n- [Dice](Learn/Dice.md)"),
             ("Learn/Dice.md", "# Dice"));
 
-        Assert.DoesNotContain("name=\"description\"", site.Pages["/"] + site.Pages["/games/"] + site.Pages["/dice/"]);
+        Assert.DoesNotContain("name=\"description\"", site.Pages["/learn/"] + site.Pages["/games/"] + site.Pages["/dice/"]);
         Assert.Contains(
             "<h1>Games</h1><ol><li><a href=\"/dice/\">Dice</a></li></ol>",
             TestSite.ReadPage(site, "/games/"));

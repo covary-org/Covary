@@ -58,7 +58,7 @@ public sealed class SiteBuilder
     /// <param name="library">The packages, whose types get a page each.</param>
     /// <param name="accuracy">What the accuracy page shows. Only a preview may leave out the page, with null.</param>
     /// <param name="withDrafts">Also builds lessons that Index.md does not list, and accepts PLACEHOLDER text.</param>
-    /// <param name="withLessons">Writes the lessons too. Without them, the home page is about the library.</param>
+    /// <param name="withLessons">Writes the lessons too. The home page is the same either way.</param>
     public static SiteResult Build(
         ContentFolder content,
         Func<string, Lesson> createLesson,
@@ -92,7 +92,7 @@ public sealed class SiteBuilder
         }
         _mistakes.AddRange(lessons.Mistakes);
 
-        CheckAddresses(published);
+        CheckAddresses(published.Where(IsLesson));
 
         if (_mistakes.Count > 0)
             return new SiteResult(
@@ -123,25 +123,25 @@ public sealed class SiteBuilder
             [Addresses.Privacy] = _writer.Write<PrivacyPage>(),
         };
 
+        pages.Add("/", _writer.Write<FrontPage>());
         if (_withLessons) LearnPages.Write(pages, _writer, _content.Home, _contents, lessons);
-        else pages.Add(_content.Home.Address, _writer.Write<FrontPage>());
 
         DocsPages.Write(pages, _writer, _library, _accuracy);
         return pages;
     }
 
     /// <summary>Learn/Dice.md and Dice.md would both become /dice/. A subject called Dice would as well.</summary>
-    private void CheckAddresses(IEnumerable<MarkdownFile> published)
+    private void CheckAddresses(IEnumerable<MarkdownFile> lessons)
     {
         var subjects = _contents.Subjects.Select(subject => subject.Address).ToHashSet();
         bool IsTaken(string address) => subjects.Contains(address) || Addresses.IsTaken(address);
 
-        foreach (var file in published.Where(file => IsTaken(file.Address)))
+        foreach (var file in lessons.Where(file => IsTaken(file.Address)))
         {
             Report(file, $"a page of the site already has the address {file.Address}");
         }
 
-        foreach (var files in published.GroupBy(file => file.Address))
+        foreach (var files in lessons.GroupBy(file => file.Address))
         {
             foreach (var second in files.Skip(1))
             {

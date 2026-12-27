@@ -14,7 +14,7 @@ namespace Covary.Site.Shared.Prose;
 /// <summary>One Markdown file and its place on the site.</summary>
 public sealed class MarkdownFile
 {
-    /// <summary>The file of the home page, which lists the lessons.</summary>
+    /// <summary>The file of the page at /learn/, which lists the lessons.</summary>
     public const string HomeName = "Index.md";
 
     private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder()
@@ -54,7 +54,7 @@ public sealed class MarkdownFile
     {
         get
         {
-            if (Name == HomeName) return "/";
+            if (Name == HomeName) return Addresses.Learn;
 
             return $"/{Names.ToAddress(Regex.Replace(Name, @"^Learn/|\.md$", ""))}/";
         }

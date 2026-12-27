@@ -1,7 +1,8 @@
-@* Every lesson, by subject. *@
-<PageFrame Address="@Addresses.Learn" Title="Learn" Description="Every lesson, by subject.">
-    <LearnLayout Address="@Addresses.Learn" Contents="Contents">
-        <h1 class="mb-2">Learn</h1>
+@* Every lesson, by subject. Its title and first words come from Index.md. *@
+<PageFrame Address="@Home.Address" Title="@Home.Title" Description="@MarkdownFile.TextOf(Contents.Opening)">
+    <LearnLayout Address="@Home.Address" Contents="Contents">
+        <h1 class="mb-2">@Home.Title</h1>
+        <Opening Words="Contents.Opening" />
         @foreach (var subject in Contents.Subjects)
         {
             <section class="grid grid-cols-[min(4.5rem,20%)_minmax(0,1fr)] gap-x-gutter gap-y-2 border-line py-5 not-first-of-type:border-t md:grid-cols-[10rem_minmax(0,1fr)]">
@@ -21,6 +22,9 @@
 </PageFrame>
 
 @code {
+    [Parameter, EditorRequired]
+    public required MarkdownFile Home { get; set; }
+
     [Parameter, EditorRequired]
     public required Contents Contents { get; set; }
 }

@@ -15,8 +15,7 @@ internal static class LearnPages
         IEnumerable<MarkdownFile> lessons)
     {
         var withContents = (nameof(Contents), contents);
-        pages.Add(home.Address, writer.Write<HomePage>((nameof(HomePage.Home), home), withContents));
-        pages.Add(Addresses.Learn, writer.Write<LearnPage>(withContents));
+        pages.Add(home.Address, writer.Write<LearnPage>((nameof(LearnPage.Home), home), withContents));
 
         foreach (var subject in contents.Subjects)
         {
