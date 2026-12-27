@@ -8,7 +8,7 @@ namespace Covary.Plots;
 public sealed partial class Plot
 {
     /// <summary>
-    /// Colours a rectangle by the height of a function of $x$ and $y$, from pale where it is low to dark where it is
+    /// Colours a rectangle by the height of a function of x and y, from pale where it is low to dark where it is
     /// high. With axes, a key beside the plot gives the heights. Add it first, so that everything else is drawn on top.
     /// </summary>
     /// <remarks>
@@ -25,7 +25,7 @@ public sealed partial class Plot
     }
 
     /// <summary>
-    /// Draws contours, the lines of equal height of a function of $x$ and $y$, each labelled where there is room. The
+    /// Draws contours, the lines of equal height of a function of x and y, each labelled where there is room. The
     /// heights are round numbers, and over a heat map of the same function they are the ones on its key. The very
     /// lowest and highest heights have no line.
     /// </summary>

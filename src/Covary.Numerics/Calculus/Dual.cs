@@ -3,11 +3,11 @@ using System.Numerics;
 namespace Covary.Numerics.Calculus;
 
 /// <summary>
-/// A dual number $a + b\varepsilon$, where $\varepsilon^2 = 0$: a value $a$ and its derivative $b$ with respect to one
+/// A dual number $a + b\varepsilon$, where $\varepsilon^2 = 0$: a value a and its derivative b with respect to one
 /// chosen input. Arithmetic keeps both, so a calculation ends with its exact derivative, apart from rounding.
 /// </summary>
 /// <remarks>
-/// For the derivative of $f$ at 2, take <c>f(new Dual(2, 1)).Derivative</c>, because $x$ changes at the same rate as
+/// For the derivative of f at 2, take <c>f(new Dual(2, 1)).Derivative</c>, because x changes at the same rate as
 /// itself. For several inputs, use Gradient, for several outputs too, Jacobian, and for second derivatives, Hessian. A
 /// function that is missing here needs its value, and its derivative times <c>x.Derivative</c>: the arctangent is
 /// <c>new Dual(Math.Atan(x.Value), x.Derivative / (1 + x.Value * x.Value))</c>.
@@ -16,16 +16,16 @@ namespace Covary.Numerics.Calculus;
 /// infinite or infinitely steep, it can be 0 or NaN although the true one is finite: $x \sqrt{x}$ gives NaN at 0.
 /// </para>
 /// </remarks>
-/// <param name="value">The value $a$.</param>
+/// <param name="value">The value a.</param>
 /// <param name="derivative">
-/// The derivative $b$. Take 1 for the input that you differentiate by, and 0 for a constant.
+/// The derivative b. Take 1 for the input that you differentiate by, and 0 for a constant.
 /// </param>
 public readonly partial struct Dual(double value, double derivative) : INumberBase<Dual>
 {
-    /// <summary>The value $a$.</summary>
+    /// <summary>The value a.</summary>
     public double Value => value;
 
-    /// <summary>The derivative $b$.</summary>
+    /// <summary>The derivative b.</summary>
     public double Derivative => derivative;
 
     /// <summary>A constant, whose derivative is 0.</summary>
@@ -71,13 +71,13 @@ public readonly partial struct Dual(double value, double derivative) : INumberBa
         return x.Value < 0 ? -x : x;
     }
 
-    /// <summary>The larger of $a$ and $b$. If they are equal, the derivative is halfway between theirs.</summary>
+    /// <summary>The larger of a and b. If they are equal, the derivative is halfway between theirs.</summary>
     public static Dual Max(Dual a, Dual b) => Choose(Math.Max(a.Value, b.Value), a, b);
 
-    /// <summary>The smaller of $a$ and $b$. If they are equal, the derivative is halfway between theirs.</summary>
+    /// <summary>The smaller of a and b. If they are equal, the derivative is halfway between theirs.</summary>
     public static Dual Min(Dual a, Dual b) => Choose(Math.Min(a.Value, b.Value), a, b);
 
-    /// <summary>At 0 the derivative is infinite, unless that of $x$ is 0. Then this one is 0 too.</summary>
+    /// <summary>At 0 the derivative is infinite, unless that of x is 0. Then this one is 0 too.</summary>
     public static Dual Sqrt(Dual x)
     {
         var root = Math.Sqrt(x.Value);
@@ -87,7 +87,7 @@ public readonly partial struct Dual(double value, double derivative) : INumberBa
     }
 
     /// <summary>
-    /// $x$ to a power. Either can change with the input, so this covers both $x^2$ and $2^x$. If the power changes, $x$
+    /// x to a power. Either can change with the input, so this covers both $x^2$ and $2^x$. If the power changes, x
     /// must be 0 or more, or the derivative is NaN.
     /// </summary>
     public static Dual Pow(Dual x, Dual power)
@@ -105,7 +105,7 @@ public readonly partial struct Dual(double value, double derivative) : INumberBa
         return new Dual(value, Chain(x, value, fromBase).Derivative + Chain(power, value, fromPower).Derivative);
     }
 
-    /// <summary>$e$ to the power $x$, which is its own derivative.</summary>
+    /// <summary>e to the power x, which is its own derivative.</summary>
     public static Dual Exp(Dual x)
     {
         var exp = Math.Exp(x.Value);
@@ -120,15 +120,15 @@ public readonly partial struct Dual(double value, double derivative) : INumberBa
         return Chain(x, Math.Log(x.Value), 1 / Math.Abs(x.Value));
     }
 
-    /// <summary>The sine of $x$, with the derivative $x' \cos x$.</summary>
+    /// <summary>The sine of x, with the derivative $x' \cos x$.</summary>
     /// <param name="x">The angle in radians.</param>
     public static Dual Sin(Dual x) => Chain(x, Math.Sin(x.Value), Math.Cos(x.Value));
 
-    /// <summary>The cosine of $x$, with the derivative $-x' \sin x$.</summary>
+    /// <summary>The cosine of x, with the derivative $-x' \sin x$.</summary>
     /// <inheritdoc cref="Sin" path="/param" />
     public static Dual Cos(Dual x) => Chain(x, Math.Cos(x.Value), -Math.Sin(x.Value));
 
-    /// <summary>The tangent of $x$, with the derivative $x' (1 + \tan^2 x)$.</summary>
+    /// <summary>The tangent of x, with the derivative $x' (1 + \tan^2 x)$.</summary>
     /// <inheritdoc cref="Sin" path="/param" />
     public static Dual Tan(Dual x)
     {

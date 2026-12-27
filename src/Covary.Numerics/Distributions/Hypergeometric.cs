@@ -3,8 +3,8 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// The number of successes $k$ in a sample of $n$ that is drawn without replacement, such as the aces in a hand of 5
-/// cards. For $K$ successes in a population of $N$, $P(k) = \binom{K}{k} \binom{N-K}{n-k} / \binom{N}{n}$. With
+/// The number of successes k in a sample of n that is drawn without replacement, such as the aces in a hand of 5
+/// cards. For K successes in a population of N, $P(k) = \binom{K}{k} \binom{N-K}{n-k} / \binom{N}{n}$. With
 /// replacement it is a <see cref="Binomial"/>.
 /// </summary>
 /// <remarks>
@@ -30,13 +30,13 @@ public sealed record Hypergeometric
         SampleSize = sampleSize;
     }
 
-    /// <summary>The size of the population, $N$.</summary>
+    /// <summary>The size of the population, N.</summary>
     public int Population { get; }
 
-    /// <summary>The number of successes in the population, $K$.</summary>
+    /// <summary>The number of successes in the population, K.</summary>
     public int Successes { get; }
 
-    /// <summary>The number that are drawn, $n$.</summary>
+    /// <summary>The number that are drawn, n.</summary>
     public int SampleSize { get; }
 
     // a sample larger than the number of failures must have some successes: 5 of 3 black and 4 red balls have 2 red

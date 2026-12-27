@@ -9,14 +9,14 @@ using Complex = System.Numerics.Complex;
 namespace Covary.Numerics.Signals;
 
 /// <summary>
-/// The discrete Fourier transform (DFT): how much of each frequency there is in a signal, a list of $n$ samples $x_t$
+/// The discrete Fourier transform (DFT): how much of each frequency there is in a signal, a list of n samples $x_t$
 /// taken at equal intervals. It is $X_k = \sum_t x_t e^{-2\pi i k t / n}$, worked out as a fast Fourier transform
 /// (FFT).
 /// </summary>
 /// <remarks>
-/// The signs, scaling and order match NumPy. Only Inverse divides by $n$, and negative frequencies come last: for
-/// $n = 8$ the entries are waves 0, 1, 2, 3, 4, -3, -2 and -1. Wave $k$ has a frequency of $k f_s / n$, for a sample
-/// rate $f_s$. The time grows as $n \log n$. A prime factor of $n$ above 175 makes it 5 to 20 times as long.
+/// The signs, scaling and order match NumPy. Only Inverse divides by n, and negative frequencies come last: for
+/// $n = 8$ the entries are waves 0, 1, 2, 3, 4, -3, -2 and -1. Wave k has a frequency of $k f_s / n$, for a sample
+/// rate $f_s$. The time grows as $n \log n$. A prime factor of n above 175 makes it 5 to 20 times as long.
 /// </remarks>
 public static class FourierTransform
 {
@@ -25,12 +25,12 @@ public static class FourierTransform
     private const int LargestFactor = 175;
 
     /// <summary>
-    /// Finds how much of each wave is in the signal. Entry $k$ is the inner product of wave $k$ and the signal:
+    /// Finds how much of each wave is in the signal. Entry k is the inner product of wave k and the signal:
     /// $X_k = \sum_t x_t e^{-2\pi ikt / n}$.
     /// </summary>
     /// <remarks>
     /// For an array of real samples, write <c>Forward([.. samples])</c>. Entry $n - k$ is then the conjugate of entry
-    /// $k$, for $k$ from 1, so entries 0 to $n / 2$ say it all. For the amplitude of each frequency, use
+    /// k, for k from 1, so entries 0 to $n / 2$ say it all. For the amplitude of each frequency, use
     /// <see cref="AmplitudeSpectrum"/>.
     /// </remarks>
     public static Vector<Complex> Forward(Vector<Complex> signal)
@@ -45,7 +45,7 @@ public static class FourierTransform
     }
 
     /// <summary>
-    /// Undoes <see cref="Forward(Vector{Complex})"/>: adds up $X_k$ of each wave $k$, and divides by $n$. Sample $t$ is
+    /// Undoes <see cref="Forward(Vector{Complex})"/>: adds up $X_k$ of each wave k, and divides by n. Sample t is
     /// $x_t = \tfrac{1}{n} \sum_k X_k e^{2\pi ikt / n}$.
     /// </summary>
     public static Vector<Complex> Inverse(Vector<Complex> transform)
@@ -58,16 +58,16 @@ public static class FourierTransform
 
     /// <summary>
     /// The transform in two dimensions, for a grid of values at equal intervals, such as an image or a map of heights.
-    /// For $m$ rows and $n$ columns, entry $(k, l)$ is $\sum_{s,t} x_{st} e^{-2\pi i (ks / m + lt / n)}$.
+    /// For m rows and n columns, entry $(k, l)$ is $\sum_{s,t} x_{st} e^{-2\pi i (ks / m + lt / n)}$.
     /// </summary>
     /// <remarks>
-    /// Wave $(k, l)$ repeats $k$ times down the grid and $l$ times across it. If neighbours are $d$ apart, its
-    /// frequencies are $k / (md)$ and $l / (nd)$. Negative ones come last here too: row $k$ above $m / 2$ is wave
-    /// $k - m$, and column $l$ above $n / 2$ is wave $l - n$.
+    /// Wave $(k, l)$ repeats k times down the grid and l times across it. If neighbours are d apart, its
+    /// frequencies are $k / (md)$ and $l / (nd)$. Negative ones come last here too: row k above $m / 2$ is wave
+    /// $k - m$, and column l above $n / 2$ is wave $l - n$.
     /// <para>
     /// For a real grid, write <c>Matrix&lt;Complex&gt;.Create(rows, columns, (s, t) => heights[s, t])</c>. Every ripple
-    /// is then there twice: entry $(m - k, n - l)$ is the conjugate of entry $(k, l)$ (row $m$ means row 0, and column
-    /// $n$ means column 0), and a ripple 3 high puts $\tfrac{3}{2} mn$ in each of the two.
+    /// is then there twice: entry $(m - k, n - l)$ is the conjugate of entry $(k, l)$ (row m means row 0, and column
+    /// n means column 0), and a ripple 3 high puts $\tfrac{3}{2} mn$ in each of the two.
     /// </para>
     /// </remarks>
     public static Matrix<Complex> Forward(Matrix<Complex> grid)

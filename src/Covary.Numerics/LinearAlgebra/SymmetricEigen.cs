@@ -6,7 +6,7 @@ using static Covary.Numerics.LinearAlgebra.MatrixChecks;
 namespace Covary.Numerics.LinearAlgebra;
 
 /// <summary>
-/// Finds the eigenvectors $v$ of a symmetric matrix $A$, the directions it only stretches, and the eigenvalues
+/// Finds the eigenvectors v of a symmetric matrix A, the directions it only stretches, and the eigenvalues
 /// $\lambda$, how much it stretches each one: $Av = \lambda v$.
 /// </summary>
 /// <remarks>
@@ -16,7 +16,7 @@ namespace Covary.Numerics.LinearAlgebra;
 /// direction.
 /// <para><see cref="HermitianEigen"/> takes a complex matrix, and <see cref="Eigen"/> any square one.</para>
 /// <para><see cref="GeneralizedSymmetricEigen{T}"/> compares two matrices, as in $Ax = \lambda Bx$.</para>
-/// <para>The time grows with $n^3$ for $n$ rows, so it suits up to a few hundred.</para>
+/// <para>The time grows with $n^3$ for n rows, so it suits up to a few hundred.</para>
 /// </remarks>
 public sealed class SymmetricEigen<T> where T : IFloatingPointIeee754<T>
 {
@@ -34,7 +34,7 @@ public sealed class SymmetricEigen<T> where T : IFloatingPointIeee754<T>
 
     /// <summary>
     /// The eigenvectors: <c>Vectors.Column(k)</c> is the vector that belongs to <c>Values[k]</c>. They are orthonormal
-    /// (of length 1 and at right angles), so $A = VDV^T$, where $V$ is this matrix and $D$ has Values on its diagonal.
+    /// (of length 1 and at right angles), so $A = VDV^T$, where V is this matrix and D has Values on its diagonal.
     /// </summary>
     /// <remarks>
     /// The opposite of an eigenvector is one too, so the sign is chosen to make the largest entry positive, or the

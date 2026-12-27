@@ -5,14 +5,14 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.LinearAlgebra;
 
 /// <summary>
-/// The conjugate gradient method. Solves $Ax = b$ for a symmetric, positive definite matrix $A$, using only products of
-/// $A$ and a vector. So $A$ can be a SparseMatrix, or a function that never stores a matrix.
+/// The conjugate gradient method. Solves $Ax = b$ for a symmetric, positive definite matrix A, using only products of
+/// A and a vector. So A can be a SparseMatrix, or a function that never stores a matrix.
 /// </summary>
 /// <remarks>
-/// Positive definite means that $x^T A x > 0$ for every $x$ except 0. Symmetry is not checked. Without it this usually
+/// Positive definite means that $x^T A x > 0$ for every x except 0. Symmetry is not checked. Without it this usually
 /// ends with an error, or runs out of steps. Converged is true only if $b - Ax$ is small, whatever the matrix.
 /// <para>
-/// If $A$ is not symmetric, use <see cref="SparseLu{T}"/>, or <see cref="Gmres{T}"/> for a function. If that runs out
+/// If A is not symmetric, use <see cref="SparseLu{T}"/>, or <see cref="Gmres{T}"/> for a function. If that runs out
 /// of steps, solve $A^T A x = A^T b$, where $A^T A$ is symmetric: with <c>t = a.Transpose()</c>, pass
 /// <c>x => t * (a * x)</c> and <c>t * b</c>. That squares the condition number, and Converged is about these new
 /// equations, so check <c>(b - a * x).Norm</c> yourself.
@@ -25,7 +25,7 @@ public sealed class ConjugateGradient<T> where T : IFloatingPointIeee754<T>
 
     /// <param name="tolerance">
     /// How large $\lVert b - Ax \rVert$ may be at the end, as a fraction of $\lVert b \rVert$. Start with $10^{-8}$.
-    /// Rounding limits it to about the condition number of $A$ times $10^{-16}$ for a double, and $10^{-7}$ for a
+    /// Rounding limits it to about the condition number of A times $10^{-16}$ for a double, and $10^{-7}$ for a
     /// float.
     /// </param>
     /// <param name="maxIterations">
@@ -42,15 +42,15 @@ public sealed class ConjugateGradient<T> where T : IFloatingPointIeee754<T>
     }
 
     /// <summary>
-    /// Finds $x$ where $Ax = b$. Running out of steps does not throw, so check Converged in the result.
+    /// Finds x where $Ax = b$. Running out of steps does not throw, so check Converged in the result.
     /// </summary>
-    /// <param name="multiply">Gives $Ax$ for any $x$, such as <c>x => a * x</c>.</param>
-    /// <param name="b">The right-hand side, with one value for each row of $A$.</param>
+    /// <param name="multiply">Gives $Ax$ for any x, such as <c>x => a * x</c>.</param>
+    /// <param name="b">The right-hand side, with one value for each row of A.</param>
     /// <param name="precondition">
-    /// Roughly solves $Az = r$ for any $r$, to need fewer steps. If the diagonal of $A$ varies a lot, divide each $r_i$
+    /// Roughly solves $Az = r$ for any r, to need fewer steps. If the diagonal of A varies a lot, divide each $r_i$
     /// by $a_{ii}$. It has to act as a symmetric, positive definite matrix too.
     /// </param>
-    /// <exception cref="CalculationException">$A$ or precondition is not positive definite, or gives NaN.</exception>
+    /// <exception cref="CalculationException">A or precondition is not positive definite, or gives NaN.</exception>
     public LinearSolution<T> Solve(
         Func<Vector<T>, Vector<T>> multiply, ReadOnlySpan<T> b, Func<Vector<T>, Vector<T>>? precondition = null)
     {

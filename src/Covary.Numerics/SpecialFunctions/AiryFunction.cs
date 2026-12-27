@@ -4,12 +4,12 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.SpecialFunctions;
 
 /// <summary>
-/// The Airy functions $\mathrm{Ai}$ and $\mathrm{Bi}$, two solutions of $y'' = xy$. They are waves for $x$ below 0.
+/// The Airy functions $\mathrm{Ai}$ and $\mathrm{Bi}$, two solutions of $y'' = xy$. They are waves for x below 0.
 /// Above 0, $\mathrm{Ai}$ fades and $\mathrm{Bi}$ grows. They describe the light near a rainbow, and a quantum particle
 /// that runs up a slope.
 /// </summary>
 /// <remarks>
-/// At least 13 digits are right for $x$ above -1, for answers down to $10^{-300}$. Below -1, where they are waves, the
+/// At least 13 digits are right for x above -1, for answers down to $10^{-300}$. Below -1, where they are waves, the
 /// error is at most about $10^{-14}$ of the height of the wave. Close to a zero, such as -2.3381 for Ai, that is a
 /// larger share of the answer, which is nearly 0.
 /// <para>

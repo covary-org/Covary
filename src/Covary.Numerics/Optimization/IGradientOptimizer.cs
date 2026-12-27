@@ -4,7 +4,7 @@ using Covary.Numerics.LinearAlgebra;
 namespace Covary.Numerics.Optimization;
 
 /// <summary>
-/// A method that searches for the minimum of a function $f$ with the help of its gradient $\nabla f$, such as Bfgs or
+/// A method that searches for the minimum of a function f with the help of its gradient $\nabla f$, such as Bfgs or
 /// Adam.
 /// </summary>
 public interface IGradientOptimizer<T>

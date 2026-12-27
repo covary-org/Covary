@@ -6,15 +6,15 @@ using Complex = System.Numerics.Complex;
 namespace Covary.Numerics.LinearAlgebra;
 
 /// <summary>
-/// Finds the eigenvectors $v$ of any square matrix $A$, the directions it only stretches, and the eigenvalues
+/// Finds the eigenvectors v of any square matrix A, the directions it only stretches, and the eigenvalues
 /// $\lambda$, how much it stretches each one: $Av = \lambda v$. Both can be complex.
 /// </summary>
 /// <remarks>
 /// $\begin{pmatrix} 0 &amp; -1 \\ 1 &amp; 0 \end{pmatrix}$ rotates the plane by 90 degrees, so no real vector keeps its
-/// direction. But it sends $(1, -i)$ to $(i, 1)$, which is $i\,(1, -i)$, so $i$ is an eigenvalue. The other is $-i$,
+/// direction. But it sends $(1, -i)$ to $(i, 1)$, which is $i\,(1, -i)$, so i is an eigenvalue. The other is $-i$,
 /// with the vector $(1, i)$.
 /// <para><see cref="SymmetricEigen{T}"/> gives real values and orthonormal vectors for a symmetric matrix.</para>
-/// <para>The time grows with $n^3$ for $n$ rows, so it suits up to a few hundred.</para>
+/// <para>The time grows with $n^3$ for n rows, so it suits up to a few hundred.</para>
 /// <para>It is for double only, because the answers are Complex, which .NET has for double only.</para>
 /// </remarks>
 public sealed class Eigen
@@ -36,28 +36,28 @@ public sealed class Eigen
     /// </summary>
     /// <remarks>
     /// A real value has an imaginary part of exactly 0. If several real parts are equal, rounding can decide their
-    /// order, but a pair stays together. Values that should be equal can come out about $10^{-8}$ of the size of $A$
+    /// order, but a pair stays together. Values that should be equal can come out about $10^{-8}$ of the size of A
     /// apart, or more if over two are equal. See IsNearlyDefective.
     /// </remarks>
     public Vector<Complex> Values { get; }
 
     /// <summary>
     /// The eigenvectors: <c>Vectors.Column(k)</c> is the vector that belongs to <c>Values[k]</c>. Each has length 1,
-    /// but they are not orthogonal in general. With $V$ for this matrix, and $D$ for the one with Values on its
+    /// but they are not orthogonal in general. With V for this matrix, and D for the one with Values on its
     /// diagonal, $AV = VD$.
     /// </summary>
     /// <remarks>
     /// Any multiple of an eigenvector is one too, so its largest entry is made real and positive, or the first of them
     /// if several are within 1%. A real value has a real vector, and the vectors of a pair are conjugates.
     /// <para>
-    /// $Av$ is usually right to about $10^{-15}$ of the largest entry of $A$. If entries differ by $10^8$ or more, and
+    /// $Av$ is usually right to about $10^{-15}$ of the largest entry of A. If entries differ by $10^8$ or more, and
     /// units do not explain it, the error can reach about $10^{-7}$ of that entry.
     /// </para>
     /// </remarks>
     public Matrix<Complex> Vectors { get; }
 
     /// <summary>
-    /// True if $A$ is defective, which means that it has too few eigenvectors, or so nearly that a column of Vectors is
+    /// True if A is defective, which means that it has too few eigenvectors, or so nearly that a column of Vectors is
     /// almost a linear combination of the others: within about $10^{-6}$, once the units of the axes are matched. Do
     /// not rely on the inverse of Vectors then.
     /// </summary>
@@ -70,7 +70,7 @@ public sealed class Eigen
     /// </remarks>
     public bool IsNearlyDefective { get; }
 
-    /// <summary>Finds the eigenvalues and eigenvectors of $A$.</summary>
+    /// <summary>Finds the eigenvalues and eigenvectors of A.</summary>
     /// <exception cref="CalculationException">They do not converge.</exception>
     public static Eigen Factorize(Matrix<double> a)
     {

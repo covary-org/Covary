@@ -5,8 +5,8 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// The number $k$ of independent trials up to and including the first success, such as the rolls of a die until a 6
-/// comes up: $P(k) = (1 - p)^{k-1} p$, where $p$ is the probability of success. <see cref="Exponential"/> is the same
+/// The number k of independent trials up to and including the first success, such as the rolls of a die until a 6
+/// comes up: $P(k) = (1 - p)^{k-1} p$, where p is the probability of success. <see cref="Exponential"/> is the same
 /// wait in continuous time.
 /// </summary>
 /// <remarks>
@@ -30,7 +30,7 @@ public sealed record Geometric
     }
 
     /// <summary>
-    /// Creates it from the probability $p$ of success. It counts the success too, and not only the failures before it.
+    /// Creates it from the probability p of success. It counts the success too, and not only the failures before it.
     /// </summary>
     /// <param name="successProbability">The probability of success in each trial, from $2 \times 10^{-8}$ to 1.</param>
     public static Geometric CountingTrials(double successProbability) => new(successProbability);
@@ -61,7 +61,7 @@ public sealed record Geometric
         return new Geometric(1 / mean);
     }
 
-    /// <summary>The probability $p$ of success in each trial.</summary>
+    /// <summary>The probability p of success in each trial.</summary>
     public double SuccessProbability { get; }
 
     /// <summary>The mean, $1 / p$.</summary>

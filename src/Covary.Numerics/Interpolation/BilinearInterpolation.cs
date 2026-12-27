@@ -3,7 +3,7 @@ using Covary.Numerics.LinearAlgebra;
 namespace Covary.Numerics.Interpolation;
 
 /// <summary>
-/// Interpolates between values on a grid with straight lines along $x$ and $y$, as when reading a table with two
+/// Interpolates between values on a grid with straight lines along x and y, as when reading a table with two
 /// inputs, such as the density of a gas by pressure and temperature. In each cell of the grid it is
 /// $a + bx + cy + dxy$.
 /// </summary>
@@ -27,11 +27,11 @@ public sealed class BilinearInterpolation
     }
 
     /// <summary>
-    /// Finds the surface with the height <c>values[i, j]</c> at $(x_i, y_j)$, so values has a row for each $x$ and a
-    /// column for each $y$. Needs increasing $x$ and $y$.
+    /// Finds the surface with the height <c>values[i, j]</c> at $(x_i, y_j)$, so values has a row for each x and a
+    /// column for each y. Needs increasing x and y.
     /// </summary>
     /// <remarks>
-    /// If there are as many $x$ as $y$, nothing shows that the two were swapped. To check, <c>At(x[0], y[1])</c> is
+    /// If there are as many x as y, nothing shows that the two were swapped. To check, <c>At(x[0], y[1])</c> is
     /// <c>values[0, 1]</c>.
     /// </remarks>
     public static BilinearInterpolation Through(
@@ -49,7 +49,7 @@ public sealed class BilinearInterpolation
     }
 
     /// <summary>The height of the surface at $(x, y)$.</summary>
-    /// <exception cref="ArgumentOutOfRangeException">$x$ or $y$ is outside the grid.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">x or y is outside the grid.</exception>
     public double At(double x, double y)
     {
         var i = Gaps.IndexAt(_x, x, nameof(x));

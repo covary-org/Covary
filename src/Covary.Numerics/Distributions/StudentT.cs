@@ -6,7 +6,7 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// Student's t distribution: how far the mean $\bar{x}$ of $n$ normal values is from the true mean $\mu$, counted in
+/// Student's t distribution: how far the mean $\bar{x}$ of n normal values is from the true mean $\mu$, counted in
 /// standard errors that were estimated from the same sample. So $t = (\bar{x} - \mu) / (s / \sqrt{n})$, with $n - 1$
 /// degrees of freedom. With a median and a scale, it also describes errors that have outliers.
 /// </summary>
@@ -25,7 +25,7 @@ public sealed record StudentT : IContinuousDistribution
     private readonly double _wholeArea;
 
     /// <param name="degreesOfFreedom">
-    /// At least 1. For the mean of $n$ values it is $n - 1$, because their distances from their own mean add up to 0,
+    /// At least 1. For the mean of n values it is $n - 1$, because their distances from their own mean add up to 0,
     /// so $n - 1$ of them decide the last one.
     /// </param>
     public StudentT(double degreesOfFreedom)
@@ -79,7 +79,7 @@ public sealed record StudentT : IContinuousDistribution
 
     public double StandardDeviation => Math.Sqrt(Variance);
 
-    /// <summary>The probability density function: probability per unit of $x$, so it can be above 1.</summary>
+    /// <summary>The probability density function: probability per unit of x, so it can be above 1.</summary>
     public double Density(double x) => Curve((x - Median) / Scale) / _wholeArea / Scale;
 
     /// <summary>The log of the density, even where the density rounds to 0.</summary>
@@ -96,10 +96,10 @@ public sealed record StudentT : IContinuousDistribution
         return WithSlope(x, LogDensity(x.Value), -(v + 1) * z / (v + z * z) / Scale);
     }
 
-    /// <summary>The cumulative distribution function: the probability of $x$ or less.</summary>
+    /// <summary>The cumulative distribution function: the probability of x or less.</summary>
     public double CumulativeProbability(double x) => AreaBelow((x - Median) / Scale);
 
-    /// <summary>The probability of more than $x$.</summary>
+    /// <summary>The probability of more than x.</summary>
     public double ProbabilityAbove(double x)
     {
         // the curve is the same on both sides of the median. 1 - CumulativeProbability(x) would lose a small answer
@@ -107,7 +107,7 @@ public sealed record StudentT : IContinuousDistribution
     }
 
     /// <summary>
-    /// The inverse of the cumulative distribution function: the $x$ with this probability below it.
+    /// The inverse of the cumulative distribution function: the x with this probability below it.
     /// <c>new StudentT(4).Quantile(0.975)</c> is 2.78, where a standard normal has 1.96.
     /// </summary>
     /// <param name="probability">Above 0 and below 1, because there is no smallest or largest value.</param>

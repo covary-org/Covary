@@ -4,8 +4,8 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// A value above a minimum $m$ whose tail is a power law, such as a fortune or the size of a city:
-/// $P(X > x) = (m / x)^a$, for a shape $a$. With a shape of 1.16, the richest fifth of the people own 80% of the
+/// A value above a minimum m whose tail is a power law, such as a fortune or the size of a city:
+/// $P(X > x) = (m / x)^a$, for a shape a. With a shape of 1.16, the richest fifth of the people own 80% of the
 /// wealth.
 /// </summary>
 /// <remarks>
@@ -61,10 +61,10 @@ public sealed record Pareto : IContinuousDistribution
         return new Pareto(1 / meanLog, min);
     }
 
-    /// <summary>The shape $a$. The smaller it is, the heavier the tail.</summary>
+    /// <summary>The shape a. The smaller it is, the heavier the tail.</summary>
     public double Shape { get; }
 
-    /// <summary>The minimum $m$, the lowest value there is.</summary>
+    /// <summary>The minimum m, the lowest value there is.</summary>
     public double Min { get; }
 
     /// <summary>
@@ -86,7 +86,7 @@ public sealed record Pareto : IContinuousDistribution
 
     public double StandardDeviation => Math.Sqrt(Variance);
 
-    /// <summary>The probability density function: probability per unit of $x$, so it can be above 1.</summary>
+    /// <summary>The probability density function: probability per unit of x, so it can be above 1.</summary>
     public double Density(double x)
     {
         // density = shape / x * (min / x)^shape
@@ -102,10 +102,10 @@ public sealed record Pareto : IContinuousDistribution
         return _log.LogDensity(LogOfRatio(x)) - Math.Log(x);
     }
 
-    /// <summary>The cumulative distribution function: the probability of $x$ or less.</summary>
+    /// <summary>The cumulative distribution function: the probability of x or less.</summary>
     public double CumulativeProbability(double x) => x <= Min ? 0 : _log.CumulativeProbability(LogOfRatio(x));
 
-    /// <summary>The probability of more than $x$.</summary>
+    /// <summary>The probability of more than x.</summary>
     public double ProbabilityAbove(double x)
     {
         // (min / x)^shape, as exp(-shape * log(x / min))
@@ -113,7 +113,7 @@ public sealed record Pareto : IContinuousDistribution
     }
 
     /// <summary>
-    /// The inverse of the cumulative distribution function: the $x$ with this probability below it. For a shape of 2
+    /// The inverse of the cumulative distribution function: the x with this probability below it. For a shape of 2
     /// and a minimum of 1, <c>Quantile(0.75)</c> is 2: a quarter of the values are more than twice the minimum.
     /// </summary>
     /// <param name="probability">At least 0 and below 1, because there is no largest value.</param>

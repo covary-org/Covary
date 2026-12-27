@@ -25,6 +25,7 @@ Find the length scale, variance and noise from the data. The best of several sta
 ```csharp
 using Covary.GaussianProcesses;
 using Covary.GaussianProcesses.Kernels;
+using Covary.GaussianProcesses.Means;
 using Covary.Numerics.Optimization;
 using Covary.Numerics.Statistics;
 

@@ -3,7 +3,7 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Interpolation;
 
 /// <summary>
-/// Interpolates between $n$ points with the one polynomial of degree at most $n - 1$ through all of them: a line
+/// Interpolates between n points with the one polynomial of degree at most $n - 1$ through all of them: a line
 /// through two, a parabola through three, and so on. It is the most exact choice for a few exact values of a smooth
 /// function.
 /// </summary>
@@ -24,7 +24,7 @@ public sealed class PolynomialInterpolation
         _y = y;
     }
 
-    /// <summary>Finds the curve through $(x_0, y_0)$, $(x_1, y_1)$ and so on. Needs increasing $x$.</summary>
+    /// <summary>Finds the curve through $(x_0, y_0)$, $(x_1, y_1)$ and so on. Needs increasing x.</summary>
     public static PolynomialInterpolation Through(ReadOnlySpan<double> x, ReadOnlySpan<double> y)
     {
         CheckPoints(x, y);
@@ -32,10 +32,10 @@ public sealed class PolynomialInterpolation
         return new PolynomialInterpolation(x.ToArray(), y.ToArray());
     }
 
-    /// <summary>The height of the curve at $x$.</summary>
-    /// <exception cref="ArgumentOutOfRangeException">$x$ is outside the points.</exception>
+    /// <summary>The height of the curve at x.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">x is outside the points.</exception>
     /// <exception cref="CalculationException">
-    /// The weights of the points are so large near $x$ that their rounding could reach $10^{-8}$ of the largest height.
+    /// The weights of the points are so large near x that their rounding could reach $10^{-8}$ of the largest height.
     /// Or there are hundreds of points, and a weight gets too small or too large for a double.
     /// </exception>
     public double At(double x)

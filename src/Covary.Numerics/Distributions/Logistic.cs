@@ -5,11 +5,11 @@ namespace Covary.Numerics.Distributions;
 
 /// <summary>
 /// A bell with heavier tails than a <see cref="Normal"/>. Its cumulative distribution function is the S-shaped logistic
-/// function (sigmoid), $1 / (1 + e^{-z})$ with $z = (x - \mu) / s$ for a mean $\mu$ and a scale $s$, which logistic
+/// function (sigmoid), $1 / (1 + e^{-z})$ with $z = (x - \mu) / s$ for a mean $\mu$ and a scale s, which logistic
 /// regression and the Elo rating of chess players use for a probability.
 /// </summary>
 /// <remarks>
-/// The scale $s$ is not the standard deviation, which is $\pi / \sqrt{3} \approx 1.81$ times as large. For
+/// The scale s is not the standard deviation, which is $\pi / \sqrt{3} \approx 1.81$ times as large. For
 /// probabilities, about 12 digits are right.
 /// </remarks>
 public sealed record Logistic : IContinuousDistribution
@@ -29,7 +29,7 @@ public sealed record Logistic : IContinuousDistribution
 
     public double Mean { get; }
 
-    /// <summary>The scale $s$. The standard deviation is about 1.81 times as large.</summary>
+    /// <summary>The scale s. The standard deviation is about 1.81 times as large.</summary>
     public double Scale { get; }
 
     /// <summary>The variance, $\pi^2 s^2 / 3$.</summary>
@@ -39,7 +39,7 @@ public sealed record Logistic : IContinuousDistribution
 
     public double StandardDeviation => Math.Sqrt(Variance);
 
-    /// <summary>The probability density function: probability per unit of $x$, so it can be above 1.</summary>
+    /// <summary>The probability density function: probability per unit of x, so it can be above 1.</summary>
     public double Density(double x)
     {
         // density = p * (1 - p) / scale, where p = CumulativeProbability(x)
@@ -55,10 +55,10 @@ public sealed record Logistic : IContinuousDistribution
         return -z - 2 * LogOnePlus(Math.Exp(-z)) - Math.Log(Scale);
     }
 
-    /// <summary>The cumulative distribution function: the probability of $x$ or less.</summary>
+    /// <summary>The cumulative distribution function: the probability of x or less.</summary>
     public double CumulativeProbability(double x) => Sigmoid((x - Mean) / Scale);
 
-    /// <summary>The probability of more than $x$.</summary>
+    /// <summary>The probability of more than x.</summary>
     public double ProbabilityAbove(double x)
     {
         // the curve is the same on both sides of the mean. 1 - CumulativeProbability(x) would lose a small answer
@@ -66,8 +66,8 @@ public sealed record Logistic : IContinuousDistribution
     }
 
     /// <summary>
-    /// The inverse of the cumulative distribution function: the $x$ with this probability below it. For a mean of 0 and
-    /// a scale of 1, it is the log of the odds (logit), $\log(p / (1 - p))$ for a probability $p$.
+    /// The inverse of the cumulative distribution function: the x with this probability below it. For a mean of 0 and
+    /// a scale of 1, it is the log of the odds (logit), $\log(p / (1 - p))$ for a probability p.
     /// </summary>
     /// <param name="probability">Above 0 and below 1, because there is no smallest or largest value.</param>
     public double Quantile(double probability)

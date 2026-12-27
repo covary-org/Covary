@@ -7,7 +7,7 @@ namespace Covary.Numerics.Interpolation;
 /// <summary>
 /// Interpolates between values at scattered points, such as the rain at some weather stations. On a map, the surface is
 /// that of a thin metal plate, held at every value, that bends as little as it can. It is a plane plus a sum of radial
-/// basis functions $r^2 \log r$, where $r$ is the distance to each point.
+/// basis functions $r^2 \log r$, where r is the distance to each point.
 /// </summary>
 /// <remarks>
 /// The surface goes through every value, so it also follows any noise, and two close points with different values make
@@ -44,14 +44,14 @@ public sealed class ThinPlateSpline
     }
 
     /// <summary>
-    /// Finds the surface that has the height <c>values[i]</c> at row $i$ of points. The points have a column for each
+    /// Finds the surface that has the height <c>values[i]</c> at row i of points. The points have a column for each
     /// input, so two for a map.
     /// </summary>
     /// <remarks>
     /// The surface depends on the distances between the points, which add up all inputs. So give these the same units,
     /// or divide each column by its spread.
     /// <para>
-    /// For $n$ points, the time grows with $n^3$ and the memory with $n^2$, so it suits up to a few thousand.
+    /// For n points, the time grows with $n^3$ and the memory with $n^2$, so it suits up to a few thousand.
     /// </para>
     /// </remarks>
     /// <exception cref="ArgumentException">

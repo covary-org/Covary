@@ -84,7 +84,7 @@ public sealed class PrincipalComponents
     }
 
     /// <summary>
-    /// The rows in the new coordinates: entry $(i, k)$ says how far row $i$ is from the mean along direction $k$. It
+    /// The rows in the new coordinates: entry $(i, k)$ says how far row i is from the mean along direction k. It
     /// also takes new rows, and measures them from the mean of the fitted table.
     /// </summary>
     /// <param name="x">Rows with the same columns as the fitted table.</param>

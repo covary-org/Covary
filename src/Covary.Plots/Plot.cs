@@ -26,13 +26,13 @@ public sealed partial class Plot
     /// </summary>
     public string? Title { get; set; }
 
-    /// <summary>What the $x$ axis shows, such as "Time (s)", or null for no label.</summary>
+    /// <summary>What the x axis shows, such as "Time (s)", or null for no label.</summary>
     public string? XLabel { get; set; }
 
-    /// <summary>What the $y$ axis shows, such as "Height (m)", or null for no label.</summary>
+    /// <summary>What the y axis shows, such as "Height (m)", or null for no label.</summary>
     public string? YLabel { get; set; }
 
-    /// <summary>Joins the points in the order given. NaN in $y$ leaves a gap.</summary>
+    /// <summary>Joins the points in the order given. NaN in y leaves a gap.</summary>
     public void Line(ReadOnlySpan<double> x, ReadOnlySpan<double> y, string? label = null, PlotColor? color = null)
     {
         CheckX(x, XScale);
@@ -59,7 +59,7 @@ public sealed partial class Plot
         Add(SeriesKind.Line, [double.NegativeInfinity, double.PositiveInfinity], [y, y], [y, y], label, color);
     }
 
-    /// <summary>Draws a dot at each point. A point with NaN in $y$ is skipped.</summary>
+    /// <summary>Draws a dot at each point. A point with NaN in y is skipped.</summary>
     public void Scatter(ReadOnlySpan<double> x, ReadOnlySpan<double> y, string? label = null, PlotColor? color = null)
     {
         CheckX(x, XScale);
@@ -69,7 +69,7 @@ public sealed partial class Plot
     }
 
     /// <summary>
-    /// Shades between two curves. Needs increasing $x$. NaN in either curve leaves a gap. Later series are drawn on
+    /// Shades between two curves. Needs increasing x. NaN in either curve leaves a gap. Later series are drawn on
     /// top, so add a band before the line it surrounds.
     /// </summary>
     public void FillBetween(
@@ -96,7 +96,7 @@ public sealed partial class Plot
 
     /// <summary>
     /// Draws a separate bar from 0 to each height, such as the probability of each outcome of a die. Needs increasing
-    /// $x$. A bar with NaN for its height is skipped.
+    /// x. A bar with NaN for its height is skipped.
     /// </summary>
     public void Bars(
         ReadOnlySpan<double> x,
@@ -135,7 +135,7 @@ public sealed partial class Plot
     /// <summary>
     /// Divides the range of the values into equal bins, and draws a bar for how many values fall in each.
     /// With density, the areas of the bars add up to 1, like the area under a probability density, so the two compare.
-    /// Without a number of bins, $n$ values get $2 n^{1/3}$ by the Rice rule, or a single one if they are all equal.
+    /// Without a number of bins, n values get $2 n^{1/3}$ by the Rice rule, or a single one if they are all equal.
     /// </summary>
     /// <remarks>
     /// A value on the edge between two bins, or within a billionth of a bin below it, goes in the one on its right, and

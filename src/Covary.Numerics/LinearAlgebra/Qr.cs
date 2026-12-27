@@ -7,12 +7,12 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.LinearAlgebra;
 
 /// <summary>
-/// Splits a matrix $A$ into $QR$, to find the $x$ that brings $Ax$ closest to $b$ when $A$ has too many rows for an
+/// Splits a matrix A into $QR$, to find the x that brings $Ax$ closest to b when A has too many rows for an
 /// exact answer. This is least squares: it makes $\lVert Ax - b \rVert$ as small as possible.
 /// </summary>
 /// <remarks>
-/// The columns of $Q$ are orthonormal: each has length 1, and any two are orthogonal (at right angles). $R$ says how
-/// much of each one rebuilds $A$.
+/// The columns of Q are orthonormal: each has length 1, and any two are orthogonal (at right angles). R says how
+/// much of each one rebuilds A.
 /// <para>
 /// Solving $A^T A x = A^T b$ (the normal equations) with Cholesky is faster, but can fail when the columns are almost
 /// linearly dependent.
@@ -49,10 +49,10 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
         _scales = scales;
     }
 
-    /// <summary>Splits $A$ into $QR$. It needs at least as many rows as columns.</summary>
+    /// <summary>Splits A into $QR$. It needs at least as many rows as columns.</summary>
     /// <exception cref="CalculationException">
     /// The columns are linearly dependent: one is a combination of the others, so many answers are equally close. Or
-    /// they are so close to it that rounding can change $x$ by a tenth or more, once the units of the columns are taken
+    /// they are so close to it that rounding can change x by a tenth or more, once the units of the columns are taken
     /// out: at a condition number of about $5 \times 10^{14}$ in the 1-norm for a double, and $8 \times 10^5$ for a
     /// float.
     /// </exception>
@@ -149,15 +149,15 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
     }
 
     /// <summary>
-    /// Least squares: finds the $x$ that makes the length of $Ax - b$ as small as possible. $Ax$ equals $b$ only if an
+    /// Least squares: finds the x that makes the length of $Ax - b$ as small as possible. $Ax$ equals b only if an
     /// exact answer exists.
     /// </summary>
     /// <remarks>
-    /// $x$ is right for the numbers as they are stored. But storing a number rounds it, and an unknown whose part of
+    /// x is right for the numbers as they are stored. But storing a number rounds it, and an unknown whose part of
     /// $Ax$ is small can depend on that: for $5 + t/3$ at 10 seconds near $t = 1.7 \times 10^9$, the stored values give
-    /// an intercept of 7.5. Measure $t$ from its mean then.
+    /// an intercept of 7.5. Measure t from its mean then.
     /// </remarks>
-    /// <exception cref="CalculationException">$x$ is too large to store.</exception>
+    /// <exception cref="CalculationException">x is too large to store.</exception>
     public Vector<T> SolveClosest(ReadOnlySpan<T> b)
     {
         CheckRightSide(b);
@@ -219,8 +219,8 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
     }
 
     /// <summary>
-    /// Least squares: finds the $X$ that makes each column of $AX - B$ as short as possible, with one right-hand side
-    /// in each column of $B$.
+    /// Least squares: finds the X that makes each column of $AX - B$ as short as possible, with one right-hand side
+    /// in each column of B.
     /// </summary>
     public Matrix<T> SolveClosest(Matrix<T> b)
     {

@@ -75,7 +75,7 @@ public sealed class Vector<T>(int length) where T : INumberBase<T>
         return result;
     }
 
-    /// <summary>Joins two vectors: the entries of $a$, and then those of $b$.</summary>
+    /// <summary>Joins two vectors: the entries of a, and then those of b.</summary>
     public static Vector<T> Concat(Vector<T> a, Vector<T> b)
     {
         // intentionally allowing concat of 0 length vectors.
@@ -89,7 +89,7 @@ public sealed class Vector<T>(int length) where T : INumberBase<T>
     }
 
     /// <summary>
-    /// The dot product $\sum_i v_i w_i$ of this vector $v$ and another, $w$. Complex values are not conjugated, unlike
+    /// The dot product $\sum_i v_i w_i$ of this vector v and another, w. Complex values are not conjugated, unlike
     /// in InnerProduct.
     /// </summary>
     public T Dot(Vector<T> other)

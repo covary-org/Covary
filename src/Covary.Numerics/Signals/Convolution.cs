@@ -6,7 +6,7 @@ using Complex = System.Numerics.Complex;
 namespace Covary.Numerics.Signals;
 
 /// <summary>
-/// The convolution of two lists $a$ and $b$, with the entries $c_k = \sum_{i+j=k} a_i b_j$. It multiplies polynomials,
+/// The convolution of two lists a and b, with the entries $c_k = \sum_{i+j=k} a_i b_j$. It multiplies polynomials,
 /// gives the probabilities of the sum of two dice, and smooths a signal, as a moving average does, if the other list is
 /// a few weights that add up to 1.
 /// </summary>
@@ -20,7 +20,7 @@ public static class Convolution
 {
     /// <summary>
     /// Adds up the products themselves, so small entries keep their digits, and whole numbers stay exact up to
-    /// $2^{53}$. The time grows with the length of $a$ times that of $b$.
+    /// $2^{53}$. The time grows with the length of a times that of b.
     /// </summary>
     public static double[] Of(ReadOnlySpan<double> a, ReadOnlySpan<double> b)
     {
@@ -42,7 +42,7 @@ public static class Convolution
     }
 
     /// <summary>
-    /// The same by fast Fourier transforms, for two lists of thousands of values. The time grows as $n \log n$, for $n$
+    /// The same by fast Fourier transforms, for two lists of thousands of values. The time grows as $n \log n$, for n
     /// entries.
     /// </summary>
     /// <remarks>

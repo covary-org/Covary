@@ -4,7 +4,7 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// The sum of the squares of $k$ independent standard normals, $z_1^2 + \dots + z_k^2$, where $k$ is the degrees of
+/// The sum of the squares of k independent standard normals, $z_1^2 + \dots + z_k^2$, where k is the degrees of
 /// freedom. It measures how far a set of results is from what was expected, with every distance counted in standard
 /// deviations.
 /// </summary>
@@ -15,7 +15,7 @@ public sealed record ChiSquared : IContinuousDistribution
     // which is a gamma with a shape of 1/2 and a rate of 1/2. Adding gammas with the same rate adds up their shapes
     private readonly Gamma _gamma;
 
-    /// <param name="degreesOfFreedom">Above 0. For the variance of a sample of $n$ values it is $n - 1$.</param>
+    /// <param name="degreesOfFreedom">Above 0. For the variance of a sample of n values it is $n - 1$.</param>
     public ChiSquared(double degreesOfFreedom)
     {
         CheckPositive(degreesOfFreedom, nameof(degreesOfFreedom));
@@ -24,10 +24,10 @@ public sealed record ChiSquared : IContinuousDistribution
         _gamma = new Gamma(shape: degreesOfFreedom / 2, rate: 0.5);
     }
 
-    /// <summary>The degrees of freedom $k$. If it is whole, it is the number of squares that are added up.</summary>
+    /// <summary>The degrees of freedom k. If it is whole, it is the number of squares that are added up.</summary>
     public double DegreesOfFreedom { get; }
 
-    /// <summary>The mean, $k$.</summary>
+    /// <summary>The mean, k.</summary>
     // each square has a mean of 1, because the variance of a standard normal is 1
     public double Mean => _gamma.Mean;
 
@@ -36,7 +36,7 @@ public sealed record ChiSquared : IContinuousDistribution
     public double StandardDeviation => _gamma.StandardDeviation;
 
     /// <summary>
-    /// The probability density function: probability per unit of $x$, so it can be above 1. It is infinite at 0 below 2
+    /// The probability density function: probability per unit of x, so it can be above 1. It is infinite at 0 below 2
     /// degrees of freedom.
     /// </summary>
     public double Density(double x) => _gamma.Density(x);
@@ -47,14 +47,14 @@ public sealed record ChiSquared : IContinuousDistribution
     /// <inheritdoc cref="Normal.LogDensity(Dual)" />
     public Dual LogDensity(Dual x) => _gamma.LogDensity(x);
 
-    /// <summary>The cumulative distribution function: the probability of $x$ or less.</summary>
+    /// <summary>The cumulative distribution function: the probability of x or less.</summary>
     public double CumulativeProbability(double x) => _gamma.CumulativeProbability(x);
 
-    /// <summary>The probability of more than $x$.</summary>
+    /// <summary>The probability of more than x.</summary>
     public double ProbabilityAbove(double x) => _gamma.ProbabilityAbove(x);
 
     /// <summary>
-    /// The inverse of the cumulative distribution function: the $x$ with this probability below it. With 1 degree of
+    /// The inverse of the cumulative distribution function: the x with this probability below it. With 1 degree of
     /// freedom, <c>Quantile(0.95)</c> is 3.84, the square of the 1.96 of a standard normal.
     /// </summary>
     /// <param name="probability">At least 0 and below 1, because there is no largest value.</param>

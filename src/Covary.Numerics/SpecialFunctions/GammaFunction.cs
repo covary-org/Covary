@@ -4,7 +4,7 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.SpecialFunctions;
 
 /// <summary>
-/// The gamma function, $\Gamma(x) = \int_0^\infty t^{x-1} e^{-t}\,dt$ for $x$ above 0. It carries factorials on to
+/// The gamma function, $\Gamma(x) = \int_0^\infty t^{x-1} e^{-t}\,dt$ for x above 0. It carries factorials on to
 /// numbers in between: $\Gamma(5) = 4! = 24$, and $\Gamma(3.5) \approx 3.32$.
 /// </summary>
 public static class GammaFunction
@@ -43,7 +43,7 @@ public static class GammaFunction
 
     /// <summary>
     /// The digamma function $\psi(x) = \Gamma'(x) / \Gamma(x)$: the derivative of the log of $\Gamma(x)$, which is
-    /// close to $\log(x)$ for a large $x$. Fitting a gamma or a beta distribution to data needs it.
+    /// close to $\log(x)$ for a large x. Fitting a gamma or a beta distribution to data needs it.
     /// </summary>
     /// <param name="x">Not 0, -1, -2, ..., where the function is infinite.</param>
     /// <remarks>
@@ -79,7 +79,7 @@ public static class GammaFunction
 
     /// <summary>
     /// The trigamma function $\psi'(x)$: the derivative of <see cref="Digamma"/>, which is close to $1 / x$ for a large
-    /// $x$. It is also the variance of the log of a draw from a gamma distribution with this shape.
+    /// x. It is also the variance of the log of a draw from a gamma distribution with this shape.
     /// </summary>
     /// <param name="x">Not 0, -1, -2, ..., where the function is infinite.</param>
     /// <remarks>
@@ -142,8 +142,8 @@ public static class GammaFunction
     }
 
     /// <summary>
-    /// The regularised lower incomplete gamma function $P(a, x)$, for a shape $a$: the share of the area under
-    /// $t^{a-1} e^{-t}$ that lies below $x$. It is the cumulative distribution function of a gamma distribution with a
+    /// The regularised lower incomplete gamma function $P(a, x)$, for a shape a: the share of the area under
+    /// $t^{a-1} e^{-t}$ that lies below x. It is the cumulative distribution function of a gamma distribution with a
     /// rate of 1.
     /// </summary>
     /// <param name="shape">Above 0.</param>
@@ -160,8 +160,8 @@ public static class GammaFunction
     }
 
     /// <summary>
-    /// The regularised upper incomplete gamma function $Q(a, x) = 1 - P(a, x)$, for a shape $a$: the share of the area
-    /// that lies above $x$. It keeps the digits of a small answer, which <c>1 - RegularizedLower(shape, x)</c> would
+    /// The regularised upper incomplete gamma function $Q(a, x) = 1 - P(a, x)$, for a shape a: the share of the area
+    /// that lies above x. It keeps the digits of a small answer, which <c>1 - RegularizedLower(shape, x)</c> would
     /// lose.
     /// </summary>
     /// <param name="shape">Above 0.</param>

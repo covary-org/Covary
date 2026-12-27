@@ -25,7 +25,7 @@ public sealed class Adam<T> : IGradientOptimizer<T>
     /// <param name="learningRate">
     /// About how far to move each input in one step. Start with 0.1 for inputs of a size near 1. One that is much too
     /// large jumps over the minimum and back, and one that is too small needs about $d / \eta$ steps, for a distance
-    /// $d$ to the minimum and a learning rate $\eta$.
+    /// d to the minimum and a learning rate $\eta$.
     /// </param>
     /// <param name="tolerance">
     /// The norm of the gradient to stop at. Start with $10^{-5}$ if the inputs and the objective are of a size near 1.

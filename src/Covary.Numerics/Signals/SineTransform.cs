@@ -6,15 +6,15 @@ using Complex = System.Numerics.Complex;
 namespace Covary.Numerics.Signals;
 
 /// <summary>
-/// The discrete sine transform (DST): a signal as a sum of sines, each 0 at both ends. For $n$ samples $x_t$,
+/// The discrete sine transform (DST): a signal as a sum of sines, each 0 at both ends. For n samples $x_t$,
 /// $X_k = \sum_t x_t \sin(\pi (k + 1)(t + 1) / (n + 1))$. It is for something that is held at 0 there, such as a
 /// string, or a rod between two blocks of ice.
 /// </summary>
 /// <remarks>
-/// Leave out the two ends, where the signal is 0: with $n$ samples, sample $t$ is at step $t + 1$ of $n + 1$ equal
+/// Leave out the two ends, where the signal is 0: with n samples, sample t is at step $t + 1$ of $n + 1$ equal
 /// steps. If the ends are not 0, use <see cref="CosineTransform"/>.
 /// <para>
-/// This is type 1. Entry $k$ makes $(k + 1) / 2$ turns from end to end, so entry 0 is a single arch. One with an
+/// This is type 1. Entry k makes $(k + 1) / 2$ turns from end to end, so entry 0 is a single arch. One with an
 /// amplitude of 3 puts $\tfrac{3}{2} (n + 1)$ in its entry. The primes of $n + 1$ decide the time, so 1,023 samples are
 /// quicker than 1,024.
 /// </para>
@@ -22,8 +22,8 @@ namespace Covary.Numerics.Signals;
 public static class SineTransform
 {
     /// <summary>
-    /// Finds how much of each sine is in the signal. Entry $k$ is
-    /// $X_k = \sum_t x_t \sin(\pi (k + 1)(t + 1) / (n + 1))$, for a signal $x$.
+    /// Finds how much of each sine is in the signal. Entry k is
+    /// $X_k = \sum_t x_t \sin(\pi (k + 1)(t + 1) / (n + 1))$, for a signal x.
     /// </summary>
     public static Vector<double> Forward(ReadOnlySpan<double> signal)
     {
@@ -57,7 +57,7 @@ public static class SineTransform
     }
 
     /// <summary>
-    /// The transform in two dimensions, such as for a plate whose edges are held at 0. For $m$ rows and $n$ columns,
+    /// The transform in two dimensions, such as for a plate whose edges are held at 0. For m rows and n columns,
     /// entry $(k, l)$ is $\sum_{s,t} x_{st} \sin(\pi (k + 1)(s + 1) / (m + 1)) \sin(\pi (l + 1)(t + 1) / (n + 1))$.
     /// </summary>
     public static Matrix<double> Forward(Matrix<double> grid)

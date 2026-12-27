@@ -14,14 +14,14 @@ public static class BetaFunction
 
     /// <summary>
     /// The regularised incomplete beta function $I_x(a, b)$: the share of the area under $t^{a-1} (1 - t)^{b-1}$ that
-    /// lies below $x$. It is the cumulative distribution function of a beta distribution.
+    /// lies below x. It is the cumulative distribution function of a beta distribution.
     /// </summary>
     /// <param name="a">Above 0.</param>
     /// <param name="b">Above 0.</param>
     /// <param name="x">From 0 to 1.</param>
     /// <remarks>
     /// About 12 digits are right, for answers down to $10^{-290}$, and 11 for parameters of a million. For larger ones
-    /// the rounding of $x$ costs more, and leaves 9 digits at $10^{12}$ and 7 at $10^{16}$. For a parameter below 0.1 a
+    /// the rounding of x costs more, and leaves 9 digits at $10^{12}$ and 7 at $10^{16}$. For a parameter below 0.1 a
     /// small answer is only right to about 13 decimal places.
     /// </remarks>
     /// <exception cref="CalculationException">

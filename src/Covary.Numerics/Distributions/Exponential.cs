@@ -7,7 +7,7 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// The time $x$ until the next event, when events come at a steady rate $\lambda$ and are independent: one does not
+/// The time x until the next event, when events come at a steady rate $\lambda$ and are independent: one does not
 /// affect another. Its density is $\lambda e^{-\lambda x}$, and its mean is $1 / \lambda$.
 /// </summary>
 public sealed record Exponential : IContinuousDistribution
@@ -50,7 +50,7 @@ public sealed record Exponential : IContinuousDistribution
 
     public double StandardDeviation => Mean;
 
-    /// <summary>The probability density function: probability per unit of $x$, so it can be above 1.</summary>
+    /// <summary>The probability density function: probability per unit of x, so it can be above 1.</summary>
     public double Density(double x)
     {
         if (x < 0) return 0;
@@ -66,7 +66,7 @@ public sealed record Exponential : IContinuousDistribution
     /// <inheritdoc cref="Normal.LogDensity(Dual)" />
     public Dual LogDensity(Dual x) => WithSlope(x, LogDensity(x.Value), -Rate);
 
-    /// <summary>The cumulative distribution function: the probability of $x$ or less.</summary>
+    /// <summary>The cumulative distribution function: the probability of x or less.</summary>
     public double CumulativeProbability(double x)
     {
         if (x <= 0) return 0;
@@ -75,7 +75,7 @@ public sealed record Exponential : IContinuousDistribution
         return -ExpMinusOne(-Rate * x);
     }
 
-    /// <summary>The probability of more than $x$.</summary>
+    /// <summary>The probability of more than x.</summary>
     public double ProbabilityAbove(double x)
     {
         if (x <= 0) return 1;
@@ -87,7 +87,7 @@ public sealed record Exponential : IContinuousDistribution
     }
 
     /// <summary>
-    /// The inverse of the cumulative distribution function: the $x$ with this probability below it. For 2 events an
+    /// The inverse of the cumulative distribution function: the x with this probability below it. For 2 events an
     /// hour, <c>Quantile(0.95)</c> is 1.5: 95% of the waits are shorter than an hour and a half.
     /// </summary>
     /// <param name="probability">At least 0 and below 1, because there is no largest value.</param>

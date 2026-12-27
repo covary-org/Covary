@@ -4,11 +4,11 @@ namespace Covary.Numerics.SpecialFunctions;
 
 /// <summary>
 /// The Legendre, Chebyshev, Hermite and Laguerre polynomials. In each family, two of different degrees are orthogonal:
-/// $\int p_m(x)\,p_n(x)\,w(x)\,dx = 0$, with a weight $w$. Where one is too large for a double, it is plus or minus
+/// $\int p_m(x)\,p_n(x)\,w(x)\,dx = 0$, with a weight w. Where one is too large for a double, it is plus or minus
 /// infinity.
 /// </summary>
 /// <remarks>
-/// To fit a polynomial of a high degree, scale $x$ to between -1 and 1, and use Qr with a row $[T_0(x), T_1(x), \dots]$
+/// To fit a polynomial of a high degree, scale x to between -1 and 1, and use Qr with a row $[T_0(x), T_1(x), \dots]$
 /// of Chebyshev polynomials for each point, in place of $[1, x, x^2, \dots]$. High powers are too alike, and Qr throws
 /// from about degree 40. Have several points for each degree.
 /// <para>
@@ -28,8 +28,8 @@ public static class OrthogonalPolynomial
     /// is 1.
     /// </summary>
     /// <remarks>
-    /// From -1 to 1 the error is at most about $10^{-16} n^2$, for a degree $n$. It is largest close to the ends, where
-    /// rounding $x$ changes the answer by about as much. Beyond the ends, the relative error is at most about that.
+    /// From -1 to 1 the error is at most about $10^{-16} n^2$, for a degree n. It is largest close to the ends, where
+    /// rounding x changes the answer by about as much. Beyond the ends, the relative error is at most about that.
     /// </remarks>
     public static double Legendre(int degree, double x) =>
         StepUpTo(degree, x, (n, p, before) => ((2 * n + 1) * x * p - n * before) / (n + 1));
@@ -44,12 +44,12 @@ public static class OrthogonalPolynomial
 
     /// <summary>
     /// The physicists' Hermite polynomial $H_n(x)$, such as $H_2(x) = 4x^2 - 2$. The weight is $e^{-x^2}$, for every
-    /// $x$.
+    /// x.
     /// </summary>
     /// <remarks>
     /// The probabilists' $\mathit{He}_n(x)$, such as $\mathit{He}_2(x) = x^2 - 1$, has the weight $e^{-x^2 / 2}$, and
     /// is $2^{-n / 2} H_n(x / \sqrt{2})$. About 14 digits are right, of $\sqrt{2^nn!} e^{x^2 / 2}$, which is about the
-    /// largest that $H_n$ is near $x$. From about degree 270, most values are too large for a double.
+    /// largest that $H_n$ is near x. From about degree 270, most values are too large for a double.
     /// </remarks>
     public static double Hermite(int degree, double x) =>
         StepUpTo(degree, x, (n, h, before) => 2 * x * h - 2 * n * before);

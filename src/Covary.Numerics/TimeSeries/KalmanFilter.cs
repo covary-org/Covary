@@ -8,9 +8,9 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.TimeSeries;
 
 /// <summary>
-/// The Kalman filter: follows a state $x$ that moves, such as the position and speed of a car, from readings $z$ with
+/// The Kalman filter: follows a state x that moves, such as the position and speed of a car, from readings z with
 /// errors. Call Predict when time passes, $x \leftarrow Fx + w$, and Update when a reading comes in, $z = Hx + v$,
-/// where $w$ and $v$ are normal noise.
+/// where w and v are normal noise.
 /// </summary>
 /// <remarks>
 /// After each call, the state has a normal distribution with this Mean and Covariance, if the errors are normal and
@@ -80,13 +80,13 @@ public sealed class KalmanFilter
 
     /// <summary>Time passes: the state moves to $Fx + w$, and we become less sure of it.</summary>
     /// <param name="transition">
-    /// The matrix $F$. For a position and a speed, $\begin{pmatrix} 1 &amp; \Delta t \\ 0 &amp; 1 \end{pmatrix}$ moves
-    /// the position by $\Delta t$ times the speed. If you know the rates $A$, where the state changes at $Ax$, it is
+    /// The matrix F. For a position and a speed, $\begin{pmatrix} 1 &amp; \Delta t \\ 0 &amp; 1 \end{pmatrix}$ moves
+    /// the position by $\Delta t$ times the speed. If you know the rates A, where the state changes at $Ax$, it is
     /// $e^{A \Delta t}$, or <c>(A * dt).Exponential()</c>.
     /// </param>
     /// <param name="noise">
-    /// The covariance of $w$, what the transition leaves out, such as a push. If the speed changes at random by a
-    /// variance of $q$ each second, it is
+    /// The covariance of w, what the transition leaves out, such as a push. If the speed changes at random by a
+    /// variance of q each second, it is
     /// $q \begin{pmatrix} \Delta t^3 / 3 &amp; \Delta t^2 / 2 \\ \Delta t^2 / 2 &amp; \Delta t \end{pmatrix}$.
     /// </param>
     /// <exception cref="CalculationException">
@@ -129,11 +129,11 @@ public sealed class KalmanFilter
     /// <summary>A reading comes in: $z = Hx + v$. The state moves towards it.</summary>
     /// <param name="reading">One value, or several at the same time.</param>
     /// <param name="observation">
-    /// The matrix $H$, with a row for each value of the reading, and a column for each of the state:
+    /// The matrix H, with a row for each value of the reading, and a column for each of the state:
     /// $\begin{pmatrix} 1 &amp; 0 \end{pmatrix}$ reads the position alone.
     /// </param>
     /// <param name="noise">
-    /// The covariance of $v$, the errors in the reading, with their variances on the diagonal. Each has to be above 0.
+    /// The covariance of v, the errors in the reading, with their variances on the diagonal. Each has to be above 0.
     /// For a reading without an error, take a variance far below all others, but not below $10^{-12}$ of those in the
     /// start.
     /// </param>

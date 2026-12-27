@@ -12,3 +12,5 @@ riderModule.iml
 # Local IDE settings
 /.idea/
 *.DotSettings.user
+/.claude
+/.wrangler

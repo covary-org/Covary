@@ -59,7 +59,7 @@ public sealed class VariableMatrix : ITapeStep
 
     /// <summary>
     /// Builds a symmetric matrix whose entry $(i, j)$ is a function of a few settings, written with Dual. Asks for each
-    /// pair once for each setting, with $j$ at most $i$.
+    /// pair once for each setting, with j at most i.
     /// </summary>
     public static VariableMatrix CreateSymmetric(
         int size, VariableVector settings, Func<Vector<Dual>, int, int, Dual> entry)
@@ -86,7 +86,7 @@ public sealed class VariableMatrix : ITapeStep
     }
 
     /// <summary>
-    /// The squared distance from each row of $a$ to each row of $b$, where column $k$ counts <c>weights[k]</c> times,
+    /// The squared distance from each row of a to each row of b, where column k counts <c>weights[k]</c> times,
     /// such as $1 / \ell^2$ for an input with a length scale $\ell$.
     /// </summary>
     /// <remarks>A square root in Map does no harm where two points are the same.</remarks>
@@ -206,7 +206,7 @@ public sealed class VariableMatrix : ITapeStep
 
     // ----- functions ------
 
-    /// <summary>$f$ of each entry, for any function written with Dual, which finds its derivative.</summary>
+    /// <summary>f of each entry, for any function written with Dual, which finds its derivative.</summary>
     /// <inheritdoc cref="VariableVector.Map(Func{Dual, Dual})" path="/remarks" />
     public VariableMatrix Map(Func<Dual, Dual> f)
     {
@@ -258,7 +258,7 @@ public sealed class VariableMatrix : ITapeStep
         });
     }
 
-    /// <summary>Adds $v$ to every row, such as the constants of a layer in a neural network.</summary>
+    /// <summary>Adds v to every row, such as the constants of a layer in a neural network.</summary>
     public VariableMatrix AddToRows(VariableVector v)
     {
         if (v.Length != Columns)

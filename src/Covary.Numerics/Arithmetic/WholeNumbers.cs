@@ -9,7 +9,7 @@ namespace Covary.Numerics.Arithmetic;
 public static class WholeNumbers
 {
     /// <summary>
-    /// The largest whole number that divides both $a$ and $b$, also called the highest common factor. For 0 and 0 it is
+    /// The largest whole number that divides both a and b, also called the highest common factor. For 0 and 0 it is
     /// 0.
     /// </summary>
     public static BigInteger GreatestCommonDivisor(BigInteger a, BigInteger b)
@@ -25,8 +25,8 @@ public static class WholeNumbers
     }
 
     /// <summary>
-    /// The smallest whole number above 0 that both $a$ and $b$ divide, also called the lowest common multiple. If $a$
-    /// or $b$ is 0 it is 0.
+    /// The smallest whole number above 0 that both a and b divide, also called the lowest common multiple. If a
+    /// or b is 0 it is 0.
     /// </summary>
     public static BigInteger LeastCommonMultiple(BigInteger a, BigInteger b)
     {
@@ -122,7 +122,7 @@ public static class WholeNumbers
 
     /// <summary>
     /// The number of ways to choose some of the items when order matters, such as first, second and third in a race.
-    /// For $n$ items and $r$ chosen it is $n! / (n - r)!$, also written nPr. Choosing more than there are is
+    /// For n items and r chosen it is $n! / (n - r)!$, also written nPr. Choosing more than there are is
     /// impossible, so it gives 0.
     /// </summary>
     public static BigInteger Permutations(int items, int chosen)
@@ -143,8 +143,8 @@ public static class WholeNumbers
     }
 
     /// <summary>
-    /// The number of ways to choose some of the items when order does not matter, such as a hand of cards. For $n$
-    /// items and $r$ chosen it is $\binom{n}{r} = n! / (r!(n - r)!)$, also written nCr, "n choose r" or the binomial
+    /// The number of ways to choose some of the items when order does not matter, such as a hand of cards. For n
+    /// items and r chosen it is $\binom{n}{r} = n! / (r!(n - r)!)$, also written nCr, "n choose r" or the binomial
     /// coefficient. Choosing more than there are gives 0.
     /// </summary>
     public static BigInteger Combinations(int items, int chosen)

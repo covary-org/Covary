@@ -5,7 +5,7 @@ namespace Covary.Numerics.Optimization;
 
 /// <summary>
 /// The Nelder-Mead method, which needs only the values of the objective, and checks its answer with a second search
-/// from there. It moves a simplex downhill: a triangle for two inputs, and $n + 1$ corners for $n$ inputs. Suits up to
+/// from there. It moves a simplex downhill: a triangle for two inputs, and $n + 1$ corners for n inputs. Suits up to
 /// about 10 inputs. If there is a gradient, Bfgs is faster and more reliable.
 /// </summary>
 /// <remarks>

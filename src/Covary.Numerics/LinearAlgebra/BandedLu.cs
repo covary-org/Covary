@@ -7,12 +7,12 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.LinearAlgebra;
 
 /// <summary>
-/// Solves $Ax = b$ for a banded matrix $A$, where each unknown touches only its neighbours, as in a spline or in one
+/// Solves $Ax = b$ for a banded matrix A, where each unknown touches only its neighbours, as in a spline or in one
 /// step of a heat equation.
 /// </summary>
 /// <remarks>
-/// It is Gaussian elimination, as in <see cref="Lu{T}"/>, that leaves out the zeros. For $n$ rows, with $l$ diagonals
-/// below the main one and $u$ above it, the time to factorise grows with $n l (l + u)$, and not with $n^3$. So for
+/// It is Gaussian elimination, as in <see cref="Lu{T}"/>, that leaves out the zeros. For n rows, with l diagonals
+/// below the main one and u above it, the time to factorise grows with $n l (l + u)$, and not with $n^3$. So for
 /// 2,000 rows it is twice that for 1,000. For a band of more than a few diagonals that are mostly 0, as for a grid,
 /// <see cref="SparseLu{T}"/> is faster.
 /// </remarks>
@@ -34,9 +34,9 @@ public sealed class BandedLu<T> where T : IFloatingPointIeee754<T>
         _swaps = swaps;
     }
 
-    /// <summary>Finds what elimination does to $A$, so that Solve only has to do it to $b$.</summary>
+    /// <summary>Finds what elimination does to A, so that Solve only has to do it to b.</summary>
     /// <exception cref="CalculationException">
-    /// $A$ is singular, to within rounding: one of its rows is a combination of the others. A pivot counts as 0 under
+    /// A is singular, to within rounding: one of its rows is a combination of the others. A pivot counts as 0 under
     /// 100 epsilon of what elimination took from it, or about $2 \times 10^{-14}$ for a double.
     /// </exception>
     public static BandedLu<T> Factorize(BandedMatrix<T> a)
@@ -75,7 +75,7 @@ public sealed class BandedLu<T> where T : IFloatingPointIeee754<T>
         return new BandedLu<T>(a, lu, swaps);
     }
 
-    /// <summary>Finds $x$ where $Ax = b$, for the matrix $A$ that was factorised.</summary>
+    /// <summary>Finds x where $Ax = b$, for the matrix A that was factorised.</summary>
     /// <remarks>As in Lu, the error is compared with the largest unknown.</remarks>
     /// <exception cref="CalculationException">
     /// Rounding can change an unknown by a tenth of the largest one or more.

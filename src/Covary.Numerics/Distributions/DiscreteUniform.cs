@@ -3,13 +3,13 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// A whole number from $a$ to $b$, with both ends included, where each has the probability $1 / (b - a + 1)$. The roll
+/// A whole number from a to b, with both ends included, where each has the probability $1 / (b - a + 1)$. The roll
 /// of a fair die goes from 1 to 6.
 /// </summary>
 public sealed record DiscreteUniform
 {
-    /// <param name="min">The smallest value, $a$.</param>
-    /// <param name="max">The largest value, $b$, which can also happen.</param>
+    /// <param name="min">The smallest value, a.</param>
+    /// <param name="max">The largest value, b, which can also happen.</param>
     public DiscreteUniform(int min, int max)
     {
         if (max < min)
@@ -19,10 +19,10 @@ public sealed record DiscreteUniform
         Max = max;
     }
 
-    /// <summary>The smallest value, $a$.</summary>
+    /// <summary>The smallest value, a.</summary>
     public int Min { get; }
 
-    /// <summary>The largest value, $b$.</summary>
+    /// <summary>The largest value, b.</summary>
     public int Max { get; }
 
     // 1 to 6 is 6 - 1 + 1 = 6 values, because both ends count

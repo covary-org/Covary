@@ -128,10 +128,10 @@ public sealed class VariableVector : ITapeStep
 
     // ----- functions ------
 
-    /// <summary>$f$ of each entry, for any function written with Dual, which finds its derivative.</summary>
+    /// <summary>f of each entry, for any function written with Dual, which finds its derivative.</summary>
     /// <remarks>
-    /// $f$ must use only its own $x$: what it keeps from other entries gives a wrong derivative. Inside $f$,
-    /// <c>x.Value</c> is a plain number, so whatever is made from it counts as a constant. Where $f$ has an infinite
+    /// f must use only its own x: what it keeps from other entries gives a wrong derivative. Inside f,
+    /// <c>x.Value</c> is a plain number, so whatever is made from it counts as a constant. Where f has an infinite
     /// slope, the derivative by that entry is NaN if the result does not use it.
     /// </remarks>
     public VariableVector Map(Func<Dual, Dual> f)
@@ -141,7 +141,7 @@ public sealed class VariableVector : ITapeStep
         return Map((x, _) => f(x));
     }
 
-    /// <summary>$f$ of each entry and its position.</summary>
+    /// <summary>f of each entry and its position.</summary>
     /// <inheritdoc cref="Map(Func{Dual, Dual})" path="/remarks" />
     public VariableVector Map(Func<Dual, int, Dual> f)
     {
@@ -166,7 +166,7 @@ public sealed class VariableVector : ITapeStep
             AddDerivatives(Vector<double>.Create(Length, _ => d)));
     }
 
-    /// <summary>The dot product $\sum_i v_i w_i$ of this vector $v$ and another, $w$.</summary>
+    /// <summary>The dot product $\sum_i v_i w_i$ of this vector v and another, w.</summary>
     public Variable Dot(VariableVector other)
     {
         // a sum of products, so a_i gets d * b_i, and b_i gets d * a_i. For a . a both go to a, which makes 2 * d * a_i

@@ -8,6 +8,7 @@ open Covary.BayesianOptimization
 open Covary.Data
 open Covary.GaussianProcesses
 open Covary.GaussianProcesses.Kernels
+open Covary.GaussianProcesses.Means
 open Covary.Numerics.Algebra
 open Covary.Numerics.Calculus
 open Covary.Numerics.Distributions

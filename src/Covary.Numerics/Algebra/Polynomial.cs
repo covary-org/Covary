@@ -8,7 +8,7 @@ namespace Covary.Numerics.Algebra;
 /// $6 - 5x + x^2$.
 /// </summary>
 /// <remarks>
-/// To fit one to points, use Qr with a row $[1, x, x^2]$ for each point. If $x$ is far from 0, as with years, subtract
+/// To fit one to points, use Qr with a row $[1, x, x^2]$ for each point. If x is far from 0, as with years, subtract
 /// the middle of the range from it first.
 /// </remarks>
 public sealed class Polynomial
@@ -17,7 +17,7 @@ public sealed class Polynomial
     private readonly double[] _coefficients;
 
     /// <param name="coefficients">
-    /// The constant, then the numbers in front of $x$, $x^2$ and so on. Write 0 for a power that is missing. The values
+    /// The constant, then the numbers in front of x, $x^2$ and so on. Write 0 for a power that is missing. The values
     /// are copied, without any zeros at the end.
     /// </param>
     public Polynomial(params ReadOnlySpan<double> coefficients)
@@ -40,11 +40,11 @@ public sealed class Polynomial
     public int Degree => _coefficients.Length - 1;
 
     /// <summary>
-    /// A number is a constant polynomial, so <c>2 * p</c> works, and <c>(p - 3).RealRoots()</c> is where $p$ reaches 3.
+    /// A number is a constant polynomial, so <c>2 * p</c> works, and <c>(p - 3).RealRoots()</c> is where p reaches 3.
     /// </summary>
     public static implicit operator Polynomial(double value) => new(value);
 
-    /// <summary>The value at $x$.</summary>
+    /// <summary>The value at x.</summary>
     public double At(double x)
     {
         // Horner's method takes out one x at a time, so that no power is needed:
@@ -99,7 +99,7 @@ public sealed class Polynomial
 
     // ----- calculus ------
 
-    /// <summary>The derivative, which gives the slope at each $x$.</summary>
+    /// <summary>The derivative, which gives the slope at each x.</summary>
     public Polynomial Derivative()
     {
         if (Degree == 0) return 0;
@@ -115,7 +115,7 @@ public sealed class Polynomial
     }
 
     /// <summary>
-    /// The definite integral, which is the exact area between the curve and the $x$ axis. Area below the axis counts as
+    /// The definite integral, which is the exact area between the curve and the x axis. Area below the axis counts as
     /// negative.
     /// </summary>
     public double Integral(double from, double to)
@@ -138,7 +138,7 @@ public sealed class Polynomial
     // ----- roots ------
 
     /// <summary>
-    /// Finds every real $x$ where the polynomial is 0, smallest first. A repeated root is listed once, so $(x - 1)^2$
+    /// Finds every real x where the polynomial is 0, smallest first. A repeated root is listed once, so $(x - 1)^2$
     /// gives 1, and $x^2 + 1$ gives an empty array. <see cref="ComplexRoots"/> finds the others too.
     /// </summary>
     /// <remarks>
@@ -152,7 +152,7 @@ public sealed class Polynomial
     /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// This is the zero polynomial, where every $x$ is a root. Or rounding could change a root by more than 1%, and
+    /// This is the zero polynomial, where every x is a root. Or rounding could change a root by more than 1%, and
     /// hide others close by, as with $(x - 1)^7$.
     /// </exception>
     public double[] RealRoots()
@@ -174,16 +174,16 @@ public sealed class Polynomial
 
     /// <summary>
     /// Finds all the roots, real and complex, in order of their real parts. A repeated root is listed each time, so
-    /// there are as many as the degree: $(x - 1)^2$ gives 1 and 1, and $x^2 + 1$ gives $-i$ and $i$.
+    /// there are as many as the degree: $(x - 1)^2$ gives 1 and 1, and $x^2 + 1$ gives $-i$ and i.
     /// </summary>
     /// <remarks>
     /// Use <see cref="RealRoots"/> for only the real ones, each listed once. Here a real root has an imaginary part of
-    /// exactly 0, and the others are exact conjugate pairs. Above degree 2, a root that occurs $m$ times comes back as
-    /// $m$ nearby numbers with about $16 / m$ right digits, and fewer beside other close roots, or at a high degree.
+    /// exactly 0, and the others are exact conjugate pairs. Above degree 2, a root that occurs m times comes back as
+    /// m nearby numbers with about $16 / m$ right digits, and fewer beside other close roots, or at a high degree.
     /// Some of them can be complex.
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// This is the zero polynomial, where every $x$ is a root. Or rounding could move a root by a third of its size or
+    /// This is the zero polynomial, where every x is a root. Or rounding could move a root by a third of its size or
     /// more, as with $(x - 1)^{11}$ and $(x - 1)(x - 2) \dots (x - 19)$. From a root that occurs 3 times on, this can
     /// throw although 1 to 3 digits are right, but rarely. Or the powers of a root could be too large for a double.
     /// </exception>

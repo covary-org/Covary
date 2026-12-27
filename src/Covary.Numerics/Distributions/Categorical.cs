@@ -3,7 +3,7 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// A choice between a few options with weights $w_i$, where option $i$ has the probability $w_i / \sum_j w_j$. Its
+/// A choice between a few options with weights $w_i$, where option i has the probability $w_i / \sum_j w_j$. Its
 /// values are the positions 0, 1, 2 and so on, so <c>options[categorical.Sample(random)]</c> picks one of the options.
 /// </summary>
 /// <remarks>The time that a probability or a draw takes grows with the number of options.</remarks>
@@ -39,7 +39,7 @@ public sealed class Categorical
     public double Mean { get; }
 
     /// <summary>
-    /// The variance of the position, $\sum_i p_i (i - \mu)^2$, where $p_i$ is the probability of option $i$ and $\mu$
+    /// The variance of the position, $\sum_i p_i (i - \mu)^2$, where $p_i$ is the probability of option i and $\mu$
     /// the mean.
     /// </summary>
     // the average squared distance from the mean

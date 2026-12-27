@@ -4,7 +4,7 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// A value above a high threshold $u$, such as an insurance loss of more than a million:
+/// A value above a high threshold u, such as an insurance loss of more than a million:
 /// $P(X > x) = (1 + \xi z)^{-1/\xi}$, where $z = (x - u) / \sigma$ for a scale $\sigma$. A shape $\xi$ of 0 is an
 /// <see cref="Exponential"/> from the threshold on, and one above 0 has a heavier tail, as in R and SciPy's genpareto.
 /// </summary>
@@ -13,7 +13,7 @@ namespace Covary.Numerics.Distributions;
 /// -0.5. A shape below 0 has a highest value, $u - \sigma / \xi$. With a shape above 0 and $u = \sigma / \xi$ it is a
 /// <see cref="Pareto"/> with a shape of $1 / \xi$.
 /// <para>
-/// For probabilities, about 12 digits are right. Next to an upper end, rounding $x$ costs some of them.
+/// For probabilities, about 12 digits are right. Next to an upper end, rounding x costs some of them.
 /// </para>
 /// </remarks>
 public sealed record GeneralizedPareto : IContinuousDistribution
@@ -80,7 +80,7 @@ public sealed record GeneralizedPareto : IContinuousDistribution
         }
     }
 
-    /// <summary>The threshold $u$, the lowest value there is.</summary>
+    /// <summary>The threshold u, the lowest value there is.</summary>
     public double Threshold { get; }
 
     /// <summary>The scale $\sigma$, which says how far the values spread.</summary>
@@ -110,7 +110,7 @@ public sealed record GeneralizedPareto : IContinuousDistribution
     public double StandardDeviation => Math.Sqrt(Variance);
 
     /// <summary>
-    /// The probability density function: probability per unit of $x$, so it can be above 1. It is infinite at the upper
+    /// The probability density function: probability per unit of x, so it can be above 1. It is infinite at the upper
     /// end for a shape below -1.
     /// </summary>
     public double Density(double x)
@@ -135,10 +135,10 @@ public sealed record GeneralizedPareto : IContinuousDistribution
         return logPower - Math.Log(Scale);
     }
 
-    /// <summary>The cumulative distribution function: the probability of $x$ or less.</summary>
+    /// <summary>The cumulative distribution function: the probability of x or less.</summary>
     public double CumulativeProbability(double x) => x <= Threshold ? 0 : -ExpMinusOne(-Straight(x));
 
-    /// <summary>The probability of more than $x$.</summary>
+    /// <summary>The probability of more than x.</summary>
     public double ProbabilityAbove(double x)
     {
         // (1 + shape * z)^(-1 / shape), as exp(-y). That is the tail of an exponential, and the shape bends y
@@ -146,7 +146,7 @@ public sealed record GeneralizedPareto : IContinuousDistribution
     }
 
     /// <summary>
-    /// The inverse of the cumulative distribution function: the $x$ with this probability below it. If 5% of the losses
+    /// The inverse of the cumulative distribution function: the x with this probability below it. If 5% of the losses
     /// are above the threshold, 1 in 1,000 of all losses is above <c>Quantile(0.98)</c>, because 2% of 5% is 0.1%.
     /// </summary>
     /// <param name="probability">

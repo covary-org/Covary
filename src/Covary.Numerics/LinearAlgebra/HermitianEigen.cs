@@ -10,11 +10,11 @@ namespace Covary.Numerics.LinearAlgebra;
 /// $(i, j)$, $a_{ji} = \overline{a_{ij}}$, so its diagonal is real. The eigenvalues are real too.
 /// </summary>
 /// <remarks>
-/// In quantum mechanics they are what a measurement can give. The spin of an electron along $y$ belongs to
+/// In quantum mechanics they are what a measurement can give. The spin of an electron along y belongs to
 /// $\begin{pmatrix} 0 &amp; -i \\ i &amp; 0 \end{pmatrix}$, which sends $(1, i)$ to $(1, i)$, and $(1, -i)$ to
 /// $(-1, i)$. So the eigenvalues are 1 and -1: the spin is up or down, by half of Planck's reduced constant.
 /// <para><see cref="SymmetricEigen{T}"/> does the same for a real matrix.</para>
-/// <para>The time grows with $n^3$ for $n$ rows, so it suits up to a few hundred.</para>
+/// <para>The time grows with $n^3$ for n rows, so it suits up to a few hundred.</para>
 /// </remarks>
 public sealed class HermitianEigen
 {
@@ -31,8 +31,8 @@ public sealed class HermitianEigen
 
     /// <summary>
     /// The eigenvectors: <c>Vectors.Column(k)</c> is the vector that belongs to <c>Values[k]</c>. They are orthonormal:
-    /// each has length 1, and the inner product of two is 0. So $A = VDV^H$, where $V$ is this matrix, $V^H$ its
-    /// conjugate transpose, and $D$ has Values on its diagonal.
+    /// each has length 1, and the inner product of two is 0. So $A = VDV^H$, where V is this matrix, $V^H$ its
+    /// conjugate transpose, and D has Values on its diagonal.
     /// </summary>
     /// <remarks>
     /// Any multiple of an eigenvector is one too, so its largest entry is made real and positive, or the first of them

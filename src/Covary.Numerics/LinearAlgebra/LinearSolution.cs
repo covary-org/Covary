@@ -1,7 +1,7 @@
 namespace Covary.Numerics.LinearAlgebra;
 
 /// <summary>Where an iterative solver of $Ax = b$ stopped.</summary>
-/// <param name="X">The $x$ that it reached. Check Converged before using it.</param>
+/// <param name="X">The x that it reached. Check Converged before using it.</param>
 /// <param name="RelativeResidual">
 /// $\lVert b - Ax \rVert / \lVert b \rVert$, worked out from X itself. The relative error of X can be larger, by up to
 /// the condition number.

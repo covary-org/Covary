@@ -10,9 +10,9 @@ namespace Covary.Numerics.Statistics;
 /// The sizes are for a sample that turns out as you guessed. Another sample can give a wider interval: for a mean from
 /// 18 values, one in ten is at least 20% wider.
 /// <para>
-/// To notice a difference $d$ between two groups in 80% of studies (a power of 80%), with $p$ below 0.05, each group
+/// To notice a difference d between two groups in 80% of studies (a power of 80%), with p below 0.05, each group
 /// needs about $16 \sigma^2 / d^2$ values, where $\sigma^2$ is the variance. For yes or no answers it is $q (1 - q)$,
-/// where $q$ is the share who say yes. Before the study, choose the least $d$ that matters.
+/// where q is the share who say yes. Before the study, choose the least d that matters.
 /// </para>
 /// </remarks>
 public static class SampleSize
@@ -28,7 +28,7 @@ public static class SampleSize
     /// </param>
     /// <param name="confidence">Such as 0.95.</param>
     /// <remarks>
-    /// The usual formula, $1.96^2 p (1 - p) / m^2$ for a proportion $p$ and a margin $m$, gives 4,472. It takes both
+    /// The usual formula, $1.96^2 p (1 - p) / m^2$ for a proportion p and a margin m, gives 4,472. It takes both
     /// ends to be equally far from the proportion, but for a small one the upper end is further away.
     /// </remarks>
     /// <exception cref="CalculationException">It is more than an int can hold.</exception>

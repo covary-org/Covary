@@ -9,7 +9,7 @@ namespace Covary.Numerics.Sampling;
 /// and for where to start a search.
 /// </summary>
 /// <remarks>
-/// For a smooth function, the error of an average over $n$ points falls almost with $1 / n$, and with random points it
+/// For a smooth function, the error of an average over n points falls almost with $1 / n$, and with random points it
 /// falls with $1 / \sqrt{n}$. Jumps and more dimensions make the gain smaller, and above about 20 dimensions there may
 /// be none.
 /// </remarks>

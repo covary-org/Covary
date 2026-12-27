@@ -4,7 +4,7 @@ namespace Covary.Numerics.Calculus;
 
 /// <summary>
 /// The derivative of a function, $f'(x) = \lim_{h \to 0} (f(x + h) - f(x)) / h$, estimated from its values on both
-/// sides of $x$.
+/// sides of x.
 /// </summary>
 public static class Derivative
 {
@@ -22,30 +22,30 @@ public static class Derivative
 
     private const string OutsideHint = ". If f has values closer to x, use a smaller largestStep";
 
-    /// <summary>Estimates the derivative of $f$ at $x$, usually to 10 digits or more.</summary>
-    /// <param name="f">A function with a value everywhere within largestStep of $x$, on both sides.</param>
+    /// <summary>Estimates the derivative of f at x, usually to 10 digits or more.</summary>
+    /// <param name="f">A function with a value everywhere within largestStep of x, on both sides.</param>
     /// <param name="x">Where to find the slope.</param>
     /// <param name="largestStep">
-    /// How far from $x$ to start. Choose a distance over which $f$ bends gently: 1 for $\sin(x)$ at any $x$, 0.001 for
-    /// $\sin(1000 x)$, and $|x| / 2$ for $1 / x$ or $\log(x)$. Ten times too long or too short rarely matters, if $f$
+    /// How far from x to start. Choose a distance over which f bends gently: 1 for $\sin(x)$ at any x, 0.001 for
+    /// $\sin(1000 x)$, and $|x| / 2$ for $1 / x$ or $\log(x)$. Ten times too long or too short rarely matters, if f
     /// has values that far out.
     /// </param>
     /// <remarks>
     /// Detail finer than about an eighth of largestStep can be missed. A slope that is small beside $|f(x)| / h$, where
-    /// $h$ is largestStep, keeps fewer digits: 5 at $10^{-8}$ of it and 4 at $3 \times 10^{-9}$, and below that it can
-    /// throw. It is given as 0 if $f$ moves by at most two gaps between doubles, or if rounding hides it and slopes
+    /// h is largestStep, keeps fewer digits: 5 at $10^{-8}$ of it and 4 at $3 \times 10^{-9}$, and below that it can
+    /// throw. It is given as 0 if f moves by at most two gaps between doubles, or if rounding hides it and slopes
     /// further out are $10^7$ times larger.
     /// <para>
-    /// Calculate $f$ in double, and without large numbers that cancel: rounding can hide the slope of a float, or of
+    /// Calculate f in double, and without large numbers that cancel: rounding can hide the slope of a float, or of
     /// <c>1e9 + Math.Sin(x) - 1e9</c>. This usually throws, but the estimates can agree by accident, and then the slope
     /// is wrong without an error.
     /// </para>
-    /// <para>If $f$ can be written with Dual, that gives the exact derivative.</para>
+    /// <para>If f can be written with Dual, that gives the exact derivative.</para>
     /// </remarks>
     /// <exception cref="CalculationException">
     /// The estimates do not agree, as at a corner or a jump. They may differ by $10^{-7}$ of the steepest slope nearby,
-    /// and by up to $10^{-4}$ of the slope at $x$ where $f(x)$ is large beside it. Or the rounding of $f$ hides the
-    /// slope, or $f$ is not finite at a point it uses.
+    /// and by up to $10^{-4}$ of the slope at x where $f(x)$ is large beside it. Or the rounding of f hides the
+    /// slope, or f is not finite at a point it uses.
     /// </exception>
     public static double At(Func<double, double> f, double x, double largestStep) =>
         At(f, x, largestStep, allowedError: 0);

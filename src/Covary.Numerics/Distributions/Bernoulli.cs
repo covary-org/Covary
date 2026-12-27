@@ -4,12 +4,12 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// One trial, such as the flip of a coin. It gives 1 (success) with probability $p$, and 0 (failure) with probability
+/// One trial, such as the flip of a coin. It gives 1 (success) with probability p, and 0 (failure) with probability
 /// $1 - p$.
 /// </summary>
 public sealed record Bernoulli
 {
-    /// <param name="successProbability">The probability $p$ of a 1, from 0 to 1.</param>
+    /// <param name="successProbability">The probability p of a 1, from 0 to 1.</param>
     public Bernoulli(double successProbability)
     {
         CheckFromZeroToOne(successProbability, nameof(successProbability));
@@ -17,10 +17,10 @@ public sealed record Bernoulli
         SuccessProbability = successProbability;
     }
 
-    /// <summary>The probability $p$ of a 1.</summary>
+    /// <summary>The probability p of a 1.</summary>
     public double SuccessProbability { get; }
 
-    /// <summary>The mean, $p$.</summary>
+    /// <summary>The mean, p.</summary>
     // the mean is the expected value, sum(value * probability) = 1 * p + 0 * (1 - p) = p
     public double Mean => SuccessProbability;
 

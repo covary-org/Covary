@@ -34,7 +34,7 @@ public sealed class Spectrum
     /// trend gives one near frequency 0, so subtract it first. Use Window.Hann, and compare the amplitudes before you
     /// call a peak a wave.
     /// <para>
-    /// A wave can be $1 / (2T)$ away from its peak, for a recording of length $T$. Two waves less than $3 / T$ apart,
+    /// A wave can be $1 / (2T)$ away from its peak, for a recording of length T. Two waves less than $3 / T$ apart,
     /// or $6 / T$ with FlatTop, can be one peak. Only a longer recording helps.
     /// </para>
     /// </remarks>

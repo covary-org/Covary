@@ -21,7 +21,7 @@ public static class Integral
     private const double MostRounding = 0.01;
 
     /// <summary>
-    /// Estimates $\int_a^bf(x)\,dx$, the area between $f$ and the $x$ axis, to about 10 digits, and more on a smooth
+    /// Estimates $\int_a^bf(x)\,dx$, the area between f and the x axis, to about 10 digits, and more on a smooth
     /// curve. Area below the axis counts as negative. It can miss a narrow peak, and in an infinite range a wide one
     /// that is far out.
     /// </summary>
@@ -33,9 +33,9 @@ public static class Integral
     /// slope there can put it off by about 2 of these gaps times its height.
     /// </para>
     /// <para>
-    /// An end can be infinite, if $f$ fades like $1 / x^{1.1}$ or faster. Waves that fade slowly throw, as
-    /// $\cos(x) / (1 + x^2)$ does. Once $f$ has faded, it counts as 0 where it is NaN or infinite further out. And $f$
-    /// can be infinite at an end, as $1 / \sqrt{x}$ is at 0: if that end is not 0, shift $x$ to put it there.
+    /// An end can be infinite, if f fades like $1 / x^{1.1}$ or faster. Waves that fade slowly throw, as
+    /// $\cos(x) / (1 + x^2)$ does. Once f has faded, it counts as 0 where it is NaN or infinite further out. And f
+    /// can be infinite at an end, as $1 / \sqrt{x}$ is at 0: if that end is not 0, shift x to put it there.
     /// </para>
     /// <para>
     /// With either kind of end, a peak can be missed if it is narrower than a tenth of its distance to the nearest
@@ -45,13 +45,13 @@ public static class Integral
     /// </remarks>
     /// <example>
     /// <code>Integral.Between(x => Integral.Between(y => x * y, 0, x), 0, 1)   // a double integral: 1/8</code>
-    /// Give the edge of a region as limits. If $f$ jumps to 0 there instead, the answer can be wrong, or 0, without an
+    /// Give the edge of a region as limits. If f jumps to 0 there instead, the answer can be wrong, or 0, without an
     /// error.
     /// </example>
     /// <exception cref="CalculationException">
     /// It does not converge, as for $1 / x$ from 1 to infinity, or 100,000 strips leave an error of over $10^{-10}$ of
-    /// the area, counted without signs. Or $f$ is not finite at a point inside the range, or an end is infinite and $f$
-    /// is 0 at every point tried, or the rounding of $x$ could move the area by 1% or more.
+    /// the area, counted without signs. Or f is not finite at a point inside the range, or an end is infinite and f
+    /// is 0 at every point tried, or the rounding of x could move the area by 1% or more.
     /// </exception>
     public static double Between(Func<double, double> f, double from, double to)
     {
