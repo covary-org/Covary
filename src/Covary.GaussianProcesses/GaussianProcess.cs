@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics.Tensors;
 using Covary.GaussianProcesses.Kernels;
+using Covary.GaussianProcesses.Means;
 using Covary.Numerics;
 using Covary.Numerics.Distributions;
 using Covary.Numerics.LinearAlgebra;

@@ -1,4 +1,4 @@
-namespace Covary.GaussianProcesses;
+namespace Covary.GaussianProcesses.Means;
 
 /// <summary>
 /// A prior mean that is a straight line, $m(x) = a + bx$ with the intercept $a$ and the slope $b$, for a curve that

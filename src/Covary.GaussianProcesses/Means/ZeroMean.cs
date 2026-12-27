@@ -1,4 +1,4 @@
-namespace Covary.GaussianProcesses;
+namespace Covary.GaussianProcesses.Means;
 
 /// <summary>
 /// The mean $m(x) = 0$, which a GaussianProcess uses if it is not given one. Far from the observations, predictions can

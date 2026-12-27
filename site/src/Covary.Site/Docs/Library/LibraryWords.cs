@@ -45,6 +45,7 @@ public static class LibraryWords
         ["Covary.Numerics.TimeSeries"] = "Forecast a series, and follow a moving thing from noisy readings.",
         ["Covary.GaussianProcesses"] = "Fit a curve through noisy data, and see how unsure it is at each point.",
         ["Covary.GaussianProcesses.Kernels"] = "Choose what kind of curve a Gaussian process expects.",
+        ["Covary.GaussianProcesses.Means"] = "Choose the curve that a Gaussian process expects before it sees data.",
         ["Covary.BayesianOptimization"] = "Tune an experiment or a model when every try is expensive.",
         ["Covary.Plots"] = "Line, scatter, bar and contour charts, saved as SVG.",
         ["Covary.Data"] = "Read CSV files straight into your own types.",

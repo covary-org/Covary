@@ -1,4 +1,5 @@
 using Covary.GaussianProcesses.Kernels;
+using Covary.GaussianProcesses.Means;
 using Covary.Numerics.Calculus;
 using Covary.Numerics.LinearAlgebra;
 using Covary.Numerics.Optimization;

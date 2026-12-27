@@ -2,6 +2,7 @@ using Covary.Numerics;
 using Covary.Numerics.LinearAlgebra;
 using Covary.Numerics.Optimization;
 using Covary.GaussianProcesses.Kernels;
+using Covary.GaussianProcesses.Means;
 using Covary.GaussianProcesses.Tests.Kernels;
 
 namespace Covary.GaussianProcesses.Tests;

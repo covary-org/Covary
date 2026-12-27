@@ -1,17 +1,11 @@
 namespace Covary.GaussianProcesses
 {
-    public sealed class ConstantMean : Covary.GaussianProcesses.IMeanFunction
-    {
-        public ConstantMean(double constant) { }
-        public int? InputCount { get; }
-        public double At(System.ReadOnlySpan<double> x) { }
-    }
     public sealed class GaussianProcess
     {
-        public GaussianProcess(Covary.GaussianProcesses.Kernels.Kernel kernel, double noiseVariance, Covary.GaussianProcesses.IMeanFunction? mean = null) { }
+        public GaussianProcess(Covary.GaussianProcesses.Kernels.Kernel kernel, double noiseVariance, Covary.GaussianProcesses.Means.IMeanFunction? mean = null) { }
         public Covary.GaussianProcesses.Kernels.Kernel Kernel { get; }
         public Covary.Numerics.LinearAlgebra.Vector<double> LogSettings { get; }
-        public Covary.GaussianProcesses.IMeanFunction Mean { get; }
+        public Covary.GaussianProcesses.Means.IMeanFunction Mean { get; }
         public double NoiseVariance { get; }
         public bool RequiresStandardErrors { get; }
         public Covary.GaussianProcesses.Posterior Fit(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<double> y) { }
@@ -29,16 +23,6 @@ namespace Covary.GaussianProcesses
         public Covary.GaussianProcesses.TrainingResult Train(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y, [System.Runtime.CompilerServices.ParamCollection] [System.Runtime.CompilerServices.ScopedRef] System.ReadOnlySpan<Covary.GaussianProcesses.GaussianProcess> starts) { }
         public Covary.GaussianProcesses.TrainingResult Train(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<double> y, System.ReadOnlySpan<double> standardErrors, [System.Runtime.CompilerServices.ParamCollection] [System.Runtime.CompilerServices.ScopedRef] System.ReadOnlySpan<Covary.GaussianProcesses.GaussianProcess> starts) { }
         public Covary.GaussianProcesses.TrainingResult Train(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y, System.ReadOnlySpan<double> standardErrors, [System.Runtime.CompilerServices.ParamCollection] [System.Runtime.CompilerServices.ScopedRef] System.ReadOnlySpan<Covary.GaussianProcesses.GaussianProcess> starts) { }
-    }
-    public interface IMeanFunction
-    {
-        int? InputCount { get; }
-        double At(System.ReadOnlySpan<double> x);
-    }
-    public sealed class LinearMean : Covary.GaussianProcesses.IMeanFunction
-    {
-        public LinearMean(double slope, double intercept) { }
-        public double At(System.ReadOnlySpan<double> x) { }
     }
     public abstract class Posterior
     {
@@ -78,12 +62,6 @@ namespace Covary.GaussianProcesses
         public TrainingStart(Covary.Numerics.Optimization.OptimizationResult<double>? Optimization, string? Failure) { }
         public string? Failure { get; init; }
         public Covary.Numerics.Optimization.OptimizationResult<double>? Optimization { get; init; }
-    }
-    public sealed class ZeroMean : Covary.GaussianProcesses.IMeanFunction
-    {
-        public ZeroMean() { }
-        public int? InputCount { get; }
-        public double At(System.ReadOnlySpan<double> x) { }
     }
 }
 namespace Covary.GaussianProcesses.Kernels
@@ -173,5 +151,30 @@ namespace Covary.GaussianProcesses.Kernels
         public override sealed double Covariance(System.ReadOnlySpan<double> x1, System.ReadOnlySpan<double> x2) { }
         public override sealed Covary.GaussianProcesses.Kernels.Kernel WithLogSettings(System.ReadOnlySpan<double> logSettings) { }
         public override sealed void WriteGradient(System.ReadOnlySpan<double> x1, System.ReadOnlySpan<double> x2, System.Span<double> destination) { }
+    }
+}
+namespace Covary.GaussianProcesses.Means
+{
+    public sealed class ConstantMean : Covary.GaussianProcesses.Means.IMeanFunction
+    {
+        public ConstantMean(double constant) { }
+        public int? InputCount { get; }
+        public double At(System.ReadOnlySpan<double> x) { }
+    }
+    public interface IMeanFunction
+    {
+        int? InputCount { get; }
+        double At(System.ReadOnlySpan<double> x);
+    }
+    public sealed class LinearMean : Covary.GaussianProcesses.Means.IMeanFunction
+    {
+        public LinearMean(double slope, double intercept) { }
+        public double At(System.ReadOnlySpan<double> x) { }
+    }
+    public sealed class ZeroMean : Covary.GaussianProcesses.Means.IMeanFunction
+    {
+        public ZeroMean() { }
+        public int? InputCount { get; }
+        public double At(System.ReadOnlySpan<double> x) { }
     }
 }

@@ -1,4 +1,6 @@
-namespace Covary.GaussianProcesses.Tests;
+using Covary.GaussianProcesses.Means;
+
+namespace Covary.GaussianProcesses.Tests.Means;
 
 public class ConstantMeanTests
 {

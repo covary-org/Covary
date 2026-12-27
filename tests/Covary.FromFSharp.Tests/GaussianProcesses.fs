@@ -4,6 +4,7 @@ open System
 open Xunit
 open Covary.GaussianProcesses
 open Covary.GaussianProcesses.Kernels
+open Covary.GaussianProcesses.Means
 open Covary.Numerics.LinearAlgebra
 open Covary.Numerics.Optimization
 

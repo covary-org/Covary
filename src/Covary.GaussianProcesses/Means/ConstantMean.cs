@@ -1,4 +1,4 @@
-namespace Covary.GaussianProcesses;
+namespace Covary.GaussianProcesses.Means;
 
 /// <summary>
 /// A prior mean that is the same everywhere, $m(x) = c$, for a curve that varies around a known level.
