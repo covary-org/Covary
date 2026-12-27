@@ -1,4 +1,6 @@
 using System.Net;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 using Acornima.Ast;
 using Jint;
 using Jint.Runtime;
@@ -18,6 +20,7 @@ public sealed class EquationWriter
     private const string RenderScript = """
         katex.renderToString(tex, {
             displayMode,
+            macros: { ...macros }, // a copy, because \gdef in one equation would add to it
             strict: (code, message, token) => {
                 // LaTeX ignores a \\ outside aligned, but between $$ an author means a new line
                 if (code === 'newLineInDisplayMode') return 'ignore';
@@ -32,7 +35,13 @@ public sealed class EquationWriter
     private static readonly Prepared<Script> Katex =
         Engine.PrepareScript(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "katex.min.js")));
 
-    private readonly Engine _engine = new Engine().Execute(Katex);
+    /// <summary>What each short name stands for, such as \mathbf{x} for \vx.</summary>
+    public static readonly IReadOnlyDictionary<string, string> Macros =
+        ReadMacros(File.ReadLines(Path.Combine(AppContext.BaseDirectory, "macros.tex")));
+
+    private readonly Engine _engine = new Engine()
+        .Execute(Katex)
+        .Execute($"const macros = {JsonSerializer.Serialize(Macros)};");
 
     /// <exception cref="EquationException">KaTeX cannot read the equation.</exception>
     public string Write(MathInline equation) => WithName(
@@ -61,6 +70,22 @@ public sealed class EquationWriter
 
             throw new EquationException(problem.Error.Get("rawMessage").ToString(), line + linesBefore);
         }
+    }
+
+    /// <param name="lines">Each is empty, a comment, or \newcommand with its name and what it stands for.</param>
+    public static IReadOnlyDictionary<string, string> ReadMacros(IEnumerable<string> lines)
+    {
+        var macros = new Dictionary<string, string>();
+        foreach (var line in lines.Where(line => line != "" && !line.StartsWith('%')))
+        {
+            // KaTeX counts #1 and #2 by itself, so it does not need the number between [ and ]
+            var parts = Regex.Match(line, @"^\\newcommand\{(\\[A-Za-z]+)\}(\[\d\])?\{(.+)\}$");
+            var isClosed = line.Count(character => character == '{') == line.Count(character => character == '}');
+            if (!parts.Success || !isClosed || !macros.TryAdd(parts.Groups[1].Value, parts.Groups[3].Value))
+                throw new FormatException($"macros.tex cannot have this line, or has the name twice: {line}");
+        }
+
+        return macros;
     }
 
     /// <summary>Adds the name that a link can point to, from {#name} after $$.</summary>
