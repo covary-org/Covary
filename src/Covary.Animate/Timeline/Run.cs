@@ -7,10 +7,13 @@ namespace Covary.Animate.Timeline;
 /// <param name="time">When now is in it.</param>
 /// <param name="function">What is asked. Null for a look at another time.</param>
 /// <param name="outer">The run that it was made in, if any.</param>
+/// <param name="change">The change that is being worked out in it, if any.</param>
 /// <param name="holds">Whether a property that is read in it cannot be told to change before that any more.</param>
-internal sealed class Run(Moment time, IScriptFunction? function, Run? outer, bool holds)
+internal sealed class Run(Moment time, IScriptFunction? function, Run? outer, Timing? change, bool holds)
 {
     public Moment Time => time;
+
+    public Timing? Change => change;
 
     public bool Holds => holds;
 

@@ -131,7 +131,7 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
 
     public void MoveBy(Point offset, Timing timing)
     {
-        var own = Attachment.MapBackArrow(offset, timing.Start);
+        var own = Attachment.MapBackArrow(offset, timing);
         _center.Change((from, fraction) => from + fraction * own, timing);
     }
 
@@ -231,7 +231,7 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
         Attachment.KeepStillForFixedPlace(timing);
         _origin?.KeepStill(timing);
 
-        return canvas.Stage.Clock.At(timing.Start, () =>
+        return canvas.Stage.Clock.Hold(timing, () =>
         {
             Attachment.CheckIsNotKept();
 

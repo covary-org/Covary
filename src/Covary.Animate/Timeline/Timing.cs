@@ -30,7 +30,7 @@ internal readonly record struct Timing(Moment Start, Moment End, Func<double, do
     }
 
     /// <summary>
-    /// Whether it cannot be told which of two that take no time comes first, as they are at the same moment of a Play.
+    /// Whether both take no time and are at the same moment of a Play, so that nobody can tell which comes first.
     /// </summary>
     public bool IsTogetherWith(Timing other) =>
         Start == End && (other.Start, other.End) == (Start, End)

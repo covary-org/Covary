@@ -39,7 +39,7 @@ internal sealed class Properties(string owner, Clock clock)
         Changing = timing;
         try
         {
-            clock.Hold(timing.Start, () => { set(); return true; });
+            clock.Hold(timing, () => { set(); return true; });
         }
         finally
         {

@@ -44,17 +44,19 @@ internal sealed class Clock
     public void NoteChange() => Changes++;
 
     /// <summary>What a function gives when now is another time.</summary>
-    public T At<T>(Moment time, Func<T> read) => Execute(time, function: null, IsHolding, static read => read(), read);
+    public T At<T>(Moment time, Func<T> read) =>
+        Execute(new Run(time, function: null, Run, Run?.Change, IsHolding), static read => read(), read);
 
     /// <summary>
-    /// The same for a change that is made now and starts at that time. It goes by what it reads here, so none of those
-    /// properties can be told to change before then any more.
+    /// The same at the start of a change, which is worked out from what is read here. So none of those properties can
+    /// be told to change before that any more.
     /// </summary>
-    public T Hold<T>(Moment time, Func<T> read) =>
-        Execute(time, function: null, holds: true, static read => read(), read);
+    public T Hold<T>(Timing change, Func<T> read) =>
+        Execute(new Run(change.Start, function: null, Run, change, holds: true), static read => read(), read);
 
     /// <summary>Reads something inside Hold and leaves it free to change, for somebody who checks it later.</summary>
-    public T LetGo<T>(Func<T> read) => Execute(Now, function: null, holds: false, static read => read(), read);
+    public T LetGo<T>(Func<T> read) =>
+        Execute(new Run(Now, function: null, Run, Run?.Change, holds: false), static read => read(), read);
 
     /// <summary>
     /// What a function of the script gives now. In it nothing on the scene can be changed. Throws if it is running
@@ -64,7 +66,7 @@ internal sealed class Clock
     {
         Run?.CheckIsNotIn(function);
 
-        return Execute(Now, function, IsHolding, f, x);
+        return Execute(new Run(Now, function, Run, Run?.Change, IsHolding), f, x);
     }
 
     /// <summary>Throws inside a function that draws, as that can be called in any order and more than once.</summary>
@@ -79,11 +81,11 @@ internal sealed class Clock
         }
     }
 
-    private TOut Execute<TIn, TOut>(Moment time, IScriptFunction? function, bool holds, Func<TIn, TOut> f, TIn x)
+    private TOut Execute<TIn, TOut>(Run run, Func<TIn, TOut> f, TIn x)
     {
         // a function that draws can ask for yet another time, and then goes on with its own
         var outer = Run;
-        _run.Value = new Run(time, function, outer, holds);
+        _run.Value = run;
         try
         {
             return f(x);

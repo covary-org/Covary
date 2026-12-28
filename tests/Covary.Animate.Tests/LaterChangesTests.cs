@@ -275,6 +275,42 @@ public class LaterChangesTests
     }
 
     [Fact]
+    public void Play_WhenOneGoesByWhatAnotherSetsAtThatMoment_ThrowsInEitherOrder()
+    {
+        var group = _scene.Group(_dot);
+        Func<Animation>[] sets = [() => _other.MoveTo((5, 5)).Over(0), () => group.MoveTo((5, 5)).Over(0)];
+        Func<Animation>[] reads =
+        [
+            () => _dot.Change(d => d.Center = _other.Center).Over(0),
+            () => _dot.MoveTo((1, 1)).Over(0),
+        ];
+        foreach (var (set, read) in sets.Zip(reads))
+        {
+            foreach (var both in new Animation[][] { [set(), read()], [read(), set()] })
+            {
+                var error = Assert.Throws<InvalidOperationException>(() => _scene.Play(both));
+                Assert.Contains("Put them in the order you mean with InTurn", error.Message);
+                _scene.Wait();
+            }
+        }
+    }
+
+    [Fact]
+    public void Play_WhenItSaysWhichComesFirst_GoesByThat()
+    {
+        _scene.Play(Animation.InTurn(
+            _other.MoveTo((5, 5)).Over(0),
+            _dot.Change(d => d.Center = _other.Center).Over(0),
+            _other.MoveTo((6, 6)).Over(0),
+            _dot.Change(d => { d.Layer = 1; d.Center += (1, 0); }).Over(0)));
+        Assert.Equal((6, 5), _dot.Center);
+
+        // what takes no time is before what takes some
+        _scene.Play(_dot.Change(d => d.Center = _other.Center), _other.MoveTo((7, 7)).Over(0));
+        Assert.Equal((7, 7), _dot.Center);
+    }
+
+    [Fact]
     public void Play_WhenAChangeReadsWhatAnotherOneInItDoesBefore_TakesEitherOrder()
     {
         _scene.Play(_dot.Change(d => d.Center = _other.Center).After(1), _other.MoveBy((1, 0)));

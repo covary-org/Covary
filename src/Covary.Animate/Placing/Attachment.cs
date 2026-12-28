@@ -58,7 +58,7 @@ internal sealed class Attachment(Properties properties, Clock clock)
     {
         _group = group;
         if (_lastFixed is { } timing) group.Placement.KeepStill(timing);
-        if (_lastMove > clock.Reached) clock.Hold(_lastMove, () => (Angle, Scale));
+        if (_lastMove > clock.Reached) clock.Hold(Timing.Jump(_lastMove), () => (Angle, Scale));
     }
 
     /// <summary>Puts it beside something from now on. Check that it can be with CheckIsFree.</summary>
@@ -97,11 +97,11 @@ internal sealed class Attachment(Properties properties, Clock clock)
     /// An arrow of the canvas as it is in here when a change starts. Until then the group can no longer be told to turn
     /// or to grow, as that would make this wrong. From then on it can, and takes the thing along while that changes.
     /// </summary>
-    public Point MapBackArrow(Point arrow, Moment start)
+    public Point MapBackArrow(Point arrow, Timing change)
     {
-        if (start > _lastMove) _lastMove = start;
+        if (change.Start > _lastMove) _lastMove = change.Start;
 
-        return clock.Hold(start, () => new Similarity((0, 0), Angle, Scale).MapBackArrow(arrow));
+        return clock.Hold(change, () => new Similarity((0, 0), Angle, Scale).MapBackArrow(arrow));
     }
 
     /// <summary>Throws if it is still on its way to a fixed place, and so cannot be put beside something.</summary>
