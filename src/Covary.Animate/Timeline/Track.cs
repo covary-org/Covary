@@ -106,8 +106,12 @@ internal sealed class Track<T>(
         var place = FindLastStep(timing.Start) + 1;
 
         // no two steps overlap, so only the ones on either side can be in the way
-        if (place > 0 && _steps[place - 1].Timing is var before && before.End > timing.Start)
+        if (place > 0 && _steps[place - 1].Timing is var before
+            && (before.End > timing.Start || before.IsTogetherWith(timing)))
+        {
             throw Overlap(before, timing);
+        }
+
         if (place < _steps.Count && _steps[place].Timing is var after && after.Start < timing.End)
             throw Overlap(after, timing);
 

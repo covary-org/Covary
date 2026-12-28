@@ -90,25 +90,29 @@ public sealed class Animation
 
     /// <summary>All start at the same time.</summary>
     public static Animation Together(params IEnumerable<Animation> animations) =>
-        Arrange(nameof(Together), animations, (start, _, _) => start);
+        Arrange(nameof(Together), animations, (start, _, _) => start, isInOrder: false);
 
     /// <summary>Each starts when the one before it is over.</summary>
     public static Animation InTurn(params IEnumerable<Animation> animations) =>
-        Arrange(nameof(InTurn), animations, (_, end, _) => end);
+        Arrange(nameof(InTurn), animations, (_, end, _) => end, isInOrder: true);
 
     /// <summary>Each starts this many seconds after the one before it started.</summary>
     public static Animation Staggered(double secondsApart, params IEnumerable<Animation> animations)
     {
         ValueChecks.CheckNotNegative(secondsApart, nameof(secondsApart));
 
-        return Arrange(nameof(Staggered), animations, (start, _, stretch) => start + stretch * secondsApart);
+        return Arrange(
+            nameof(Staggered),
+            animations,
+            (start, _, stretch) => start + stretch * secondsApart,
+            isInOrder: secondsApart > 0);
     }
 
     /// <summary>The changes in it and when they happen, if it starts at a time. Throws the second time.</summary>
-    internal IReadOnlyList<TimedChange> Schedule(Moment start)
+    internal IReadOnlyList<TimedChange> Schedule(Moment start, Turn turn)
     {
         var changes = new List<TimedChange>();
-        Place(start.Seconds, stretch: 1, easing: null, changes);
+        Place(start.Seconds, stretch: 1, easing: null, turn, changes);
 
         return changes;
     }
@@ -118,12 +122,13 @@ public sealed class Animation
         double start,
         double stretch,
         Func<double, double>? easing,
+        Turn turn,
         ICollection<TimedChange> changes)
     {
         if (End is not null)
             throw new InvalidOperationException($"{Name} is played twice. Make a new one for each time");
 
-        var end = _content.Place(start + stretch * Delay, stretch * Stretch, Ease ?? easing, changes);
+        var end = _content.Place(start + stretch * Delay, stretch * Stretch, Ease ?? easing, turn, changes);
         End = Moment.FromSeconds(end);
 
         return end;
@@ -132,7 +137,8 @@ public sealed class Animation
     private static Animation Arrange(
         string name,
         IEnumerable<Animation> animations,
-        Arrangement.StartOfNext startOfNext)
+        Arrangement.StartOfNext startOfNext,
+        bool isInOrder)
     {
         ArgumentNullException.ThrowIfNull(animations);
         Animation[] parts = [.. animations];
@@ -142,7 +148,7 @@ public sealed class Animation
         if (animators.Length > 1)
             throw new ArgumentException("The animations belong to different scenes", nameof(animations));
 
-        var whole = new Animation(name, new Arrangement(parts, startOfNext), animators.SingleOrDefault());
+        var whole = new Animation(name, new Arrangement(parts, startOfNext, isInOrder), animators.SingleOrDefault());
         whole.Animator?.Replace(parts, whole);
 
         return whole;

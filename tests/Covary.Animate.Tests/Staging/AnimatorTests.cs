@@ -97,6 +97,37 @@ public class AnimatorTests
     }
 
     [Fact]
+    public void Play_WhenTwoSetTheSameAtOneMoment_ThrowsUnlessOneIsAfterTheOther()
+    {
+        // nobody could say whether it is 1 or 2
+        AssertRefused(Animation.Together(MoveTo(1).Over(0), MoveTo(2).Over(0)));
+        AssertRefused(Animation.Staggered(0, MoveTo(1).Over(0), MoveTo(2).Over(0)));
+        AssertRefused(Animation.Together(Animation.InTurn(MoveTo(1), MoveBy(1)).Over(0), MoveTo(2).Over(0)));
+        AssertRefused(Animation.InTurn(MoveBy(1), Animation.Together(MoveTo(1).Over(0), MoveTo(2).Over(0))));
+
+        AssertGives(2, Animation.InTurn(MoveTo(1).Over(0), MoveTo(2).Over(0)));
+        AssertGives(3, Animation.InTurn(MoveTo(1), Animation.Together(MoveBy(2))).Over(0));
+        AssertGives(5, Animation.Staggered(1, MoveTo(1), MoveTo(5)).Over(0));
+        AssertGives(6, Animation.Together(MoveTo(1).Over(0), MoveTo(6))); // put in its place, and off it goes
+        AssertGives(7, MoveTo(7).Over(0));
+        AssertGives(8, MoveTo(8).Over(0)); // in a Play of its own
+
+        void AssertRefused(Animation animation)
+        {
+            var error = Assert.Throws<InvalidOperationException>(() => _animator.Play(animation));
+            Assert.Contains("so it cannot also change at", error.Message);
+            _clock.AdvanceTo(new Moment(_clock.Reached.Microseconds + 2_000_000));
+        }
+
+        void AssertGives(double expected, Animation animation)
+        {
+            _animator.Play(animation);
+            _clock.AdvanceTo(animation.End!.Value);
+            Assert.Equal(expected, _x.Now);
+        }
+    }
+
+    [Fact]
     public void Play_WhenEachIsANewOneFromTheSame_PlaysBoth()
     {
         var move = MoveBy(1);

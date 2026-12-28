@@ -11,6 +11,7 @@ internal sealed class Animator(Clock clock, FunctionCheck functions)
 {
     private readonly List<Animation> _unplayed = [];
     private readonly List<Action> _afterPlay = [];
+    private int _plays;
 
     /// <summary>In the order they were made. One that went into another is left out, as that stands for it.</summary>
     public IReadOnlyList<Animation> Unplayed => _unplayed;
@@ -50,7 +51,7 @@ internal sealed class Animator(Clock clock, FunctionCheck functions)
         if (animation.Animator is { } animator && animator != this)
             throw new InvalidOperationException($"{animation.Name} belongs to another scene");
 
-        var changes = animation.Schedule(clock.Reached);
+        var changes = animation.Schedule(clock.Reached, new Turn(this, _plays++, Outer: null));
         _unplayed.Remove(animation);
         var easings = FindEasings(changes);
 

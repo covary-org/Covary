@@ -8,6 +8,9 @@ namespace Covary.Animate.Timeline;
 /// </summary>
 internal readonly record struct Timing(Moment Start, Moment End, Func<double, double> Ease)
 {
+    /// <summary>Its turn among all that is played, or null if the script has set something at once.</summary>
+    public Turn? Turn { get; init; }
+
     /// <summary>A change that takes no time.</summary>
     public static Timing Jump(Moment time) => new(time, time, Easing.Linear);
 
@@ -25,6 +28,13 @@ internal readonly record struct Timing(Moment Start, Moment End, Func<double, do
         // an easing has to give 0 or 1 at both ends, but sin(pi t) is 1e-16 at 1, and a switch would stay on with that
         return elapsed is 0 or 1 ? Math.Round(fraction) : fraction;
     }
+
+    /// <summary>
+    /// Whether it cannot be told which of two that take no time comes first, as they are at the same moment of a Play.
+    /// </summary>
+    public bool IsTogetherWith(Timing other) =>
+        Start == End && (other.Start, other.End) == (Start, End)
+        && Turn is { } mine && other.Turn is { } its && !mine.IsApartFrom(its);
 
     /// <summary>For messages: from 1 s to 3 s, or at 1 s.</summary>
     public override string ToString() => Start == End ? $"at {Start}" : $"from {Start} to {End}";
