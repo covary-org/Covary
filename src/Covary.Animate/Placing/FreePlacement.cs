@@ -190,6 +190,26 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
         Attachment.KeepStill(timing);
     }
 
+    /// <summary>The same if it only must not grow.</summary>
+    public void KeepScaleStill(Timing timing)
+    {
+        _scale.KeepStill(timing);
+        Attachment.KeepScaleStill(timing);
+    }
+
+    /// <summary>
+    /// For a copy that has just been made of something that is beside another: it is as large and as far off as that,
+    /// also if the original has grown with a group that the copy is not in.
+    /// </summary>
+    public void StartAsLargeAs(FreePlacement original)
+    {
+        if (Attachment.Beside is not { } place || Attachment.Scale == original.Attachment.Scale) return;
+
+        var growth = original.Attachment.Scale / Attachment.Scale;
+        place.StretchGap(growth);
+        StartAt(Similarity.ScaleAbout((0, 0), growth).After(Own), Pinned);
+    }
+
     /// <summary>For a copy that has just been made.</summary>
     public void StartAt(Similarity place, bool isPinned)
     {

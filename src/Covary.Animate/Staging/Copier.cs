@@ -20,6 +20,12 @@ internal sealed class Copier
         var copier = new Copier(original);
         var copy = copier.CopyOrSame(original);
         foreach (var it in copier._originals) copier.CopyOrSame(it); // the labels, which nothing else asks for
+        foreach (var (from, to) in copier._copies)
+        {
+            // only now are the copies in their groups
+            if ((from.Placement, to.Placement) is (FreePlacement its, FreePlacement mine)) mine.StartAsLargeAs(its);
+        }
+
         var stage = original.Stage;
         Drawable[] there = [.. stage.Cast.Everyone.Where(copier.Copies)];
         if (there.Length > 0) stage.Clock.RefuseWhileDrawing("Copying something that is on the scene");

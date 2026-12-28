@@ -119,6 +119,117 @@ public class NextToTests
     }
 
     [Fact]
+    public void NextTo_WhenTheGroupOfBothGrows_KeepsTheRowTogether()
+    {
+        // a dot from 0.5 to 1.5, a box from 2 to 6 and one from 6.5 to 7, so the middle is at 3.75
+        _box.NextTo(_target, Side.Right, gap: 0.5);
+        var last = _scene.Rectangle((0, 0), 0.5, 1).NextTo(_box, Side.Right, gap: 0.5);
+        var row = _scene.Group(_target, _box, last);
+        var all = _scene.Group(row, _scene.Dot((3.75, 2), radius: 0));
+        _scene.Add(all);
+        Near.Equal(new Box(0.5, 1, 7, 3), row.Bounds);
+
+        _scene.Play(row.ScaleBy(3));
+
+        // each side is three times as far from (3.75, 2)
+        Near.Equal(new Box(-6, -1, 13.5, 5), row.Bounds);
+        Near.Equal(new Box(-1.5, -1, 10.5, 5), _box.Bounds);
+        Near.Equal(new Box(12, 0.5, 13.5, 3.5), last.Bounds);
+        Assert.Equal((3, 3), (_box.Scale, last.Scale));
+
+        // and with every group around that
+        _scene.Play(all.ScaleBy(0.5));
+        Near.Equal(new Box(3.75 - 4.875, 0.5, 3.75 + 4.875, 3.5), row.Bounds);
+    }
+
+    [Fact]
+    public void NextTo_WhenItMovesOffInAGroupThatGrows_GrowsAsOne()
+    {
+        _box.NextTo(_target, Side.Right, gap: 0);
+        var group = _scene.Group(_target, _box);
+        _scene.Add(group);
+        _scene.Play(_box.MoveBy((0, 1)), _box.ScaleBy(0.5));
+        var (before, middle) = (_box.Bounds, group.Center);
+
+        _scene.Play(group.ScaleBy(2));
+        Near.Equal(middle + 2 * (before.Center - middle), _box.Bounds.Center);
+        Assert.Equal(2 * before.Width, _box.Bounds.Width, 1e-12);
+
+        // 1 is 1 on the scene, however large it is by now
+        _scene.Play(_box.MoveBy((0, 1)));
+        Near.Equal(middle + 2 * (before.Center - middle) + (0, 1), _box.Bounds.Center);
+    }
+
+    [Fact]
+    public void NextTo_WhenOnlyOneOfThemIsInTheGroup_KeepsItsSize()
+    {
+        _box.NextTo(_target, Side.Right, gap: 0);
+        var (own, others) = (_scene.Group(_box), _scene.Group(_target));
+        _scene.Add(own, others);
+
+        _scene.Play(own.ScaleBy(3), others.ScaleBy(2));
+
+        Near.Equal(new Box(2, 1, 6, 3), _box.Bounds);
+        Assert.Equal(1, _box.Scale);
+    }
+
+    [Fact]
+    public void NextTo_ForSomethingOnAPlaneInTheGroup_GrowsWithBoth()
+    {
+        // a unit of the plane is 2 on the scene, and the group makes it 6
+        var plane = _scene.Plane(x: (0, 1), y: (0, 1), unit: 2);
+        var spot = plane.Rectangle((0.5, 0.5), 1, 1);
+        _box.NextTo(spot, Side.Right, gap: 1);
+        var group = _scene.Group(plane, _box);
+        _scene.Add(plane, spot, _box);
+
+        _scene.Play(group.ScaleBy(3));
+
+        Assert.Equal((6, 12, 6), (Round(spot.Bounds.Width), Round(_box.Bounds.Width), Round(_box.Bounds.Height)));
+        Assert.Equal(3, Round(_box.Bounds.Left - spot.Bounds.Right));
+
+        // both on the plane, which makes them larger already
+        var beside = plane.Rectangle((0, 0), 1, 1).NextTo(spot, Side.Above, gap: 0);
+        plane.Group(beside);
+        Assert.Equal(6, Round(beside.Bounds.Width));
+
+        static double Round(double value) => Math.Round(value, 12);
+    }
+
+    [Fact]
+    public void NextTo_WhenItIsToHaveAScaleWhileTheGroupGrows_Throws()
+    {
+        _box.NextTo(_target, Side.Right);
+        var label = _target.Label("a");
+        var group = _scene.Group(_target, _box);
+        _scene.Add(group);
+        _scene.Start(group.ScaleBy(2).Over(2));
+
+        Assert.Throws<InvalidOperationException>(() => _scene.Play(_box.Change(b => b.Scale = 5)));
+        Assert.Throws<InvalidOperationException>(() => _scene.Play(label.Change(l => l.Scale = 5)));
+
+        _scene.Wait(2);
+        _scene.Play(_box.Change(b => b.Scale = 5), label.Change(l => l.Scale = 5), group.MoveBy((1, 0)));
+        Assert.Equal((5, 5), (_box.Scale, label.Scale));
+    }
+
+    [Fact]
+    public void NextTo_InALiveThatGrows_GrowsWithIt()
+    {
+        var live = _scene.Live(() =>
+        {
+            var dot = _scene.Dot((0, 0), radius: 0.5);
+
+            return _scene.Group<Drawable>(dot, _scene.Rectangle((0, 0), 1, 1).NextTo(dot, Side.Right, gap: 0));
+        });
+        _scene.Add(live);
+
+        _scene.Play(live.ScaleBy(2));
+
+        Assert.Equal((4, 2), (live.Bounds.Width, live.Bounds.Height));
+    }
+
+    [Fact]
     public void NextTo_OnAPlane_KeepsItsShapeAlsoWhenThatIsFlat()
     {
         var plane = _scene.Plane(unit: 2);
@@ -252,6 +363,26 @@ public class NextToTests
         _scene.Group(other, _scene.Dot((0, 0), radius: 0.5)).NextTo(_target, Side.Below, gap: 0);
         Near.Equal((0, -1), other.Center);
         Near.Equal((0, -1), other.Copy().Center);
+    }
+
+    [Fact]
+    public void Copy_OfOneFromAGroupThatHasGrown_LooksTheSame()
+    {
+        _box.NextTo(_target, Side.Right, gap: 0.5);
+        var pair = _scene.Group(_target, _box);
+        var all = _scene.Group(pair);
+        _scene.Add(all);
+        _scene.Play(_box.MoveBy((0, 1)));
+        _scene.Play(pair.ScaleBy(3), all.ScaleBy(0.5));
+
+        foreach (var (original, copy) in new (Drawable, Drawable)[]
+        {
+            (_box, _box.Copy()), (_box, pair.Copy().Members[1]), (_box, ((Group)all.Copy().Members[0]).Members[1]),
+        })
+        {
+            Near.Equal(original.Bounds, copy.Bounds);
+            Assert.Equal(1.5, copy.Scale, 1e-12);
+        }
     }
 
     [Fact]

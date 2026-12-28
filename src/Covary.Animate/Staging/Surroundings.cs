@@ -37,6 +37,12 @@ internal sealed class Surroundings(Drawable drawable, ICanvas canvas)
     /// <summary>The thing itself if it is in no group. For a label it is that of its owner.</summary>
     public Drawable OutermostGroup => WithGroups.Last();
 
+    /// <summary>
+    /// The innermost group that both it and another thing are in, or null. The other may also be on a plane in it.
+    /// </summary>
+    public Drawable? FindGroupWith(Drawable other) =>
+        WithGroups.Skip(1).FirstOrDefault(other.Surroundings.Carriers.Contains);
+
     /// <summary>Its opacity together with that of everything it is in or on.</summary>
     public double OpacityOnScene => ProductOfOpacities(Carriers);
 

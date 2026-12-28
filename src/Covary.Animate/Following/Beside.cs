@@ -1,5 +1,6 @@
 using Covary.Animate.Drawing;
 using Covary.Animate.Geometry;
+using Covary.Animate.Placing;
 using Covary.Animate.Shapes;
 using Covary.Animate.Staging;
 using Covary.Animate.Timeline;
@@ -19,8 +20,8 @@ internal sealed class Beside
 {
     private readonly Drawable _thing;
     private readonly Side? _side;
-    private readonly double _gap;
     private readonly bool _isLabel;
+    private double _gap;
 
     /// <param name="thing">What is put there.</param>
     /// <param name="target">What it is put beside.</param>
@@ -54,8 +55,11 @@ internal sealed class Beside
         _ => $"beside the {Target.Description}",
     };
 
-    /// <summary>How many times larger a label has become with its owner. Anything else keeps its size.</summary>
-    public double Growth => _isLabel ? Target.Placement.Scale : 1;
+    /// <summary>
+    /// How many times larger it has become, and the gap with it. A label grows with its owner, and anything else only
+    /// with a group that the target is in as well.
+    /// </summary>
+    public double Growth => GrowsWith?.Placement.Scale ?? 1;
 
     /// <summary>Whether what it is beside keeps its place on the picture, and the thing with it.</summary>
     public bool IsPinned => Memory.Once(this, nameof(IsPinned), () => Target.Placement.IsPinned);
@@ -67,6 +71,8 @@ internal sealed class Beside
             () => Memory.Once(this, nameof(ToScene), Place),
             (before, after) => before.IsNear(after),
             () => $"the place {Description}");
+
+    private Drawable? GrowsWith => _isLabel ? Target : _thing.Surroundings.FindGroupWith(Target);
 
     private ShortMemory Memory => _thing.Stage.Memory;
 
@@ -88,6 +94,15 @@ internal sealed class Beside
     /// <summary>The same for the copy of the thing.</summary>
     public Beside Copy(Drawable thing, Copier copier) =>
         new(thing, copier.CopyOrSame(Target), _side, _gap, _isLabel);
+
+    /// <summary>For the copy of something in a group that has grown, if there is no copy of the group.</summary>
+    public void StretchGap(double factor) => _gap *= factor;
+
+    /// <summary>Throws if Growth changes in that time, or if something is told to change it later on.</summary>
+    public void KeepGrowthStill(Timing timing)
+    {
+        if (GrowsWith?.Placement is FreePlacement placement) placement.KeepScaleStill(timing);
+    }
 
     private Similarity Place()
     {

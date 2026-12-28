@@ -67,15 +67,29 @@ internal sealed class Attachment(Properties properties, Clock clock)
     /// <summary>The same for something that has just been made.</summary>
     public void StartBeside(Beside place) => _beside.StartAt(place);
 
-    /// <summary>Throws if it moves, turns or grows in that time, or if it is told to later on.</summary>
-    public void KeepStill(Timing timing) => _group?.Placement.KeepStill(timing);
+    /// <summary>
+    /// Throws if it moves, turns or grows in that time, or if it is told to later on. What is beside something can
+    /// still move with that, as it only counts from there.
+    /// </summary>
+    public void KeepStill(Timing timing)
+    {
+        if (Beside is { } place) place.KeepGrowthStill(timing);
+        else _group?.Placement.KeepStill(timing);
+    }
+
+    /// <summary>The same if it only must not grow.</summary>
+    public void KeepScaleStill(Timing timing)
+    {
+        if (Beside is { } place) place.KeepGrowthStill(timing);
+        else _group?.Placement.KeepScaleStill(timing);
+    }
 
     /// <summary>
     /// For a change to a place on the canvas. If the group moved in that time, the thing would end somewhere else.
     /// </summary>
     public void KeepStillForFixedPlace(Timing timing)
     {
-        if (Beside is null) KeepStill(timing);
+        KeepStill(timing);
         if (_lastFixed is not { } last || timing.End > last.End) _lastFixed = timing;
     }
 
