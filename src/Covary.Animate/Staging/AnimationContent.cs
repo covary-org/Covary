@@ -1,6 +1,6 @@
 using Covary.Animate.Timeline;
 
-namespace Covary.Animate.Scheduling;
+namespace Covary.Animate.Staging;
 
 /// <summary>
 /// What an animation consists of: one change, or several animations. Times are in seconds, and only rounded for the

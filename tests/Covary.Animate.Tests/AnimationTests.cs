@@ -1,5 +1,5 @@
 using Covary.Animate.Functions;
-using Covary.Animate.Scheduling;
+using Covary.Animate.Staging;
 using Covary.Animate.Timeline;
 
 namespace Covary.Animate.Tests;

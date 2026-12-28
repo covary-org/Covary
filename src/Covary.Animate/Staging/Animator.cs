@@ -1,7 +1,7 @@
 using Covary.Animate.Functions;
 using Covary.Animate.Timeline;
 
-namespace Covary.Animate.Scheduling;
+namespace Covary.Animate.Staging;
 
 /// <summary>
 /// Makes and plays the animations of one scene, and remembers those that were made and never played. A script that

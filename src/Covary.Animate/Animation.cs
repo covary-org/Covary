@@ -1,4 +1,4 @@
-using Covary.Animate.Scheduling;
+using Covary.Animate.Staging;
 using Covary.Animate.Timeline;
 using Covary.Numerics;
 

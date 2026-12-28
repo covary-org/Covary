@@ -1,8 +1,8 @@
 using Covary.Animate.Functions;
-using Covary.Animate.Scheduling;
+using Covary.Animate.Staging;
 using Covary.Animate.Timeline;
 
-namespace Covary.Animate.Tests.Scheduling;
+namespace Covary.Animate.Tests.Staging;
 
 /// <summary>Animations that change a track, as those of a drawable will.</summary>
 public class AnimatorTests
