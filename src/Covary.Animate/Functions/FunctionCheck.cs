@@ -8,8 +8,9 @@ namespace Covary.Animate.Functions;
 /// </summary>
 /// <remarks>
 /// Each time the script lets time pass is a step. Every function that is needed then is asked in the middle of it,
-/// where nothing can change any more, and asked the same again before a picture. What goes wrong for only a part of a
-/// step can still get by.
+/// where nothing can change any more, and asked the same again before a picture. What was started may go on after the
+/// last step, and that is one more, as long as the script changes nothing after the last Start. What goes wrong for
+/// only a part of a step can still get by.
 /// </remarks>
 internal sealed class FunctionCheck(Clock clock, ShortMemory memory)
 {
@@ -21,6 +22,9 @@ internal sealed class FunctionCheck(Clock clock, ShortMemory memory)
 
     private readonly Lock _lock = new();
     private int _checkedSteps;
+
+    // the time that was still ahead at the last Start, and how many changes the script had made by then
+    private (Step Step, int Changes)? _ahead;
 
     /// <summary>Asks a function from now on.</summary>
     public void Add(IScriptFunction function)
@@ -37,12 +41,16 @@ internal sealed class FunctionCheck(Clock clock, ShortMemory memory)
     {
         CheckFirstAnswers(start);
         _first.Clear();
-
-        var middle = new Moment(start.Microseconds + (end.Microseconds - start.Microseconds) / 2);
-        var answers = clock.At(middle, () => memory.Answer<Answer[]>(
-            () => [.. _functions.Where(function => function.IsNeededAt(middle)).Select(Ask)]));
-        _steps.Add(new Step(start, middle, answers));
+        _ahead = null;
+        _steps.Add(AskAll(start, end));
     }
+
+    /// <summary>
+    /// Asks all functions for the time that is left until what has been started is over. If the script ends here, it
+    /// never gets there.
+    /// </summary>
+    public void LookAhead(Moment start, Moment end) =>
+        _ahead = end > start ? (AskAll(start, end), clock.Changes) : null;
 
     /// <summary>
     /// Throws if a function says something else than before. All steps are checked once, and the one with the picture
@@ -61,6 +69,18 @@ internal sealed class FunctionCheck(Clock clock, ShortMemory memory)
 
         if (_steps.FindLast(step => step.Start <= time) is { } current)
             Check(current.Middle, current.Answers);
+
+        // with a change after that, another answer may be right
+        if (_ahead is var (step, changes) && changes == clock.Changes) Check(step.Middle, step.Answers);
+    }
+
+    private Step AskAll(Moment start, Moment end)
+    {
+        var middle = new Moment(start.Microseconds + (end.Microseconds - start.Microseconds) / 2);
+        var answers = clock.At(middle, () => memory.Answer<Answer[]>(
+            () => [.. _functions.Where(function => function.IsNeededAt(middle)).Select(Ask)]));
+
+        return new Step(start, middle, answers);
     }
 
     // something that the script has set at the same moment may have changed an answer, and rightly so

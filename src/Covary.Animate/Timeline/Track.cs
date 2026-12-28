@@ -118,6 +118,7 @@ internal sealed class Track<T>(
         _steps.Insert(place, new Step(_initial, change, timing));
         for (var i = place; i < _steps.Count; i++)
             _steps[i] = _steps[i] with { From = i == 0 ? _initial : _steps[i - 1].Last };
+        clock.NoteChange();
     }
 
     /// <summary>

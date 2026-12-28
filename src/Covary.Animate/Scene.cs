@@ -124,7 +124,13 @@ public sealed class Scene : ICanvas
     /// Plays animations side by side, and goes on when the longest is over. Throws if one changes something that is not
     /// on the scene or is already changing, or if it has been played before.
     /// </summary>
-    public void Play(params IEnumerable<Animation> animations) => WaitFor(Start(Animation.Together(animations)));
+    public void Play(params IEnumerable<Animation> animations)
+    {
+        var together = Animation.Together(animations);
+        _stage.Animator.Play(together);
+
+        WaitFor(together);
+    }
 
     /// <summary>
     /// Starts an animation and goes on with the script at once. Gives it back for WaitFor. Throws where Play does.
@@ -135,6 +141,7 @@ public sealed class Scene : ICanvas
 
         _stage.Animator.Play(animation);
         ExtendTo(EndOf(animation));
+        _stage.Functions.LookAhead(_stage.Clock.Reached, _end);
 
         return animation;
     }
@@ -177,7 +184,8 @@ public sealed class Scene : ICanvas
     /// </summary>
     /// <remarks>
     /// Each function is asked in the middle of every step of the script in which it is needed. One that goes wrong for
-    /// only a part of a step is not found.
+    /// only a part of a step is not found, and neither is one that goes wrong after the last Wait or Play, if anything
+    /// is set or added after the last Start.
     /// </remarks>
     public Picture PictureAt(double time, int height = 1080)
     {

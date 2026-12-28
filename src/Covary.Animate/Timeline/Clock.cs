@@ -15,6 +15,9 @@ internal sealed class Clock
     /// <summary>How often the script has set something at once so far.</summary>
     public int Jumps { get; private set; }
 
+    /// <summary>How many changes the script has made so far. As long as it is the same, so is the film.</summary>
+    public int Changes { get; private set; }
+
     public Moment Now => Run?.Time ?? Reached;
 
     /// <summary>The function that draws in which this is asked, or null in the script itself.</summary>
@@ -36,6 +39,9 @@ internal sealed class Clock
 
     /// <summary>Something has just been set, so what was read at this moment may not be true any more.</summary>
     public void NoteJump() => Jumps++;
+
+    /// <summary>A property has just been told to change, now or later.</summary>
+    public void NoteChange() => Changes++;
 
     /// <summary>What a function gives when now is another time.</summary>
     public T At<T>(Moment time, Func<T> read) => Execute(time, function: null, IsHolding, static read => read(), read);

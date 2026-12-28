@@ -55,6 +55,43 @@ public class FunctionCheckTests
     }
 
     [Fact]
+    public void PictureAt_WhenAVariableChangesWhileTheLastStartGoesOn_Throws()
+    {
+        var (x, size) = (1.0, _scene.Number(1));
+        _scene.Add(_scene.Live(() => _scene.Dot((x, 0), radius: size)));
+
+        // any jump may change what the function gives, and rightly so
+        size.Value = 2;
+        _scene.Start(_dot.MoveBy((1, 0)).Over(5));
+        _scene.PictureAt(3);
+
+        x = 3;
+
+        foreach (var time in new[] { 0, 3, 5 })
+        {
+            var error = Assert.Throws<InvalidOperationException>(() => _scene.PictureAt(time));
+            Assert.Contains("gives something else at 2.5 s", error.Message);
+        }
+    }
+
+    [Fact]
+    public void PictureAt_WhenSomethingIsSetAfterTheLastStart_TakesTheNewAnswer()
+    {
+        var x = _scene.Number(1);
+        _scene.Add(_scene.Live(() => _scene.Dot((x, _scene.Shown.Count))));
+        _scene.Start(_dot.MoveBy((1, 0)).Over(5));
+
+        x.Value = 2;
+        _scene.Add(_scene.Dot((5, 5)));
+        _scene.PictureAt(3);
+
+        _scene.Start(_dot.FadeTo(0.5).Over(2));
+        _scene.PictureAt(3);
+        _scene.Wait(6);
+        _scene.PictureAt(6);
+    }
+
+    [Fact]
     public void At_WhenPictureAtWouldThrow_DoesTheSame()
     {
         var x = 1.0;

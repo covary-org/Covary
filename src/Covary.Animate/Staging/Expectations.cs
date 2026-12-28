@@ -11,6 +11,11 @@ internal sealed class Expectations(Clock clock, Animator animator)
     // checks that have to wait until nothing before that time can change any more
     private readonly List<(Moment Time, Action Check)> _later = [];
 
+    private readonly Lock _lock = new();
+
+    // how many changes the script had made when all was as expected. Until there is another one, it still is
+    private int _checkedAt = -1;
+
     /// <summary>
     /// Checks something once the script has got to a time, or before a picture if that is earlier. If it is there
     /// already, nothing can come before that any more, and what is set at this moment is written after it.
@@ -58,10 +63,16 @@ internal sealed class Expectations(Clock clock, Animator animator)
         foreach (var (_, check) in due) check();
     }
 
-    /// <summary>Checks everything that is still waiting.</summary>
+    /// <summary>Checks everything that is still waiting. Pictures are drawn side by side, and ask for this first.</summary>
     public void CheckAll()
     {
-        foreach (var (_, check) in _later) check();
+        lock (_lock)
+        {
+            if (_checkedAt == clock.Changes) return;
+
+            foreach (var (_, check) in _later) check();
+            _checkedAt = clock.Changes;
+        }
     }
 
     private static InvalidOperationException Changed(string what, Moment time) => new(
