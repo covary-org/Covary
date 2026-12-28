@@ -57,10 +57,38 @@ public sealed class PreviewServerTests : IDisposable
         Assert.Equal(1_000_000, (await Get("/")).Length);
     }
 
+    [Fact(Timeout = 5000)]
+    public async Task Serve_WhenARequestIsRefused_DoesNotTakeTheRestOfItForAnother()
+    {
+        _ = _server.Serve(request => Answer.Refuse(405, $"no {request.Method}."));
+        using var client = new TcpClient();
+        await client.ConnectAsync(IPEndPoint.Parse(_server.Host), TestContext.Current.CancellationToken);
+        await using var stream = client.GetStream();
+
+        await stream.WriteAsync(
+            "POST / HTTP/1.1\r\nContent-Length: 18\r\n\r\nGET / HTTP/1.1\r\n\r\n"u8.ToArray(),
+            TestContext.Current.CancellationToken);
+        using var text = new StreamReader(stream);
+        var answer = await text.ReadToEndAsync(TestContext.Current.CancellationToken);
+
+        Assert.EndsWith("no POST.", answer);
+        Assert.DoesNotContain("no GET.", answer);
+    }
+
+    [Fact]
+    public void Listen_ForAProgram_GoesByItsNameAndNotByChance()
+    {
+        // the first four bytes of the SHA-256 of the name, worked out in Python. Another run of the tests may have it
+        using var server = PreviewServer.Listen("/films/circle/");
+
+        var address = IPEndPoint.Parse(server.Host);
+        Assert.Equal(IPAddress.Loopback, address.Address);
+        Assert.InRange(address.Port, 20466, 20466 + 9);
+    }
+
     [Fact]
     public void Listen_WhenAProgramStartsAgain_HasTheSamePort()
     {
-        Assert.StartsWith("127.0.0.1:2", _server.Host);
         var first = _server.Host;
 
         // while the first one is still running, there has to be another
