@@ -99,9 +99,8 @@ internal sealed class FunctionCheck(Clock clock, ShortMemory memory)
         if (Ask(answer.Function) == answer) return;
 
         throw new InvalidOperationException(
-            $"The {answer.Function.Description} gives something else at {clock.Now} than when it was asked before. It "
-            + "reads a variable that has changed since, or a random number. Make that a Number, or copy it into a "
-            + "variable that stays the same");
+            $"The {answer.Function.Description} gives something else at {clock.Now} than before. It reads a variable "
+            + "that has changed, or a random number. Use a Number, or a variable that stays the same");
     }
 
     private static Answer Ask(IScriptFunction function) => new(function, function.FindFingerprint());

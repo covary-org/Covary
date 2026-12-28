@@ -253,11 +253,10 @@ public sealed class Scene : ICanvas
     private Moment Check(double time)
     {
         ValueChecks.CheckNotNegative(time, nameof(time));
-        var moment = Moment.FromSeconds(time);
-        if (moment > _end)
+        if (time > Moment.Latest || Moment.FromSeconds(time) > _end)
             throw new ArgumentOutOfRangeException(nameof(time), time, $"The film ends at {_end}");
 
-        return moment;
+        return Moment.FromSeconds(time);
     }
 
     private void AdvanceTo(Moment time)

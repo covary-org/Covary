@@ -9,13 +9,21 @@ namespace Covary.Animate.Timeline;
 /// </remarks>
 internal readonly record struct Moment(long Microseconds) : IComparable<Moment>
 {
+    /// <summary>The latest there is, in seconds: 30 years. A double still has every microsecond then.</summary>
+    public const double Latest = 1e9;
+
     private const double MicrosecondsPerSecond = 1e6;
 
     public double Seconds => Microseconds / MicrosecondsPerSecond;
 
-    /// <summary>The nearest microsecond.</summary>
-    public static Moment FromSeconds(double seconds) =>
-        new(checked((long)Math.Round(seconds * MicrosecondsPerSecond)));
+    /// <summary>The nearest microsecond. Throws if it is after Latest.</summary>
+    public static Moment FromSeconds(double seconds)
+    {
+        if (seconds > Latest)
+            throw new ArgumentOutOfRangeException(nameof(seconds), seconds, $"A film can go on until {Latest} s");
+
+        return new Moment((long)Math.Round(seconds * MicrosecondsPerSecond));
+    }
 
     /// <summary>The last moment before this one, when nothing that starts here has begun.</summary>
     public Moment JustBefore => new(Microseconds - 1);

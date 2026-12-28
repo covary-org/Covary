@@ -201,6 +201,46 @@ public class SceneTests
         Assert.Equal([disc, arrow], _scene.Shown);
     }
 
+    [Theory]
+    [InlineData(1.000001e9)]
+    [InlineData(1e13)]
+    [InlineData(1e300)]
+    public void Times_WhenTheyAreFarTooLong_SayHowLongAFilmCanBe(double seconds)
+    {
+        var dot = _scene.Dot((0, 0));
+        _scene.Add(dot);
+        Action[] calls =
+        [
+            () => _scene.Wait(seconds),
+            () => _scene.Play(dot.MoveBy((1, 0)).Over(seconds)),
+            () => _scene.Play(dot.MoveBy((1, 0)).After(seconds)),
+            () => _scene.Play(Animation.Staggered(seconds, dot.MoveBy((1, 0)), dot.Pulse())),
+        ];
+        foreach (var call in calls)
+        {
+            var error = Assert.Throws<ArgumentOutOfRangeException>(call);
+            Assert.Contains("A film can go on until 1000000000 s", error.Message);
+        }
+
+        var scene = new Scene();
+        scene.Wait(2);
+        var late = Assert.Throws<ArgumentOutOfRangeException>(() => scene.PictureAt(seconds));
+        Assert.Contains("The film ends at 2 s", late.Message);
+    }
+
+    [Fact]
+    public void Wait_ForThirtyYears_StillKnowsEachMicrosecond()
+    {
+        _scene.Wait(1e9 - 1);
+        var dot = _scene.Dot((0, 0));
+        _scene.Add(dot);
+        _scene.Play(dot.MoveBy((1, 0)).With(Easing.Linear));
+
+        Assert.Equal(0.000001, _scene.At(1e9 - 0.999999, () => dot.Center.X), 1e-12);
+        Assert.Throws<ArgumentOutOfRangeException>(() => _scene.Wait(0.000001));
+        Assert.Throws<ArgumentOutOfRangeException>(() => _scene.At(1e300, () => 0));
+    }
+
     [Fact]
     public void PictureAt_WhenAnAnimationWasForgotten_NamesIt()
     {

@@ -6,7 +6,7 @@ namespace Covary.Animate.Tests.Functions;
 /// <summary>A function says the same later as it did while the script ran, or a picture is refused.</summary>
 public class FunctionCheckTests
 {
-    private const string Advice = "Make that a Number, or copy it into a variable that stays the same";
+    private const string Advice = "Use a Number, or a variable that stays the same";
 
     private readonly Scene _scene = new();
     private readonly Dot _dot;
