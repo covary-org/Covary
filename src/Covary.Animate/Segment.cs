@@ -57,6 +57,6 @@ public sealed class Segment : Shape
     internal override IReadOnlyList<Piece> OwnPieces() =>
         [new Line(_ends.Own, new Stroke(Color, LineWidth, _isDashed))];
 
-    private protected override Drawable CopyShape(Copier copier) => new Segment(
+    internal override Drawable CopyShape(Copier copier) => new Segment(
         copier.CopyOrSame(Canvas), _ends.Own[0], _ends.Own[1], Color, LineWidth, _isDashed, _joint?.Copy(copier));
 }

@@ -37,7 +37,7 @@ internal sealed class Stage
         .. _everyone
             .Select(drawable => (Drawable: drawable, Appearance: drawable.Presence.Now))
             .Where(it => it.Appearance.IsThere)
-            .OrderBy(it => it.Drawable.LayerOnCanvas)
+            .OrderBy(it => it.Drawable.Surroundings.LayerOnCanvas)
             .ThenBy(it => it.Appearance.Arrival)
             .Select(it => it.Drawable)
     ];
@@ -46,8 +46,8 @@ internal sealed class Stage
     public IReadOnlyList<Drawable> Shown =>
     [
         .. Everyone
-            .Where(drawable => !drawable.Carriers.Skip(1).Any(carrier => carrier.Presence.Now.IsThere))
-            .Select(drawable => drawable.OutermostGroup)
+            .Where(drawable => !drawable.Surroundings.Carriers.Skip(1).Any(carrier => carrier.Presence.Now.IsThere))
+            .Select(drawable => drawable.Surroundings.OutermostGroup)
             .Distinct()
     ];
 
@@ -74,7 +74,7 @@ internal sealed class Stage
     /// </summary>
     public void CheckCanvasStays(Drawable drawable, Moment arrival)
     {
-        foreach (var carrier in drawable.Leaves.SelectMany(member => member.Carriers.Skip(1)))
+        foreach (var carrier in drawable.Leaves.SelectMany(member => member.Surroundings.Carriers.Skip(1)))
         {
             if (carrier.Presence.LeavingAfter(arrival) is { } leaving)
             {
@@ -123,7 +123,7 @@ internal sealed class Stage
     {
         if (FindThere(drawable, time).Any()) return;
 
-        var reason = _everyone.Any(it => it.Carriers.Contains(drawable) && it.Presence.HasGoneBy(time))
+        var reason = _everyone.Any(it => it.Surroundings.Carriers.Contains(drawable) && it.Presence.HasGoneBy(time))
             ? "It has gone by then"
             : "Add it first, or bring it in with Draw, FadeIn or Grow";
         throw new InvalidOperationException(
@@ -131,5 +131,5 @@ internal sealed class Stage
     }
 
     private IEnumerable<Drawable> FindThere(Drawable drawable, Moment time) =>
-        _everyone.Where(it => it.Carriers.Contains(drawable) && it.Presence.IsThereAt(time));
+        _everyone.Where(it => it.Surroundings.Carriers.Contains(drawable) && it.Presence.IsThereAt(time));
 }

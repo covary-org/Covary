@@ -30,12 +30,21 @@ internal sealed class Copier
     public T CopyOrSame<T>(T drawable) where T : Drawable
     {
         if (!Copies(drawable)) return drawable;
-        if (!_copies.TryGetValue(drawable, out var copy)) _copies[drawable] = copy = drawable.Copy(this);
+        if (!_copies.TryGetValue(drawable, out var copy)) _copies[drawable] = copy = MakeCopy(drawable);
 
         return (T)copy;
     }
 
     public ICanvas CopyOrSame(ICanvas canvas) => canvas is Plane plane ? CopyOrSame(plane) : canvas;
+
+    /// <summary>A copy that is not on the scene yet. If its group is not copied too, it is in none.</summary>
+    private Drawable MakeCopy(Drawable original)
+    {
+        var copy = original.CopyShape(this);
+        copy.StartLike(original, withGroup: original.Surroundings.Group is not { } group || Copies(group));
+
+        return copy;
+    }
 
     private void Note(Drawable drawable)
     {

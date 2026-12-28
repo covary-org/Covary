@@ -59,6 +59,6 @@ public sealed class Arrow : Shape
     internal override IReadOnlyList<Piece> OwnPieces() =>
         [new Line(_ends.Own, new Stroke(Color, LineWidth), HasHead: true)];
 
-    private protected override Drawable CopyShape(Copier copier) => new Arrow(
+    internal override Drawable CopyShape(Copier copier) => new Arrow(
         copier.CopyOrSame(Canvas), _ends.Own[0], _ends.Own[1], Color, LineWidth, _joint?.Copy(copier));
 }

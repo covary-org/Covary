@@ -143,7 +143,7 @@ public sealed class Plane : Drawable, ICanvas
         ];
     }
 
-    private protected override Drawable CopyShape(Copier copier)
+    internal override Drawable CopyShape(Copier copier)
     {
         var copy = new Plane(Canvas, _x, _y, _color, (0, 0), _unit);
         copy._map.StartAt(_map.Now);

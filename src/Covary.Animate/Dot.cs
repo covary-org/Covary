@@ -17,6 +17,6 @@ public sealed class Dot : Shape
 
     internal override IReadOnlyList<Piece> OwnPieces() => [new Disc((0, 0), Radius / Canvas.Unit, Color)];
 
-    private protected override Drawable CopyShape(Copier copier) =>
+    internal override Drawable CopyShape(Copier copier) =>
         new Dot(copier.CopyOrSame(Canvas), (0, 0), Color, Radius);
 }

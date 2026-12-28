@@ -29,7 +29,7 @@ public class Group : Drawable
         foreach (var member in _members)
         {
             // what is on a plane in the group goes along with that already
-            if (member.Canvas == canvas) member.Join(this, _carrier);
+            if (member.Canvas == canvas) member.Surroundings.Join(this, _carrier);
         }
     }
 
@@ -64,7 +64,7 @@ public class Group : Drawable
                     nameof(members));
             }
 
-            if (member.Group is not null)
+            if (member.Surroundings.Group is not null)
             {
                 throw new ArgumentException(
                     $"The {member.Description} is in another group already. Put that group in this one instead",
@@ -79,7 +79,7 @@ public class Group : Drawable
         return all;
     }
 
-    private protected override Drawable CopyShape(Copier copier) =>
+    internal override Drawable CopyShape(Copier copier) =>
         new Group(copier.CopyOrSame(Canvas), [.. _members.Select(copier.CopyOrSame)], Origin);
 
     // a plane without limits is larger than the rest, however far off that is
@@ -104,6 +104,6 @@ public sealed class Group<T> : Group where T : Drawable
 
     public new IReadOnlyList<T> Members => _members.AsReadOnly();
 
-    private protected override Drawable CopyShape(Copier copier) =>
+    internal override Drawable CopyShape(Copier copier) =>
         new Group<T>(copier.CopyOrSame(Canvas), [.. _members.Select(copier.CopyOrSame)], Origin);
 }

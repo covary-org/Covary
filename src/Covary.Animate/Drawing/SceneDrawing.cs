@@ -17,7 +17,7 @@ internal static class SceneDrawing
     private static IEnumerable<Piece> Draw(Drawable drawable)
     {
         var appearance = drawable.Presence.Now;
-        var opacity = drawable.OpacityOnScene * appearance.Opacity;
+        var opacity = drawable.Surroundings.OpacityOnScene * appearance.Opacity;
         if (opacity == 0 || appearance.Drawn == 0 || appearance.Grown == 0) return [];
 
         var size = FindSizeOfNow(drawable, appearance);
@@ -37,7 +37,7 @@ internal static class SceneDrawing
             ? Similarity.ScaleAbout(root.GrowsFrom, appearance.Grown)
             : Similarity.Identity;
 
-        foreach (var carrier in drawable.Carriers.Where(carrier => carrier.Swelling != 1))
+        foreach (var carrier in drawable.Surroundings.Carriers.Where(carrier => carrier.Swelling != 1))
             size = Similarity.ScaleAbout(carrier.Placement.CenterOnScene, carrier.Swelling).After(size);
 
         return size;

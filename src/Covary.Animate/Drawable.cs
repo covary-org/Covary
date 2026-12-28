@@ -22,7 +22,7 @@ public abstract class Drawable
     /// <summary>With its middle at a point of a canvas or, if it follows something, wherever that is.</summary>
     private protected Drawable(ICanvas canvas, Point center, IFollowedPlace? follows = null)
     {
-        Canvas = canvas;
+        Surroundings = new Surroundings(this, canvas);
         Properties = new Properties(Name, Stage.Clock);
         Placement = follows is null
             ? new FreePlacement(canvas, Properties, center)
@@ -87,24 +87,9 @@ public abstract class Drawable
         : throw new InvalidOperationException(
             $"The {Description} has no limits, so there is no box around it. Give it some, such as x: (-5, 5)");
 
-    internal ICanvas Canvas { get; }
+    internal ICanvas Canvas => Surroundings.Canvas;
 
     internal Stage Stage => Canvas.Stage;
-
-    /// <summary>The group it is in, if any.</summary>
-    internal Group? Group { get; private set; }
-
-    /// <summary>
-    /// Itself, and then whatever takes it along, from the inside outwards: its groups, its plane, and the groups of
-    /// that.
-    /// </summary>
-    internal IEnumerable<Drawable> Carriers
-    {
-        get
-        {
-            for (var it = this; it is not null; it = it.Group ?? it.Canvas as Drawable) yield return it;
-        }
-    }
 
     /// <summary>What there is to see of it: itself, or the members of a group.</summary>
     internal virtual IEnumerable<Drawable> Leaves => [this];
@@ -119,6 +104,8 @@ public abstract class Drawable
 
     internal Presence Presence { get; }
 
+    internal Surroundings Surroundings { get; }
+
     /// <summary>How many times larger a Pulse makes it now. Everybody else sees the same Scale all the time.</summary>
     internal double Swelling => _swelling.Now;
 
@@ -128,24 +115,7 @@ public abstract class Drawable
     /// <summary>The point of the scene that stays where it is while this comes in with Grow.</summary>
     internal virtual Point GrowsFrom => Placement.CenterOnScene;
 
-    /// <summary>Its opacity together with that of whatever it is in or on.</summary>
-    internal double OpacityOnScene => Carriers.Aggregate(1.0, (product, carrier) => product * carrier.Opacity);
-
-    /// <summary>Its layer together with those of its groups.</summary>
-    internal int LayerOnCanvas => WithGroups.Sum(it => it.Layer);
-
-    /// <summary>Itself if it is in no group.</summary>
-    internal Drawable OutermostGroup => WithGroups.Last();
-
     private protected Properties Properties { get; }
-
-    private IEnumerable<Drawable> WithGroups
-    {
-        get
-        {
-            for (var it = this; it is not null; it = it.Group) yield return it;
-        }
-    }
 
     // without the `1 of a type with a parameter
     private string Name => GetType().Name.Split('`')[0];
@@ -248,13 +218,6 @@ public abstract class Drawable
     /// <summary>Changes over time whatever a function sets on it.</summary>
     internal Animation Change(Action set) => MakeChange(nameof(Change), timing => Properties.Change(set, timing));
 
-    /// <summary>Puts it in a group, if it is in none yet.</summary>
-    internal void Join(Group group, Carrier carrier)
-    {
-        Group = group;
-        if (Placement is FreePlacement placement) placement.Join(carrier);
-    }
-
     /// <summary>Throws unless a shape or the camera of this scene can go by where it is.</summary>
     internal void CheckCanBeFollowed(Stage stage)
     {
@@ -263,23 +226,20 @@ public abstract class Drawable
     }
 
     /// <summary>
-    /// A copy as it is now, which is not on the scene. If its group is not copied too, the copy is in no group, and
-    /// has what it had from that.
+    /// Gives a copy the place, the opacity and the layer of the original. If it has no copy of its group, it also gets
+    /// what the original has from that.
     /// </summary>
-    internal Drawable Copy(Copier copier)
+    internal void StartLike(Drawable original, bool withGroup)
     {
-        var copy = CopyShape(copier);
-        var isAlone = Group is not null && !copier.Copies(Group);
-        copy._opacity.StartAt(isAlone ? WithGroups.Aggregate(1.0, (product, it) => product * it.Opacity) : Opacity);
-        copy._layer.StartAt(isAlone ? LayerOnCanvas : Layer);
-        if (Placement is FreePlacement from && copy.Placement is FreePlacement to)
-            to.StartAt(isAlone ? from.ToCanvas : from.Own, isAlone ? WithGroups.Any(it => it.Pinned) : Pinned);
-
-        return copy;
+        var from = original.Surroundings;
+        _opacity.StartAt(withGroup ? original.Opacity : from.OpacityOnCanvas);
+        _layer.StartAt(withGroup ? original.Layer : from.LayerOnCanvas);
+        if (Placement is FreePlacement mine && original.Placement is FreePlacement its)
+            mine.StartAt(withGroup ? its.Own : its.ToCanvas, withGroup ? original.Pinned : from.IsPinnedOnCanvas);
     }
 
-    /// <summary>Another of the same kind that looks the same. Copy puts it in its place.</summary>
-    private protected abstract Drawable CopyShape(Copier copier);
+    /// <summary>Another of the same kind that looks the same. The copier puts it in its place.</summary>
+    internal abstract Drawable CopyShape(Copier copier);
 
     /// <summary>An animation that needs it to be on the scene when it starts.</summary>
     private protected Animation MakeChange(string name, Action<Timing> change) =>

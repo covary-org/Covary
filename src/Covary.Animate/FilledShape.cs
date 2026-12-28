@@ -41,7 +41,7 @@ public abstract class FilledShape : Drawable
     internal sealed override IReadOnlyList<Piece> OwnPieces() =>
         [new Area(OwnCorners(), Fill, Outline is { } color ? new Stroke(color, LineWidth) : null)];
 
-    private protected sealed override Drawable CopyShape(Copier copier)
+    internal sealed override Drawable CopyShape(Copier copier)
     {
         var copy = CopyOutline(copier);
         copy._outline.StartAt(Outline); // both may have been taken away
