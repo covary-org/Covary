@@ -125,13 +125,12 @@ internal sealed class Track<T>(
         clock.NoteChange();
     }
 
-    /// <summary>Remembers that a change is being worked out from the value. Throws if nobody can tell which one.</summary>
+    /// <summary>Notes that a change is being worked out from the value. Throws if nobody knows from which one.</summary>
     private void NoteReader(Timing change, Run run)
     {
         if (run.Holds && run.Time > _readAt) _readAt = run.Time;
 
-        // it may read what it changes itself
-        if (_draft is not null || change.End > change.Start) return;
+        if (change.End > change.Start) return; // it comes after all that take no time
         var last = FindLastStep(run.Time);
         if (last >= 0 && _steps[last].Timing.IsTogetherWith(change)) throw ReadTogether(change);
         _reader = change;
@@ -174,16 +173,16 @@ internal sealed class Track<T>(
         new($"{name} already changes {existing}, so it cannot also change {added}");
 
     private InvalidOperationException NotStill(string time, Timing change) => new(
-        $"Something goes to a fixed place or size, for which {name} has to stand still {time}, but it changes {change}. "
-        + "Let one wait for the other, or use MoveBy, which goes along with a group");
+        $"Something goes to a fixed place or size, for which {name} has to stand still {time}, but it changes "
+        + $"{change}. Let one wait for the other, or use MoveBy, which goes along with a group");
 
     private InvalidOperationException ReadBefore(Timing change) => new(
         $"{name} cannot change {change}, as something that starts at {_readAt} has been worked out from it already. "
         + "Write what happens first before the rest");
 
     private InvalidOperationException ReadTogether(Timing change) => new(
-        $"{name} changes {change}, and something else that happens at that moment goes by it. Put them in the order you "
-        + "mean with InTurn");
+        $"{name} changes {change}, and something else that happens at that moment goes by it. Put them in the order "
+        + "you mean with InTurn");
 
     private readonly record struct Draft(bool IsSet, T Value);
 

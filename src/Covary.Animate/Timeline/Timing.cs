@@ -30,11 +30,11 @@ internal readonly record struct Timing(Moment Start, Moment End, Func<double, do
     }
 
     /// <summary>
-    /// Whether both take no time and are at the same moment of a Play, so that nobody can tell which comes first.
+    /// Whether two changes take no time and are at one moment of the same Play, so that nobody knows which comes first.
     /// </summary>
     public bool IsTogetherWith(Timing other) =>
         Start == End && (other.Start, other.End) == (Start, End)
-        && Turn is { } mine && other.Turn is { } its && !mine.IsApartFrom(its);
+        && Turn is { } mine && other.Turn is { } its && mine != its && !mine.IsApartFrom(its);
 
     /// <summary>For messages: from 1 s to 3 s, or at 1 s.</summary>
     public override string ToString() => Start == End ? $"at {Start}" : $"from {Start} to {End}";

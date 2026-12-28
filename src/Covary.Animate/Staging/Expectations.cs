@@ -63,7 +63,7 @@ internal sealed class Expectations(Clock clock, Animator animator)
         foreach (var (_, check) in due) check();
     }
 
-    /// <summary>Checks everything that is still waiting. Pictures are drawn side by side, and ask for this first.</summary>
+    /// <summary>Checks everything that is still waiting. Pictures ask for it from several threads.</summary>
     public void CheckAll()
     {
         lock (_lock)

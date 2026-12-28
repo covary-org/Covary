@@ -113,7 +113,12 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     }
 
     /// <summary>The angle and the scale are set as one sees them, too.</summary>
-    public void SetAngle(double angle) => Set(_angle, angle - Attachment.Angle);
+    public void SetAngle(double angle)
+    {
+        // what is beside something stands upright, and may still grow with that
+        if (Attachment.Beside is null) Set(_angle, angle - Attachment.Angle);
+        else _angle.Now = angle;
+    }
 
     public void SetScale(double scale) => Set(_scale, scale / Attachment.Scale);
 

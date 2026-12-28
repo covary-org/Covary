@@ -207,6 +207,8 @@ public class NextToTests
 
         Assert.Throws<InvalidOperationException>(() => _scene.Play(_box.Change(b => b.Scale = 5)));
         Assert.Throws<InvalidOperationException>(() => _scene.Play(label.Change(l => l.Scale = 5)));
+        _scene.Start(label.Change(l => l.Angle = 1));
+        _scene.Start(_box.Change(b => b.Angle = 1));
 
         _scene.Wait(2);
         _scene.Play(_box.Change(b => b.Scale = 5), label.Change(l => l.Scale = 5), group.MoveBy((1, 0)));

@@ -305,6 +305,13 @@ public class LaterChangesTests
             _dot.Change(d => { d.Layer = 1; d.Center += (1, 0); }).Over(0)));
         Assert.Equal((6, 5), _dot.Center);
 
+        // one change may read what it sets, and a Live looks at itself
+        var live = _scene.Live(() => _scene.Dot((1, 0)));
+        _scene.Add(live);
+        _scene.Play(live.Rotate(Math.PI / 2, about: (0, 0)).Over(0), _dot.Change(d => d.Center += (0, 1)).Over(0));
+        Near.Equal((0, 1), live.Center);
+        Assert.Equal((6, 6), _dot.Center);
+
         // what takes no time is before what takes some
         _scene.Play(_dot.Change(d => d.Center = _other.Center), _other.MoveTo((7, 7)).Over(0));
         Assert.Equal((7, 7), _dot.Center);

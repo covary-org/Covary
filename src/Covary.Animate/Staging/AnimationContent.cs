@@ -43,7 +43,7 @@ internal sealed class SingleChange(string name, Action<Timing> change, bool goes
         var end = start + stretch * Length;
         var timing = new Timing(Moment.FromSeconds(start), Moment.FromSeconds(end), easing ?? Easing.Smooth)
         {
-            Turn = turn,
+            Turn = new Turn(this, Number: 0, turn), // so that no other change has the same
         };
         changes.Add(new TimedChange(name, timing, change, goesLast));
 
