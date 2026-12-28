@@ -14,7 +14,7 @@ If a vector has two numbers, we can draw it as an arrow. The first number says h
 Show(LinearAlgebraPictures.OneVector(), "The vector v as an arrow that goes 4 along and 3 up");
 ```
 
-A vector can hold more numbers than we can draw, such as the prices of 100 houses. The rules below stay the same.
+Vectors can have any number of elements. With more than three there's no arrow to draw, but the rules below stay the same.
 
 ## Elements
 
@@ -52,21 +52,23 @@ Show(LinearAlgebraPictures.Scaling(), "The vector v, half of it, and v times -1,
 
 ## The length of a vector
 
-The arrow is the long side of a triangle with a right angle, so Pythagoras' theorem gives its length. It is also called the *norm*, and is written $\|\mathbf{v}\|$:
+The arrow is the longest side of a right-angled triangle, so Pythagoras' theorem gives its length. This is also called the *norm*, written $\|\mathbf{v}\|$:
 
 $$
 \|\mathbf{v}\| = \sqrt{4^2 + 3^2} = \sqrt{25} = 5
 $$
 
+With more elements, add up all of their squares in the same way.
+
 ## The dot product
 
-To take the dot product of two vectors, multiply the elements that are in the same place, and add up the results. The answer is one number, and not a vector:
+To take the dot product of two vectors, multiply the elements that are in the same place, and add up the results. The answer is a single number:
 
 $$
 \textcolor{#2f45b8}{\begin{bmatrix} 4 \\ 3 \end{bmatrix}} \cdot \textcolor{#b04c06}{\begin{bmatrix} 2 \\ -1 \end{bmatrix}} = \textcolor{#2f45b8}{4} \times \textcolor{#b04c06}{2} + \textcolor{#2f45b8}{3} \times \textcolor{#b04c06}{(-1)} = 5
 $$
 
-Its sign says whether the two arrows point in a similar way. At a right angle, it is 0:
+It's positive when the angle between the arrows is less than 90°, 0 when they're at right angles, and negative when the angle is larger:
 
 ```csharp hidden
 Show(LinearAlgebraPictures.DotProducts(), "The dot product is positive for arrows that point in a similar way, 0 at a right angle, and negative if they point apart");
