@@ -12,7 +12,6 @@ namespace Covary.Animate.Shapes;
 /// </summary>
 public sealed class Arrow : Shape
 {
-    private readonly Joint? _joint;
     private readonly LineEnds _ends;
     private readonly Track<double> _lineWidth;
 
@@ -26,7 +25,6 @@ public sealed class Arrow : Shape
         Joint? joint = null)
         : base(canvas, LineEnds.Middle(from, to), color, joint)
     {
-        _joint = joint;
         _ends = new LineEnds(Properties, Placement, from, to, joint);
         _lineWidth = Properties.Add(nameof(LineWidth), lineWidth, double.Lerp, ValueChecks.CheckPositive);
     }
@@ -48,18 +46,11 @@ public sealed class Arrow : Shape
     internal override Point GrowsFrom => Placement.OnScene.Map(_ends.Own[0]);
 
     /// <summary>Takes each end to a new place, in a straight line.</summary>
-    public Animation MoveTo(Point from, Point to)
-    {
-        Point.CheckFlat(from, nameof(from));
-        Point.CheckFlat(to, nameof(to));
-        _ = Placement.Free; // throws if it follows two things
-
-        return MakeChange(nameof(MoveTo), timing => Properties.Change(() => (From, To) = (from, to), timing));
-    }
+    public Animation MoveTo(Point from, Point to) => MakeChange(nameof(MoveTo), _ends.MoveTo(from, to));
 
     internal override IReadOnlyList<Piece> OwnPieces() =>
         [new Line(_ends.Own, new Stroke(Color, LineWidth), HasHead: true)];
 
     internal override Drawable CopyShape(Copier copier) => new Arrow(
-        copier.CopyOrSame(Canvas), _ends.Own[0], _ends.Own[1], Color, LineWidth, _joint?.Copy(copier));
+        copier.CopyOrSame(Canvas), _ends.Own[0], _ends.Own[1], Color, LineWidth, _ends.Joint?.Copy(copier));
 }

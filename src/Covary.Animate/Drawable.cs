@@ -307,7 +307,7 @@ public abstract class Drawable
             timing => Stage.Cast.Leave(this, partly, timing),
 
             // what is in it or on it may be told to go in the same Play, and then does so in its own way
-            goesLast: this is Animate.Shapes.Group or ICanvas);
+            goesLast: this is Group or ICanvas);
 
     private IEnumerable<Piece> OwnPieces(Mapping mapping) => OwnPieces().Select(piece => piece.Map(mapping));
 }

@@ -10,7 +10,6 @@ namespace Covary.Animate.Shapes;
 /// <summary>A straight line between two points.</summary>
 public sealed class Segment : Shape
 {
-    private readonly Joint? _joint;
     private readonly LineEnds _ends;
     private readonly Track<double> _lineWidth;
     private readonly bool _isDashed;
@@ -26,7 +25,6 @@ public sealed class Segment : Shape
         Joint? joint = null)
         : base(canvas, LineEnds.Middle(from, to), color, joint)
     {
-        _joint = joint;
         _ends = new LineEnds(Properties, Placement, from, to, joint);
         _lineWidth = Properties.Add(nameof(LineWidth), lineWidth, double.Lerp, ValueChecks.CheckPositive);
         _isDashed = dashed;
@@ -46,18 +44,11 @@ public sealed class Segment : Shape
     public double LineWidth { get => _lineWidth.Now; set => _lineWidth.Now = value; }
 
     /// <summary>Takes each end to a new place, in a straight line.</summary>
-    public Animation MoveTo(Point from, Point to)
-    {
-        Point.CheckFlat(from, nameof(from));
-        Point.CheckFlat(to, nameof(to));
-        _ = Placement.Free; // throws if it follows two things
-
-        return MakeChange(nameof(MoveTo), timing => Properties.Change(() => (From, To) = (from, to), timing));
-    }
+    public Animation MoveTo(Point from, Point to) => MakeChange(nameof(MoveTo), _ends.MoveTo(from, to));
 
     internal override IReadOnlyList<Piece> OwnPieces() =>
         [new Line(_ends.Own, new Stroke(Color, LineWidth, _isDashed))];
 
     internal override Drawable CopyShape(Copier copier) => new Segment(
-        copier.CopyOrSame(Canvas), _ends.Own[0], _ends.Own[1], Color, LineWidth, _isDashed, _joint?.Copy(copier));
+        copier.CopyOrSame(Canvas), _ends.Own[0], _ends.Own[1], Color, LineWidth, _isDashed, _ends.Joint?.Copy(copier));
 }

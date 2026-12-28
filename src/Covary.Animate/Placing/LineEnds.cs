@@ -9,17 +9,21 @@ namespace Covary.Animate.Placing;
 /// </summary>
 internal sealed class LineEnds
 {
+    private readonly Properties _properties;
     private readonly Placement _placement;
     private readonly Track<Point> _half;
-    private readonly Joint? _joint;
 
     /// <summary>Between two points of the canvas or, if there is a joint, between the things that it joins.</summary>
     public LineEnds(Properties properties, Placement placement, Point from, Point to, Joint? joint)
     {
+        _properties = properties;
         _placement = placement;
         _half = properties.Add("Ends", (to - from) / 2, Point.Lerp);
-        _joint = joint;
+        Joint = joint;
     }
+
+    /// <summary>What it follows, or null if it has ends of its own.</summary>
+    public Joint? Joint { get; }
 
     public Point From
     {
@@ -36,7 +40,7 @@ internal sealed class LineEnds
     /// <summary>Both, as points of the thing.</summary>
     public Point[] Own => [-Half, Half];
 
-    private Point Half => _joint?.Half ?? _half.Now;
+    private Point Half => Joint?.Half ?? _half.Now;
 
     /// <summary>The point halfway. Throws if an end cannot be put on a flat canvas.</summary>
     public static Point Middle(Point from, Point to)
@@ -45,6 +49,16 @@ internal sealed class LineEnds
         Point.CheckFlat(to, nameof(to));
 
         return (from + to) / 2;
+    }
+
+    /// <summary>The change that takes both ends somewhere else. Throws if they follow two things.</summary>
+    public Action<Timing> MoveTo(Point from, Point to)
+    {
+        Point.CheckFlat(from, nameof(from));
+        Point.CheckFlat(to, nameof(to));
+        _ = _placement.Free; // throws if they do
+
+        return timing => _properties.Change(() => (From, To) = (from, to), timing);
     }
 
     private void Put(Point from, Point to)
