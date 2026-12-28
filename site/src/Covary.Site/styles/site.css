@@ -266,6 +266,14 @@ html[data-code=fsharp] [data-both] [data-language=csharp] { display: none; }
         font-size: 0.875rem; /* so that the longest lines of the READMEs fit, with what they print */
     }
 
+    /* what the code showed, if it is text */
+    .code-block [data-result] {
+        padding-block: --spacing(2.5);
+        border-top: 1px solid var(--color-line);
+
+        pre { margin: 0; padding-block: --spacing(0.5); background: none; }
+    }
+
     .line { display: block; }
 
     /* a number is not text, so nobody selects or copies it */

@@ -21,6 +21,9 @@
     {
         @* draws nothing before the tree is there, with its lists open *@
         <link rel="expect" href="#main:text" blocking="render">
+    }
+    @if (HasTree || HasFSharp)
+    {
         @* the examples start in the language that the reader chose *@
         <script>try { document.documentElement.dataset.code = sessionStorage.getItem("code") ?? "csharp"; } catch { document.documentElement.dataset.code = "csharp"; }</script>
     }
@@ -98,6 +101,10 @@
     /// <summary>Only a page with an equation loads the style sheet and the fonts of KaTeX.</summary>
     [Parameter]
     public bool HasEquations { get; set; }
+
+    /// <summary>Whether a lesson has code in both languages. A page of the docs does not have to say so.</summary>
+    [Parameter]
+    public bool HasFSharp { get; set; }
 
     /// <summary>TextPages writes the page as Markdown too.</summary>
     [Parameter]

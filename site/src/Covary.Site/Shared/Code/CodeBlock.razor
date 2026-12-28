@@ -6,6 +6,7 @@
         <pre data-language="@name" class="@(lines.Count > 1 ? "numbered" : null)"><code>@foreach (var line in lines)
         {<span class="line"><ColoredCode Parts="line" /></span>}</code></pre>
     }
+    @Result
 </CodeBox>
 @* a module runs once, however many examples a page has *@
 <script type="module" src="/code.js"></script>
@@ -16,6 +17,10 @@
 
     [Parameter]
     public string? FSharp { get; set; }
+
+    /// <summary>What the code showed, below a line in the same box.</summary>
+    [Parameter]
+    public RenderFragment? Result { get; set; }
 
     private List<(string Name, string Title, List<List<CodePart>> Lines)> Languages
     {

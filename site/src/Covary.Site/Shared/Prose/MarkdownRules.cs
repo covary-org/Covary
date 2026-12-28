@@ -63,6 +63,12 @@ internal static class MarkdownRules
 
             if (block.Info != "csharp" && block.Info?.ToLowerInvariant() is "cs" or "c#" or "csharp")
                 yield return (block, $"write csharp instead of {block.Info}, so that this code runs");
+            if (block.Info != "fsharp" && block.Info?.ToLowerInvariant() is "fs" or "f#" or "fsharp")
+                yield return (block, $"write fsharp instead of {block.Info}");
+            if (block.Info == "fsharp"
+                && (block.TryGetAttributes()?.Id is not null
+                    || !(string.IsNullOrWhiteSpace(block.Arguments) || IsHidden(block))))
+                yield return (block, "only hidden can follow fsharp. A name goes on the csharp block above it");
         }
     }
 
@@ -82,7 +88,9 @@ internal static class MarkdownRules
                 "only hidden, and then a name of two letters or more in {#}, can follow csharp"));
     }
 
-    /// <summary>Whether the page leaves out the code of a csharp block, and has only what it showed.</summary>
+    /// <summary>
+    /// Whether the page leaves out the code. It still has what a csharp block showed, and nothing of an fsharp block.
+    /// </summary>
     public static bool IsHidden(FencedCodeBlock block) => block.Arguments?.Trim() == "hidden";
 
     /// <summary>A block without an end runs on to the end of a later one, so it holds the start of that one.</summary>
