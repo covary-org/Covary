@@ -1,6 +1,6 @@
 using System.Xml.Linq;
 
-namespace Covary.Plots.Tests;
+namespace Covary.Plots.Tests.Marks;
 
 public class PlotFieldTests
 {

@@ -1,7 +1,7 @@
 using System.Globalization;
 using static Covary.Plots.Layout.PlotLayout;
 
-namespace Covary.Plots.Layout;
+namespace Covary.Plots.Layout.Axes;
 
 /// <summary>Chooses the dates to mark along an axis.</summary>
 internal static class DateTicks

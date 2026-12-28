@@ -1,4 +1,4 @@
-namespace Covary.Plots.Layout;
+namespace Covary.Plots.Layout.Axes;
 
 /// <summary>The ordinary axis, where the position of a value is the value itself.</summary>
 internal sealed class LinearScale : AxisScale

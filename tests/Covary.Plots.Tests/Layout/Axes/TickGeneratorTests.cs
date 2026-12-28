@@ -1,7 +1,7 @@
 using System.Globalization;
-using Covary.Plots.Layout;
+using Covary.Plots.Layout.Axes;
 
-namespace Covary.Plots.Tests.Layout;
+namespace Covary.Plots.Tests.Layout.Axes;
 
 public class TickGeneratorTests
 {

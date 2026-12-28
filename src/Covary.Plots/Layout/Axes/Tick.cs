@@ -1,4 +1,4 @@
-namespace Covary.Plots.Layout;
+namespace Covary.Plots.Layout.Axes;
 
 /// <summary>
 /// A minor tick lies between two powers of ten, and is the first to go when the labels do not fit. A date has a group:

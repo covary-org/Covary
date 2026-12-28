@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Covary.Plots.Layout;
+namespace Covary.Plots.Layout.Axes;
 
 /// <summary>Chooses the values to mark along an axis.</summary>
 internal static class TickGenerator

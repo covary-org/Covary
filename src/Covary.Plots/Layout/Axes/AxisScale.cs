@@ -1,4 +1,4 @@
-namespace Covary.Plots.Layout;
+namespace Covary.Plots.Layout.Axes;
 
 /// <summary>
 /// How an axis places its values. Each value has a position, and equal steps in position are equally long on the page.

@@ -1,6 +1,6 @@
 using Covary.Plots.Marks;
 
-namespace Covary.Plots.Layout;
+namespace Covary.Plots.Layout.Axes;
 
 /// <summary>The positions that each axis covers, fitted to the marks, and the values to mark along it.</summary>
 internal sealed record FittedAxes(AxisRange X, AxisRange Y, Tick[] XTicks, Tick[] YTicks)

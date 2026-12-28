@@ -1,4 +1,4 @@
-namespace Covary.Plots.Layout;
+namespace Covary.Plots.Layout.Axes;
 
 /// <summary>
 /// The logarithmic axis, where the position of a value is its logarithm to base 10. Each power of ten is equally long.

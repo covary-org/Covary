@@ -1,4 +1,4 @@
-namespace Covary.Plots.Tests;
+namespace Covary.Plots.Tests.Marks;
 
 public class PlotSeriesTests
 {

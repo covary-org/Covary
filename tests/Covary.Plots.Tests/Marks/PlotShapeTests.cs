@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Xml.Linq;
 using static Covary.Plots.Tests.PlotHelpers;
 
-namespace Covary.Plots.Tests;
+namespace Covary.Plots.Tests.Marks;
 
 public class PlotShapeTests
 {

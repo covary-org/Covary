@@ -1,4 +1,4 @@
-namespace Covary.Plots.Layout;
+namespace Covary.Plots.Layout.Axes;
 
 /// <summary>An axis of dates. The position of a date is the number of days since the start of the year 1.</summary>
 internal sealed class DateScale : AxisScale

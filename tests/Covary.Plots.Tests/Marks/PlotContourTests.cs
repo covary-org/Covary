@@ -1,6 +1,6 @@
 using Covary.Plots.Marks;
 
-namespace Covary.Plots.Tests;
+namespace Covary.Plots.Tests.Marks;
 
 public class PlotContourTests
 {

@@ -1,7 +1,7 @@
 using Covary.Plots.Marks;
 using static Covary.Plots.Tests.PlotHelpers;
 
-namespace Covary.Plots.Tests;
+namespace Covary.Plots.Tests.Marks;
 
 public class PlotBoxPlotTests
 {

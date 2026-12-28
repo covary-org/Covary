@@ -1,4 +1,4 @@
-namespace Covary.Plots.Layout;
+namespace Covary.Plots.Layout.Axes;
 
 /// <summary>The values from one end of an axis to the other.</summary>
 internal readonly record struct AxisRange(double Min, double Max)

@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 using Covary.Plots.Layout;
 using Covary.Plots.Marks;
 
-namespace Covary.Plots.Tests;
+namespace Covary.Plots.Tests.Marks;
 
 public class PlotHeatMapTests
 {
