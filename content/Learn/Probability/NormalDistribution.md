@@ -4,7 +4,7 @@ Normal distributions
 
 ## Building the curve
 
-```csharp hidden
+```csharp hidden beside
 using Covary.Numerics.Distributions;
 
 Show(NormalDistributionPictures.Dots(people: 10), "The heights of 10 people as dots, with no clear shape");
@@ -12,19 +12,19 @@ Show(NormalDistributionPictures.Dots(people: 10), "The heights of 10 people as d
 
 Say we stop ten people in the street and measure them. Each dot here is a person, sitting above their height, and anyone within the same couple of centimetres goes on top. Ten people don't tell us much.
 
-```csharp hidden
+```csharp hidden beside
 Show(NormalDistributionPictures.Dots(people: 100), "The heights of 100 people as dots, which pile up in the middle");
 ```
 
 After a hundred, they've started to pile up around 170 cm. It's still pretty lumpy though, and if we'd stopped a different hundred people the lumps would be in different places.
 
-```csharp hidden
+```csharp hidden beside
 Show(NormalDistributionPictures.Bars(people: 1000), "The heights of 1,000 people as bars, which look like a hill");
 ```
 
 With a thousand people the dots won't fit any more, so each bar counts how many there are in 2 cm. Most of the lumps have gone and you can see a hill.
 
-```csharp hidden
+```csharp hidden beside
 Show(NormalDistributionPictures.BarsAndCurve(), "The heights of 10,000 people as bars, which follow a smooth bell curve");
 ```
 
@@ -38,7 +38,7 @@ The side of the chart now says "density" instead of "people". All that's happene
 
 The whole curve comes from just two numbers, and the sliders change them.
 
-```csharp hidden
+```csharp hidden beside
 var mean = Slider("Mean", from: -3, to: 3, step: 0.5, start: 0);
 var deviation = Slider("Standard deviation", from: 0.5, to: 3, step: 0.25, start: 1);
 Show(NormalDistributionPictures.Bell(mean, deviation), "A bell curve with a line at its mean");
@@ -52,7 +52,7 @@ Our heights have a mean of 170 cm and a standard deviation of 7 cm.
 
 ## Probability as area
 
-```csharp hidden
+```csharp hidden beside
 Show(NormalDistributionPictures.Area(from: 170, to: 177, "34%"), "The area under the curve between 170 and 177 cm is 34% of the whole area");
 ```
 
@@ -64,19 +64,19 @@ You can do this for any two heights you like. Put them far enough apart and you 
 
 Is 7 cm taller than average a lot? For people it's nothing special, but if one pencil in a box was 7 cm longer than the rest you'd notice. It depends on how much the things you're measuring normally vary, and the standard deviation tells us that, so it makes a handy ruler. Each orange arrow below is one standard deviation, or 7 cm.
 
-```csharp hidden
+```csharp hidden beside
 Show(NormalDistributionPictures.Within(1, "68%"), "68% of the area is within 1 standard deviation of the mean, from 163 to 177 cm");
 ```
 
 Go one arrow out in both directions and you've covered 163 to 177 cm. A bit over two thirds of people fit in there.
 
-```csharp hidden
+```csharp hidden beside
 Show(NormalDistributionPictures.Within(2, "95%"), "95% of the area is within 2 standard deviations of the mean, from 156 to 184 cm");
 ```
 
 Two arrows get you from 156 to 184 cm, which is about 95% of people. In a room of 20 you'd expect one person to be outside it.
 
-```csharp hidden
+```csharp hidden beside
 Show(NormalDistributionPictures.Within(3, "99.7%"), "99.7% of the area is within 3 standard deviations of the mean, from 149 to 191 cm");
 ```
 
@@ -86,7 +86,7 @@ None of this depends on heights. Any normal distribution gives you the same 68%,
 
 ## z-scores
 
-```csharp hidden
+```csharp hidden beside
 Show(NormalDistributionPictures.StepsFromTheMean(), "From the mean of 170 cm to 184 cm is two steps of one standard deviation");
 ```
 
@@ -102,7 +102,7 @@ We know that about 95% of people are within two, so 5% aren't, and half of those
 
 Heights are complicated, so it's easier to see where the shape comes from with dice. The chart shows how likely each total is, and the slider adds more dice.
 
-```csharp hidden
+```csharp hidden beside
 var dice = Slider("Number of dice", from: 1, to: 10, step: 1, start: 2);
 Show(NormalDistributionPictures.Dice((int)dice), "The probability of each total of the dice, beside a normal distribution");
 ```
