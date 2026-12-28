@@ -1,4 +1,6 @@
-namespace Covary.Animate.Geometry;
+using Covary.Animate.Geometry;
+
+namespace Covary.Animate.Placing;
 
 /// <summary>
 /// Where a thing is. The thing keeps its points around its middle, which is (0, 0) to them, and this alone says where

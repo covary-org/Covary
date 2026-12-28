@@ -1,9 +1,10 @@
 using System.Globalization;
 using Covary.Animate.Following;
+using Covary.Animate.Geometry;
 using Covary.Animate.Timeline;
 using Covary.Numerics;
 
-namespace Covary.Animate.Geometry;
+namespace Covary.Animate.Placing;
 
 /// <summary>
 /// The place of a thing that has its own. Its center, angle and scale take it to its canvas, or to the inside of its

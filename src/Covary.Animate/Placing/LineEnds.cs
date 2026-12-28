@@ -1,7 +1,7 @@
 using Covary.Animate.Following;
 using Covary.Animate.Timeline;
 
-namespace Covary.Animate.Geometry;
+namespace Covary.Animate.Placing;
 
 /// <summary>
 /// The two ends of a straight line. The thing keeps only the arrow from its middle to its second end, and the ends on

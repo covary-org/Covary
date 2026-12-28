@@ -1,6 +1,7 @@
 using Covary.Animate.Following;
+using Covary.Animate.Geometry;
 
-namespace Covary.Animate.Geometry;
+namespace Covary.Animate.Placing;
 
 /// <summary>
 /// The place of a thing that follows others. It is worked out on the scene, where one sees the others, so it is right

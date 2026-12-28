@@ -1,6 +1,7 @@
+using Covary.Animate.Geometry;
 using Covary.Animate.Timeline;
 
-namespace Covary.Animate.Geometry;
+namespace Covary.Animate.Placing;
 
 /// <summary>
 /// A group, as its members see it: it takes them along when it moves, turns or grows. Until then it changes nothing,
