@@ -4,6 +4,8 @@
     <Description>Animations written as C#: shapes, text and coordinate planes that move, turn and change over time.</Description>
     <!-- Not ready to publish. The release expects five packages, and the website lists every one that is packable. -->
     <IsPackable>false</IsPackable>
+    <!-- The second is for the letters, which are those of the font Inter. -->
+    <PackageLicenseExpression>MIT AND OFL-1.1</PackageLicenseExpression>
   </PropertyGroup>
 
   <ItemGroup>
@@ -19,6 +21,12 @@
   <ItemGroup>
     <Compile Include="../Covary.Numerics/ValueChecks.cs" Link="ValueChecks.cs" />
     <Compile Include="../Covary.Plots/Rendering/SvgWriter.cs" Link="Rendering/SvgWriter.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Lettering/letters.txt" LogicalName="letters.txt" />
+    <EmbeddedResource Include="Lettering/kerning.txt" LogicalName="kerning.txt" />
+    <None Update="Lettering/Inter.OFL.txt" Pack="true" PackagePath="/" />
   </ItemGroup>
 
 </Project>
