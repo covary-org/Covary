@@ -175,17 +175,6 @@ public class TrackTests
         Assert.Equal(4, made.Now);
     }
 
-    private static Track<double> MakeTrack(Clock clock) =>
-        new("Dot.Opacity", initial: 10, clock, new ShortMemory(clock), double.Lerp);
-
-    private void MoveBy(double amount, Timing timing) =>
-        _track.Change((from, fraction) => from + fraction * amount, timing);
-
-    private double ValueAt(double seconds) => _track.At(Moment.FromSeconds(seconds));
-
-    private static Timing Between(double start, double end) =>
-        new(Moment.FromSeconds(start), Moment.FromSeconds(end), Easing.Linear);
-
     [Fact]
     public void KeepStill_WhenAChangeOverlaps_ThrowsWhicheverComesFirst()
     {
@@ -212,4 +201,15 @@ public class TrackTests
         Assert.Throws<InvalidOperationException>(() => _track.ChangeTo(6, Between(2, 4)));
         _track.ChangeTo(6, Between(3, 4));
     }
+
+    private static Track<double> MakeTrack(Clock clock) =>
+        new("Dot.Opacity", initial: 10, clock, new ShortMemory(clock), double.Lerp);
+
+    private void MoveBy(double amount, Timing timing) =>
+        _track.Change((from, fraction) => from + fraction * amount, timing);
+
+    private double ValueAt(double seconds) => _track.At(Moment.FromSeconds(seconds));
+
+    private static Timing Between(double start, double end) =>
+        new(Moment.FromSeconds(start), Moment.FromSeconds(end), Easing.Linear);
 }

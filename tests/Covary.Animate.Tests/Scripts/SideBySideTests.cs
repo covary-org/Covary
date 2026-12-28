@@ -1,5 +1,5 @@
-using Covary.Animate.Shapes;
 using System.Globalization;
+using Covary.Animate.Shapes;
 using Covary.Numerics.LinearAlgebra;
 
 namespace Covary.Animate.Tests.Scripts;

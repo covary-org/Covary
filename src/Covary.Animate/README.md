@@ -17,10 +17,10 @@ scene.Preview();
 
 `Preview` opens the film in your browser, with a bar to drag. The space bar plays it, and the arrow keys go one picture on or back. The picture is 16 units wide and 9 high, with (0, 0) in the middle, and times are in seconds.
 
-It isn't on NuGet yet. Once it is, a film can be a single file, `film.cs`, with this as its first line:
+A film can be a single file, `film.cs`. The package isn't on NuGet yet, so for now its first line has to lead to a clone of this repository:
 
 ```
-#:package Covary.Animate@*-*
+#:project ../Covary/src/Covary.Animate
 ```
 
 Start it with `dotnet watch film.cs`. Each time you save, the page shows the new film at the second where you were. `dotnet watch` may warn that a change to top-level code has no effect until you restart (ENC0118), but `Preview` runs the script again, so it does.
@@ -77,8 +77,9 @@ A `Mark` gives a moment a name, and shows up on the bar. For something longer, s
 | Bring them in, and take them away | `Draw`, `Grow`, `FadeIn`, `FadeOut`, `Erase`, or `Add` and `Remove` at once |
 | Move and change them | `MoveTo`, `MoveBy`, `Rotate`, `ScaleBy`, `FadeTo`, `Recolor`, `Pulse`, `Change` |
 | Follow a value | `Number`, `Live` |
-| Say when | `Play`, `Start`, `Wait`, `WaitFor`, and `Over`, `After` and `With` on an animation |
+| Say when | `Play`, `Start`, `Wait`, `WaitFor`, and `Over(2)`, `After(1)` and `With(Easing.Linear)` on an animation |
+| Choose colours | `Blue`, `Red`, `Ink` and the others of `SceneColor`, `WithOpacity`, and `new Scene(Theme.Paper)` for a light page |
 | Look closer | `Camera.ZoomTo`, `Camera.Reset` |
-| Get one picture | `PictureAt(2.5).ToSvg()` |
+| Get one picture, or one value | `PictureAt(2.5).ToSvg()`, `scene.At(2.5, () => dot.Center)` |
 
 It can't save a video yet.

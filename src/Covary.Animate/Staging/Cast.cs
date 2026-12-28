@@ -123,7 +123,7 @@ internal sealed class Cast(Clock clock)
         Drawable[] leaving =
             [.. there.Where(it => it == drawable || it.Presence.LeavingAfter(timing.Start) is null)];
 
-        // each member may do so, but only if that is written beside this. Otherwise this would do nothing
+        // if all of them do, there is nothing left for this. That is only meant if it is written beside them
         if (leaving.Length == 0 && (isGoing || !there.All(it => IsToldBeside(it, timing))))
         {
             throw new InvalidOperationException(
