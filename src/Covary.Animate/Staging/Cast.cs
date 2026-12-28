@@ -100,7 +100,6 @@ internal sealed class Cast(Clock clock)
             foreach (var carrier in drawable.Surroundings.Carriers.Skip(1))
             {
                 if (_departures.TryGetValue(carrier, out var departure)
-                    && departure.End > arrival
                     && drawable.Presence.StaysPast(departure.End))
                 {
                     throw new InvalidOperationException(

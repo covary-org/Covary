@@ -85,8 +85,17 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     public Similarity Own => new(Origin + _center.Now, _angle.Now, _scale.Now);
 
     /// <summary>Whether it has been moved, turned, grown, pinned or put beside something since it was made.</summary>
-    public bool HasChanged =>
-        (_center.Now, _angle.Now, _scale.Now, Pinned, Attachment.Beside) != ((0, 0), 0, 1, false, null);
+    public bool HasChanged
+    {
+        get
+        {
+            // At is not noted as a read. No place is worked out from this, and it can change at the same moment
+            var now = canvas.Stage.Clock.Now;
+
+            return (_center.At(now), _angle.At(now), _scale.At(now)) != ((0, 0), 0, 1)
+                || Pinned || Attachment.Beside is not null;
+        }
+    }
 
     /// <summary>Where it has to be on the canvas to look the same without its group.</summary>
     public Similarity Alone => Attachment.Beside is null ? new Similarity(Center, Angle, Scale) : Own;

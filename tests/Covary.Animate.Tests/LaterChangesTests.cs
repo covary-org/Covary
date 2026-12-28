@@ -330,6 +330,8 @@ public class LaterChangesTests
         _scene.Play(live.Rotate(Math.PI / 2, about: (0, 0)).Over(0), _dot.Change(d => d.Center += (0, 1)).Over(0));
         Near.Equal((0, 1), live.Center);
         Assert.Equal((6, 6), _dot.Center);
+        _scene.Play(live.ScaleBy(2).Over(0), live.Change(l => l.Center += (1, 0)).Over(0));
+        Near.Equal((1, 1), live.Center);
 
         // what takes no time is before what takes some
         _scene.Play(_dot.Change(d => d.Center = _other.Center), _other.MoveTo((7, 7)).Over(0));
