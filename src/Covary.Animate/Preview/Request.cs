@@ -6,7 +6,7 @@ namespace Covary.Animate.Preview;
 /// <param name="Host">The address that the browser thinks it is talking to, as in the address bar.</param>
 internal sealed record Request(string Method, string Target, string? Host)
 {
-    /// <summary>Reads up to the empty line at the end of a request. Null if there is none, or if it is not HTTP.</summary>
+    /// <summary>Reads up to the empty line that ends a request. Null if there is none, or if it is not HTTP.</summary>
     public static async Task<Request?> Read(TextReader text)
     {
         // such as GET /film HTTP/1.1

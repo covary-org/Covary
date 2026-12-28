@@ -17,7 +17,7 @@ internal sealed class Reruns(Action script)
 
     /// <summary>Waits for changes from the end of the first run on, and never comes back.</summary>
     /// <param name="onStart">Called before each run.</param>
-    /// <param name="onFailure">Called with what a run has thrown, or with an error if it has not got to Preview.</param>
+    /// <param name="onFailure">Called with what a run has thrown, or with an error if it had no Preview.</param>
     [DoesNotReturn]
     [UnsupportedOSPlatform("browser")]
     public void RunAfterEachChange(Action onStart, Action<Exception> onFailure)

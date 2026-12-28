@@ -10,7 +10,7 @@ namespace Covary.Animate.Preview;
 /// <param name="Width">In units of the scene.</param>
 /// <param name="Height">In units of the scene.</param>
 /// <param name="Marks">The moments with a name, from the first to the last.</param>
-/// <param name="Colors">Those of its theme that the page uses, such as #141b30, by the name that they have there.</param>
+/// <param name="Colors">The colours of its theme that the page uses, by their names there.</param>
 /// <param name="Waiting">Why this is not the film that the script would give now. Null if it is.</param>
 internal sealed record FilmDescription(
     string Id,

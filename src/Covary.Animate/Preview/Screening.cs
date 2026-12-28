@@ -5,7 +5,7 @@ using System.Runtime.Versioning;
 
 namespace Covary.Animate.Preview;
 
-/// <summary>Shows one film at a time in the browser, from the first call of Preview until the program is stopped.</summary>
+/// <summary>Shows one film at a time in the browser, from the first Preview until the program is stopped.</summary>
 [UnsupportedOSPlatform("browser")]
 internal static class Screening
 {

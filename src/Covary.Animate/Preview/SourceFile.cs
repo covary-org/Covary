@@ -1,10 +1,10 @@
 namespace Covary.Animate.Preview;
 
 /// <summary>
-/// The file with the script. When it has been saved with a mistake in it, dotnet watch leaves the program as it was, and
-/// this is how the page can say so.
+/// The file with the script. If it is saved with a mistake in it, dotnet watch leaves the program as it was, and this
+/// is how the page can say so.
 /// </summary>
-/// <param name="path">Where it is. If that is null, or if it cannot be read, nobody will know that it has changed.</param>
+/// <param name="path">Where it is. If it is null or cannot be read, nobody will know of a change.</param>
 internal sealed class SourceFile(string? path)
 {
     private volatile string? _codeThatRan = ReadCode(path);
@@ -15,7 +15,7 @@ internal sealed class SourceFile(string? path)
     /// <summary>The script starts again, with the code that is in the file now.</summary>
     public void NoteRun() => _codeThatRan = ReadCode(path);
 
-    // dotnet watch does nothing either when only a comment or an empty line has changed
+    // when only a comment has changed, dotnet watch may leave the program as it is, and then nothing is out of date
     private static string? ReadCode(string? path)
     {
         if (path is null) return null;
