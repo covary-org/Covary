@@ -49,7 +49,7 @@ public static class CanvasExtensions
             color ?? SceneColor.Ink,
             lineWidth ?? canvas.Stage.Theme.LineWidth,
             dashed,
-            Join(canvas, from, to, gap));
+            new Joint(canvas, from, to, gap));
 
         /// <summary>An arrow from (0, 0), as a vector is usually drawn.</summary>
         public Arrow Arrow(Point to, SceneColor? color = null, double? lineWidth = null) =>
@@ -77,7 +77,7 @@ public static class CanvasExtensions
             (0, 0),
             color ?? SceneColor.Ink,
             lineWidth ?? ArrowPerLineWidth * canvas.Stage.Theme.LineWidth,
-            Join(canvas, from, to, gap));
+            new Joint(canvas, from, to, gap));
 
         /// <summary>A circle. With no fill and no outline it is outlined in Ink, and so are the shapes below.</summary>
         public Circle Circle(Point center, double radius, SceneColor? fill = null, SceneColor? outline = null) =>
@@ -202,13 +202,5 @@ public static class CanvasExtensions
         /// <summary>The same for things of one kind, which its Members then have.</summary>
         public Group<T> Group<T>(params IEnumerable<T> members) where T : Drawable =>
             new(canvas, Animate.Shapes.Group.Check(canvas, members));
-    }
-
-    private static Joint Join(ICanvas canvas, Drawable from, Drawable to, double gap)
-    {
-        ArgumentNullException.ThrowIfNull(from);
-        ArgumentNullException.ThrowIfNull(to);
-
-        return new Joint(canvas, from, to, gap);
     }
 }

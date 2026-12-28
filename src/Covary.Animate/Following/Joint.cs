@@ -15,6 +15,8 @@ internal sealed class Joint : IFollowedPlace
 
     public Joint(ICanvas canvas, Drawable from, Drawable to, double gap)
     {
+        ArgumentNullException.ThrowIfNull(from);
+        ArgumentNullException.ThrowIfNull(to);
         from.Followers.Add(canvas.Stage);
         to.Followers.Add(canvas.Stage);
         if (from == to) throw new ArgumentException($"The {from.Description} cannot be joined to itself", nameof(to));
