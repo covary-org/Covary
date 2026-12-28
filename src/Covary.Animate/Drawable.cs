@@ -161,7 +161,8 @@ public abstract class Drawable
         Enter(nameof(Grow), (full, fraction) => full with { Grown = fraction, GrowsWith = this });
 
     /// <summary>
-    /// Lets it slowly disappear, and takes it off the scene with everything in it or on it. Throws if it is not there.
+    /// Lets it slowly disappear, and takes it off the scene with everything in it or on it. What is already told to go
+    /// does so in its own way. Throws if that is there for longer, or if this is not there.
     /// </summary>
     public Animation FadeOut() => Leave(nameof(FadeOut), Appearance.FadePart);
 

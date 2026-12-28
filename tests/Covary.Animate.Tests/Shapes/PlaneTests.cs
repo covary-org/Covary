@@ -291,10 +291,10 @@ public class PlaneTests
         Assert.Equal([plane], _scene.Shown);
 
         // in either order, one that goes by itself does so in its own time
-        _scene.Play(plane.FadeOut(), own.FadeOut().Over(2));
+        _scene.Play(plane.FadeOut().Over(2), own.FadeOut());
 
-        Assert.All(_scene.PictureAt(0.5).Pieces.SkipLast(1), piece => Assert.Equal(0.5, piece.Opacity));
-        Assert.Equal([own], _scene.At(1, () => _scene.Shown));
+        Assert.All(_scene.PictureAt(1).Pieces, piece => Assert.Equal(0.5, piece.Opacity));
+        Assert.Equal([plane, dot], _scene.At(1, () => _scene.Everyone()));
         Assert.Empty(_scene.Shown);
 
         // the plane comes back alone
@@ -303,6 +303,29 @@ public class PlaneTests
         _scene.Add(dot);
         _scene.Remove(plane, dot);
         Assert.Empty(_scene.Shown);
+    }
+
+    [Fact]
+    public void FadeOut_OfAPlaneBeforeWhatIsOnIt_Throws()
+    {
+        var plane = _scene.Plane();
+        var dot = plane.Dot((1, 0));
+        _scene.Add(plane, dot);
+        _scene.Start(dot.FadeOut().After(2));
+
+        var error = Assert.Throws<InvalidOperationException>(() => _scene.Play(plane.FadeOut()));
+
+        Assert.Contains("the Dot at (1, 0) has been told to be there longer", error.Message);
+    }
+
+    [Fact]
+    public void FadeIn_OnAPlaneThatIsNotThereAndTakesThingsAlong_Throws()
+    {
+        var plane = _scene.Plane();
+        _scene.Add(plane.Dot((1, 0)));
+        _scene.Start(plane.FadeOut().After(2));
+
+        Assert.Throws<InvalidOperationException>(() => _scene.Play(plane.Dot((2, 0)).FadeIn()));
     }
 
     [Fact]

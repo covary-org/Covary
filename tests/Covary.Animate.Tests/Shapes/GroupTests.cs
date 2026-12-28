@@ -248,15 +248,76 @@ public class GroupTests
     {
         _scene.Add(_pair);
 
-        _scene.Play(_pair.FadeOut(), _left.FadeOut().Over(2));
+        _scene.Play(_pair.FadeOut().Over(2), _left.FadeOut());
 
-        Assert.Equal([_left], _scene.At(1.5, () => _scene.Everyone()));
+        Assert.Equal([_right], _scene.At(1.5, () => _scene.Everyone()));
         Assert.Empty(_scene.Shown);
 
         // and it can come back at once
         _scene.Play(_pair.FadeIn());
         _scene.Play(Animation.InTurn(_pair.FadeOut(), _pair.FadeIn()));
         Assert.Equal([_pair], _scene.Shown);
+    }
+
+    [Fact]
+    public void FadeOut_WhenAMemberWouldStayLonger_SaysWhich()
+    {
+        _scene.Add(_pair);
+        _scene.Start(_left.FadeOut().After(2));
+
+        var error = Assert.Throws<InvalidOperationException>(() => _scene.Play(_pair.FadeOut()));
+
+        Assert.Contains("The Group at (2, 1) goes from 0 s to 1 s", error.Message);
+        Assert.Contains("the Dot at (1, 1) has been told to be there longer", error.Message);
+    }
+
+    [Fact]
+    public void FadeOut_WhenAMemberIsToComeMeanwhile_ThrowsAndLaterDoesNot()
+    {
+        _scene.Add(_left);
+        _scene.Start(_right.FadeIn().After(1));
+        Assert.Throws<InvalidOperationException>(() => _scene.Play(_pair.FadeOut().Over(2)));
+
+        var scene = new Scene();
+        var (a, b) = (scene.Dot((0, 0)), scene.Dot((1, 0)));
+        var group = scene.Group(a, b);
+        scene.Add(a);
+        scene.Start(b.FadeIn().After(1));
+        scene.Play(group.FadeOut());
+        scene.Wait();
+        Assert.Equal([b], scene.Everyone());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Enter_ForAMemberWhoseGroupIsAboutToGo_Throws(bool atOnce)
+    {
+        _scene.Add(_left);
+        _scene.Start(_pair.FadeOut().After(2));
+
+        var error = Assert.Throws<InvalidOperationException>(() =>
+        {
+            if (atOnce) _scene.Add(_right);
+            else _scene.Play(_right.FadeIn());
+        });
+
+        Assert.Contains("The Group at (2, 1) goes from 2 s to 3 s", error.Message);
+    }
+
+    [Fact]
+    public void FadeIn_OfAMember_WorksIfItsGroupIsToldLaterOrHasGone()
+    {
+        _scene.Add(_left);
+
+        // the group takes it along if it is there by then, also in the same Play
+        _scene.Play(_right.FadeIn(), _pair.FadeOut().After(2));
+        Assert.Equal([_left, _right], _scene.At(1.5, () => _scene.Everyone()));
+        Assert.Equal([0.5, 0.5], _scene.PictureAt(2.5).Pieces.Select(piece => piece.Opacity));
+        Assert.Empty(_scene.Shown);
+
+        _scene.Play(_right.FadeIn());
+        Assert.Equal([_right], _scene.Everyone());
     }
 
     [Fact]

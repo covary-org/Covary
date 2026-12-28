@@ -27,6 +27,10 @@ internal sealed class Presence(Drawable drawable, Properties properties)
     /// <summary>Whether it is not there at a time, but has been told to come later.</summary>
     public bool ComesAfter(Moment time) => _latest > time && !IsThereAt(time);
 
+    /// <summary>Whether it was there before a time, and still is then.</summary>
+    public bool StaysPast(Moment time) =>
+        _appearance.At(time) is { IsThere: true } appearance && appearance.Arrival.Time < time;
+
     /// <summary>When it will be gone, if it is there at this time and has been told to go. Otherwise null.</summary>
     public Timing? LeavingAfter(Moment time) => _leaving?.End > time && IsThereAt(time) ? _leaving : null;
 

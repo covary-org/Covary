@@ -12,6 +12,9 @@ internal sealed class Cast(Clock clock)
     private readonly HashSet<Drawable> _everyone = [];
     private int _arrivals;
 
+    // when each was last told to go with all that is in it or on it. A group has no Presence that could say so
+    private readonly Dictionary<Drawable, Timing> _departures = [];
+
     /// <summary>
     /// What there is to draw now, in that order: by layer, and within a layer by when it came in. It has the members of
     /// a group one by one, so making a group changes nothing.
@@ -77,8 +80,8 @@ internal sealed class Cast(Clock clock)
     }
 
     /// <summary>
-    /// Throws if something came in on a plane that is about to go. The plane has taken along what was there when it was
-    /// told to, so this would stay behind. A label also needs its owner to be there.
+    /// Throws if something came in on a plane or in a group that is about to go. That has taken along what was there
+    /// when it was told to, so this would stay behind. A label also needs its owner to be there.
     /// </summary>
     public void CheckCarriersStay(IEnumerable<Drawable> drawables, Moment arrival)
     {
@@ -92,13 +95,18 @@ internal sealed class Cast(Clock clock)
             }
         }
 
-        foreach (var carrier in drawables.SelectMany(drawable => drawable.Surroundings.Carriers.Skip(1)))
+        foreach (var drawable in drawables)
         {
-            if (carrier.Presence.LeavingAfter(arrival) is { } leaving)
+            foreach (var carrier in drawable.Surroundings.Carriers.Skip(1))
             {
-                throw new InvalidOperationException(
-                    $"The {carrier.Description} goes {leaving} and takes along what is on it, so nothing can come in "
-                    + $"on it at {arrival}");
+                if (_departures.TryGetValue(carrier, out var departure)
+                    && departure.End > arrival
+                    && drawable.Presence.StaysPast(departure.End))
+                {
+                    throw new InvalidOperationException(
+                        $"The {carrier.Description} goes {departure} and was to take along all that is in it or on "
+                        + $"it, so the {drawable.Description} cannot come in at {arrival}. Write that first");
+                }
             }
         }
     }
@@ -107,11 +115,14 @@ internal sealed class Cast(Clock clock)
     public void Leave(Drawable drawable, Func<Appearance, double, Appearance> partly, Timing timing)
     {
         CheckThere(drawable, timing.Start, "go");
+        _departures[drawable] = timing;
 
-        // what has been told to go by itself does so in its own way
+        // what has been told to go by itself does so in its own way, if it is gone by then
+        Drawable[] all = [.. FindIn(drawable)];
         Drawable[] leaving =
         [
-            .. FindThere(drawable, timing.Start)
+            .. all
+                .Where(it => it.Presence.IsThereAt(timing.Start))
                 .Where(it => it == drawable || it.Presence.LeavingAfter(timing.Start) is null)
         ];
         if (leaving.Length == 0)
@@ -121,6 +132,12 @@ internal sealed class Cast(Clock clock)
         }
 
         foreach (var it in leaving) it.Presence.Leave(partly, timing);
+        if (all.FirstOrDefault(it => it.Presence.StaysPast(timing.End)) is { } stays)
+        {
+            throw new InvalidOperationException(
+                $"The {drawable.Description} goes {timing} with everything in it or on it, but the "
+                + $"{stays.Description} has been told to be there longer. Let it go by then as well");
+        }
     }
 
     /// <summary>Takes things away at once, with everything that is in them or on them.</summary>
@@ -156,5 +173,9 @@ internal sealed class Cast(Clock clock)
         drawable.Contents.Leaves.Any(it => it.Presence.IsThereAt(time));
 
     private IEnumerable<Drawable> FindThere(Drawable drawable, Moment time) =>
-        _everyone.Where(it => it.Surroundings.Carriers.Contains(drawable) && it.Presence.IsThereAt(time));
+        FindIn(drawable).Where(it => it.Presence.IsThereAt(time));
+
+    /// <summary>All that has ever come in or been told to, and goes along with a thing.</summary>
+    private IEnumerable<Drawable> FindIn(Drawable drawable) =>
+        _everyone.Where(it => it.Surroundings.Carriers.Contains(drawable));
 }
