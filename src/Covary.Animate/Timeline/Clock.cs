@@ -33,7 +33,7 @@ internal sealed class Clock
         if (time > Reached) Reached = time;
     }
 
-    /// <summary>Says that something has just been set, so what was read at this moment may not be true any more.</summary>
+    /// <summary>Something has just been set, so what was read at this moment may not be true any more.</summary>
     public void NoteJump() => Jumps++;
 
     /// <summary>What a function gives when now is another time.</summary>

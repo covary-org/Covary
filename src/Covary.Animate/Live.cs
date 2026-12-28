@@ -8,8 +8,8 @@ using Covary.Animate.Timeline;
 namespace Covary.Animate;
 
 /// <summary>
-/// Something that a function draws again for each picture, from <see cref="Scene.Live"/>. It can come, go, move and have
-/// a label like anything else.
+/// Something that a function draws again for each picture, from <see cref="Scene.Live"/>. It can come, go, move and
+/// have a label like anything else.
 /// </summary>
 /// <remarks>
 /// Its Center is that of whatever the function gives, and is on the same canvas. What moves, turns or grows the Live
@@ -173,8 +173,8 @@ public sealed class Live : Drawable, IScriptFunction
         if (!given.IsFromHere || given.Stage != stage)
         {
             throw new InvalidOperationException(
-                $"The {who()} gives the {given.Description}, which it did not make. It has to make a new one each time, "
-                + "on this scene. What is there already can be moved without a Live");
+                $"The {who()} gives the {given.Description}, which it did not make. It has to make a new one each "
+                + "time, on this scene. What is there already can be moved without a Live");
         }
 
         if (given.Surroundings.Container is { } group)
@@ -186,8 +186,8 @@ public sealed class Live : Drawable, IScriptFunction
         if (given.Surroundings.Owner is { } owner)
         {
             throw new InvalidOperationException(
-                $"The {who()} gives a label, which would show without the {owner.Description}. Give that, and its label "
-                + "comes with it");
+                $"The {who()} gives a label, which would show without the {owner.Description}. Give that, and its "
+                + "label comes with it");
         }
 
         return given;

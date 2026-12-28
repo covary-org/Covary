@@ -53,8 +53,10 @@ public class ShortMemoryTests
         Assert.Equal(1, plain);
 
         // whoever asks for the place rests on the assumption too
-        string Place() => _memory.Once(
-            "whoever", "Place", () => _memory.Once("the thing", "Place", () => _memory.IsAssumed(this) ? "assumed" : "real"));
+        string Place() => _memory.Once("whoever", "Place", PlaceOfTheThing);
+
+        string PlaceOfTheThing() =>
+            _memory.Once("the thing", "Place", () => _memory.IsAssumed(this) ? "assumed" : "real");
     }
 
     [Fact]

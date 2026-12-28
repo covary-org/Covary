@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace Covary.Animate.Tests.Functions;
 
-/// <summary>What is written is what runs: a function says the same later as it did while the script ran, or it throws.</summary>
+/// <summary>A function says the same later as it did while the script ran, or a picture is refused.</summary>
 public class FunctionCheckTests
 {
     private const string Advice = "If it reads a variable that changes, make that a Number";

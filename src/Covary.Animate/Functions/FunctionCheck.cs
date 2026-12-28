@@ -45,8 +45,8 @@ internal sealed class FunctionCheck(Clock clock, ShortMemory memory)
     }
 
     /// <summary>
-    /// Throws if a function says something else than before. All steps are checked once, and the one that the picture is
-    /// in each time, as a variable could change between two pictures.
+    /// Throws if a function says something else than before. All steps are checked once, and the one with the picture
+    /// each time, as a variable could change between two pictures.
     /// </summary>
     public void CheckBeforePicture(Moment time)
     {

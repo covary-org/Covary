@@ -111,7 +111,7 @@ public sealed class Plane : Drawable, ICanvas
 
     /// <summary>
     /// Takes every point (x, y) to f(x, y) in a straight line. This can bend the lines, so the plane needs limits, and
-    /// f has to give a finite point everywhere on the grid.
+    /// f has to give a finite point everywhere on the grid. The rules of <see cref="Scene.Live"/> hold for f.
     /// </summary>
     public Animation Apply(Func<double, double, (double X, double Y)> f)
     {

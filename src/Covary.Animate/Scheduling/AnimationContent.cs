@@ -23,7 +23,7 @@ internal abstract class AnimationContent
         ICollection<TimedChange> changes);
 }
 
-/// <summary>A change with its name, and when it happens. One that goes last is made after others that start with it.</summary>
+/// <summary>A change, and when it happens. One that goes last is made after others that start with it.</summary>
 internal readonly record struct TimedChange(string Name, Timing Timing, Action<Timing> Change, bool GoesLast);
 
 /// <summary>One change. Only whoever made it knows what it does.</summary>

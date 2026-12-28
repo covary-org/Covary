@@ -412,7 +412,8 @@ public class LiveTests
         Live? b = null;
         var a = _scene.Live(() => _scene.Dot(b is null ? (1, 1) : b.Center));
         b = _scene.Live(() => _scene.Dot(a.Center + (1, 0)));
-        AssertNeedsItself("Dot at (1, 1) needs its own answer, by way of the Live that first gave the Dot at (2, 1)", a);
+        AssertNeedsItself(
+            "Dot at (1, 1) needs its own answer, by way of the Live that first gave the Dot at (2, 1). Work", a);
 
         // through something that stands beside it
         var box = _scene.Rectangle((0, 0), 1, 1);

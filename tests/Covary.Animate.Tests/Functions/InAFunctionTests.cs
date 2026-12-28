@@ -1,5 +1,4 @@
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using Covary.Numerics.LinearAlgebra;
 using Complex = System.Numerics.Complex;
 
@@ -148,12 +147,15 @@ public class InAFunctionTests
     public void Method_InAFunction_IsOnOneOfTheLists()
     {
         // plain values know no scene
-        Type[] values = [typeof(Point), typeof(Box), typeof(SceneColor), typeof(Theme), typeof(Easing), typeof(Picture)];
+        Type[] values =
+            [typeof(Point), typeof(Box), typeof(SceneColor), typeof(Theme), typeof(Easing), typeof(Picture)];
+        const BindingFlags Declared =
+            BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
         var expected = typeof(Scene).Assembly.GetExportedTypes()
             .Except(values)
             .Where(type => !type.IsEnum && !type.IsNested && !type.IsInterface)
             .SelectMany(type => type
-                .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly)
+                .GetMethods(Declared)
                 .Where(method => !method.Name.StartsWith("get_") && !method.Name.StartsWith("set_"))
                 .Select(method => $"{type.Name}.{method.Name}"))
             .Distinct();

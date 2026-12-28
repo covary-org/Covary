@@ -39,12 +39,17 @@ internal sealed class Run(Moment time, IScriptFunction? function, Run? outer)
     /// <summary>Throws if a function is running already, as it would call itself for ever.</summary>
     public void CheckIsNotIn(IScriptFunction again)
     {
+        var run = this;
+        while (run is not null && run.Function != again) run = run.Outer;
+        if (run is null) return;
+
         var between = new List<string>();
-        for (var run = this; run is not null; run = run.Outer)
+        for (var inner = this; inner != run; inner = inner!.Outer)
         {
-            if (run.Function == again) throw NeedsItself(again, between);
-            if (run.Function is { } other) between.Insert(0, $"the {other.Description}");
+            if (inner!.Function is { } other) between.Insert(0, $"the {other.Description}");
         }
+
+        throw NeedsItself(again, between);
     }
 
     /// <summary>For a function that cannot be answered before it has given its answer.</summary>

@@ -1,6 +1,6 @@
 namespace Covary.Animate.Following;
 
-/// <summary>Puts words beside the thing that they belong to, from <see cref="Drawable.Label(string, Side?, SceneColor?, double?)"/>.</summary>
+/// <summary>Puts words beside the thing that they belong to, for both forms of Label.</summary>
 internal static class Labels
 {
     // between a label and its owner, in units of the scene

@@ -145,8 +145,12 @@ public sealed class Scene : ICanvas
 
     /// <summary>
     /// The picture at a time from 0 to the end, with a height in pixels. Throws if an animation was made and never
-    /// played, as the picture would be without it.
+    /// played, or if a function gives something else than it gave while the script ran.
     /// </summary>
+    /// <remarks>
+    /// Each function is asked in the middle of every step of the script in which it is needed. One that goes wrong for
+    /// only a part of a step is not found.
+    /// </remarks>
     public Picture PictureAt(double time, int height = 1080)
     {
         _stage.Clock.RefuseWhileDrawing(nameof(PictureAt));
