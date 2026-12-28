@@ -9,7 +9,7 @@ namespace Covary.Animate.Placing;
 internal abstract class Placement
 {
     /// <summary>Its middle as one sees it, in the coordinates of its canvas.</summary>
-    public Point Center => OnCanvas.Map((0, 0));
+    public virtual Point Center => OnCanvas.Map((0, 0));
 
     /// <summary>The same in units of the scene.</summary>
     public Point CenterOnScene => OnScene.Map((0, 0));

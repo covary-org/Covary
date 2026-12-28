@@ -36,7 +36,10 @@ internal sealed class Joint : IFollowedPlace
 
     public string Description => $"between the {_from.Description} and the {_to.Description}";
 
-    private (Point From, Point To) Ends => _from.Stage.Memory.Once(this, nameof(Ends), FindEnds);
+    private (Point From, Point To) Ends => _from.Stage.Expectations.Read(
+        () => _from.Stage.Memory.Once(this, nameof(Ends), FindEnds),
+        (before, after) => before.From.IsNear(after.From) && before.To.IsNear(after.To),
+        () => $"the line {Description}");
 
     public Joint Copy(Copier copier) =>
         new(_from.Canvas, copier.CopyOrSame(_from), copier.CopyOrSame(_to), _gap);

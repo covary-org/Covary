@@ -11,6 +11,10 @@ public static class DrawableExtensions
     /// function once, and it reads values as they are when the change begins. They throw if it sets nothing, or if it
     /// sets something on another drawable.
     /// </summary>
+    /// <remarks>
+    /// If it starts later, what it has read cannot be told to change before then any more, and throws. Write what
+    /// happens first before the rest.
+    /// </remarks>
     public static Animation Change<T>(this T drawable, Action<T> set) where T : Drawable
     {
         ArgumentNullException.ThrowIfNull(drawable);

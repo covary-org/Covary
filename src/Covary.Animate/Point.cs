@@ -11,6 +11,9 @@ namespace Covary.Animate;
 /// <param name="Z">How far it is towards the reader. On a flat canvas it has to be 0.</param>
 public readonly record struct Point(double X, double Y, double Z = 0)
 {
+    // far below anything that can be seen, and far above rounding
+    private const double Tolerance = 1e-9;
+
     /// <summary>
     /// The point with these polar coordinates: a distance from (0, 0), and an angle in radians, anticlockwise from the
     /// x axis.
@@ -77,6 +80,10 @@ public readonly record struct Point(double X, double Y, double Z = 0)
 
         return new Point(cos * X - sin * Y, sin * X + cos * Y, Z);
     }
+
+    /// <summary>Whether it is the same place as another one, but for rounding.</summary>
+    internal bool IsNear(Point other) =>
+        (this - other).Length <= Tolerance * Math.Max(1, Math.Max(Length, other.Length));
 
     /// <summary>Whether it can be put on a flat canvas.</summary>
     internal bool IsFlat => double.IsFinite(X) && double.IsFinite(Y) && Z == 0;

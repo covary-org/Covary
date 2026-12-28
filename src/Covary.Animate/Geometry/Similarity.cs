@@ -32,6 +32,10 @@ internal readonly struct Similarity(Point center, double angle, double scale)
     /// <summary>The same for the arrow from one point to another, which does not care where the center is.</summary>
     public Point MapBackArrow(Point arrow) => arrow.Rotated(-angle) / scale;
 
+    /// <summary>Whether it takes everything to the same place as another one, but for rounding.</summary>
+    public bool IsNear(Similarity other) =>
+        center.IsNear(other.Center) && Map((1, 0)).IsNear(other.Map((1, 0)));
+
     /// <summary>Another one first, and then this.</summary>
     public Similarity After(Similarity first) =>
         new(Map(first.Center), angle + first.Angle, scale * first.Scale);

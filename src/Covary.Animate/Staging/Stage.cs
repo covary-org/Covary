@@ -9,15 +9,13 @@ namespace Covary.Animate.Staging;
 /// </summary>
 internal sealed class Stage
 {
-    // checks that have to wait until nothing before that time can change any more
-    private readonly List<(Moment Time, Action Check)> _later = [];
-
     public Stage(Theme theme, double width, double height)
     {
         Theme = theme;
         Memory = new ShortMemory(Clock);
         Functions = new FunctionCheck(Clock, Memory);
         Animator = new Animator(Clock, Functions);
+        Expectations = new Expectations(Clock, Animator);
         Camera = new Camera(this, width, height);
         Cast = new Cast(Clock);
     }
@@ -32,6 +30,8 @@ internal sealed class Stage
 
     public Animator Animator { get; }
 
+    public Expectations Expectations { get; }
+
     public Camera Camera { get; }
 
     /// <summary>Who is on it.</summary>
@@ -44,13 +44,8 @@ internal sealed class Stage
         Clock.AdvanceTo(time);
         if (time > start) Functions.EndStep(start, time);
 
-        var due = _later.Where(it => it.Time <= time).ToArray();
-        _later.RemoveAll(it => it.Time <= time);
-        foreach (var (_, check) in due) check();
+        Expectations.CheckUntil(time);
     }
-
-    /// <summary>Checks something once the script has got to a time, or before a picture if that is earlier.</summary>
-    public void CheckWhenReached(Moment time, Action check) => _later.Add((time, check));
 
     /// <summary>Throws if a picture would not be what the script says.</summary>
     public void CheckBeforePicture(Moment time)
@@ -62,7 +57,7 @@ internal sealed class Stage
                 + "Over, After and With give a new one, so play what they give");
         }
 
-        foreach (var (_, check) in _later) check();
+        Expectations.CheckAll();
         Functions.CheckBeforePicture(time);
     }
 }

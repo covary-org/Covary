@@ -18,6 +18,9 @@ internal sealed class Attachment(Properties properties, Clock clock)
     // the last change that goes to a fixed place on the canvas
     private Timing? _lastFixed;
 
+    // the start of the last change by an arrow of the canvas
+    private Moment _lastMove;
+
     /// <summary>What it is kept beside, or null.</summary>
     public Beside? Beside => _beside.Now;
 
@@ -30,6 +33,12 @@ internal sealed class Attachment(Properties properties, Clock clock)
     /// <summary>Where it is kept, for messages. Null if neither it nor its group is beside anything.</summary>
     public string? Description =>
         Beside?.Description ?? (IsKept ? $"in a group {_group!.Placement.Description}" : null);
+
+    /// <summary>How far it has turned what is in it. What is beside something stands upright.</summary>
+    public double Angle => Beside is null && _group is { } group ? group.Placement.Angle : 0;
+
+    /// <summary>How many times larger it has made that.</summary>
+    public double Scale => Beside?.Growth ?? _group?.Placement.Scale ?? 1;
 
     /// <summary>
     /// Takes places in it to the canvas. What is beside something goes where that goes, and not with its own group.
@@ -49,6 +58,7 @@ internal sealed class Attachment(Properties properties, Clock clock)
     {
         _group = group;
         if (_lastFixed is { } timing) group.Placement.KeepStill(timing);
+        if (_lastMove > clock.Reached) clock.Hold(_lastMove, () => (Angle, Scale));
     }
 
     /// <summary>Puts it beside something from now on. Check that it can be with CheckIsFree.</summary>
@@ -70,14 +80,14 @@ internal sealed class Attachment(Properties properties, Clock clock)
     }
 
     /// <summary>
-    /// ToCanvas as it is when a change starts. Until then the group can no longer be told to change, as that would make
-    /// this wrong. From then on it can, and takes the thing along while that changes.
+    /// An arrow of the canvas as it is in here when a change starts. Until then the group can no longer be told to turn
+    /// or to grow, as that would make this wrong. From then on it can, and takes the thing along while that changes.
     /// </summary>
-    public Similarity ToCanvasBefore(Timing timing)
+    public Point MapBackArrow(Point arrow, Moment start)
     {
-        KeepStill(Timing.Jump(timing.Start));
+        if (start > _lastMove) _lastMove = start;
 
-        return clock.At(timing.Start, () => ToCanvas);
+        return clock.Hold(start, () => new Similarity((0, 0), Angle, Scale).MapBackArrow(arrow));
     }
 
     /// <summary>Throws if it is still on its way to a fixed place, and so cannot be put beside something.</summary>

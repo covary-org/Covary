@@ -63,7 +63,10 @@ internal sealed class Beside
     /// <summary>Takes the points of the thing to the scene, if it has not moved, turned or grown since.</summary>
     public Similarity ToScene => Memory.IsAssumed(this)
         ? new Similarity((0, 0), angle: 0, Scale)
-        : Memory.Once(this, nameof(ToScene), Place);
+        : _thing.Stage.Expectations.Read(
+            () => Memory.Once(this, nameof(ToScene), Place),
+            (before, after) => before.IsNear(after),
+            () => $"the place {Description}");
 
     private ShortMemory Memory => _thing.Stage.Memory;
 

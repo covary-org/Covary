@@ -25,6 +25,9 @@ internal sealed class Track<T>(
     // no change may start before this, as something has been worked out from the value until then
     private Moment _knownUntil;
 
+    // the same for the latest change that goes by the value at its start
+    private Moment _readAt;
+
     // what has been set while a draft is being written, and null at any other time
     private Draft? _draft;
 
@@ -33,7 +36,13 @@ internal sealed class Track<T>(
     /// </summary>
     public T Now
     {
-        get => _draft is { IsSet: true } draft ? draft.Value : At(clock.Now);
+        get
+        {
+            if (_draft is { IsSet: true } draft) return draft.Value;
+            if (clock.IsHolding && clock.Now > _readAt) _readAt = clock.Now;
+
+            return At(clock.Now);
+        }
         set
         {
             check?.Invoke(value, name);
@@ -91,6 +100,7 @@ internal sealed class Track<T>(
     public void Change(Func<T, double, T> change, Timing timing)
     {
         if (timing.Start < _knownUntil) throw NotStill($"until {_knownUntil}", timing);
+        if (timing.Start < _readAt) throw ReadBefore(timing);
 
         // after a jump at the same time, so that something can be put in its place and move off at once
         var place = FindLastStep(timing.Start) + 1;
@@ -145,6 +155,10 @@ internal sealed class Track<T>(
     private InvalidOperationException NotStill(string time, Timing change) => new(
         $"Something goes to a fixed place, for which {name} has to stand still {time}, but it changes {change}. Let "
         + "one wait for the other, or use MoveBy, which goes along with a group");
+
+    private InvalidOperationException ReadBefore(Timing change) => new(
+        $"{name} cannot change {change}, as something that starts at {_readAt} has been worked out from it already. "
+        + "Write what happens first before the rest");
 
     private readonly record struct Draft(bool IsSet, T Value);
 

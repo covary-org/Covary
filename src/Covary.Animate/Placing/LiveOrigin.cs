@@ -12,23 +12,27 @@ namespace Covary.Animate.Placing;
 /// <param name="name">Of the Live, for messages.</param>
 internal sealed class LiveOrigin(Stage stage, Func<Point> find, Func<string> name)
 {
-    // far below anything that can be seen, and far above rounding
-    private const double Tolerance = 1e-9;
-
-    public Point Now => find();
+    public Point Now => stage.Expectations.Read(
+        find, (before, after) => before.IsNear(after), () => $"the place of the {name()}");
 
     /// <summary>
     /// For a change that takes the Live to a fixed place, which is right only if this is the same before and after.
     /// Nobody knows beforehand what the function will give, so it is checked as soon as the change is over.
     /// </summary>
-    public void KeepStill(Timing timing) => stage.CheckWhenReached(timing.End, () =>
+    public void KeepStill(Timing timing)
     {
-        var (before, after) = (stage.Clock.At(timing.Start, find), stage.Clock.At(timing.End, find));
-        if ((after - before).Length <= Tolerance) return;
+        // the change goes by this one, also if something before its start is written later
+        var before = stage.Clock.LetGo(() => stage.Clock.At(timing.Start, find));
 
-        throw new InvalidOperationException(
-            $"The {name()} goes to a fixed place {timing}, but its function takes it from ({before.X:0.##}, "
-            + $"{before.Y:0.##}) to ({after.X:0.##}, {after.Y:0.##}) meanwhile, so it would end somewhere else. "
-            + "MoveBy goes along with that");
-    });
+        stage.Expectations.CheckWhenReached(timing.End, () =>
+        {
+            var after = stage.Clock.At(timing.End, find);
+            if (after.IsNear(before)) return;
+
+            throw new InvalidOperationException(
+                $"The {name()} goes to a fixed place {timing}, but its function takes it from ({before.X:0.##}, "
+                + $"{before.Y:0.##}) to ({after.X:0.##}, {after.Y:0.##}) meanwhile, so it would end somewhere else. "
+                + "MoveBy goes along with that");
+        });
+    }
 }

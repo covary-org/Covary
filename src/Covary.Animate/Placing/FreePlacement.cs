@@ -29,9 +29,13 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     /// <summary>The group that it is in, or what it is kept beside.</summary>
     public Attachment Attachment { get; } = new(properties, canvas.Stage.Clock);
 
-    public override double Angle => ToCanvas.Angle;
+    // each of the three is worked out without the other two, so that a change that goes by one leaves those free
+    public override Point Center =>
+        Attachment.ToScene is null ? Attachment.ToCanvas.Map(Origin + _center.Now) : base.Center;
 
-    public override double Scale => ToCanvas.Scale;
+    public override double Angle => Attachment.Angle + _angle.Now;
+
+    public override double Scale => Attachment.Scale * _scale.Now;
 
     /// <summary>Whether it was pinned itself.</summary>
     public bool Pinned
@@ -109,9 +113,9 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     }
 
     /// <summary>The angle and the scale are set as one sees them, too.</summary>
-    public void SetAngle(double angle) => Set(_angle, angle - Attachment.ToCanvas.Angle);
+    public void SetAngle(double angle) => Set(_angle, angle - Attachment.Angle);
 
-    public void SetScale(double scale) => Set(_scale, scale / Attachment.ToCanvas.Scale);
+    public void SetScale(double scale) => Set(_scale, scale / Attachment.Scale);
 
     /// <summary>
     /// Leaves the angle and the scale as they are. This counts as a change of both, so nothing else can change them at
@@ -127,7 +131,7 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
 
     public void MoveBy(Point offset, Timing timing)
     {
-        var own = Attachment.ToCanvasBefore(timing).MapBackArrow(offset);
+        var own = Attachment.MapBackArrow(offset, timing.Start);
         _center.Change((from, fraction) => from + fraction * own, timing);
     }
 

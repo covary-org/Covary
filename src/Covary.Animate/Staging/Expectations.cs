@@ -1,0 +1,64 @@
+using Covary.Animate.Timeline;
+
+namespace Covary.Animate.Staging;
+
+/// <summary>
+/// What a script has taken for granted about a later time, such as where a thing will be when the camera gets there.
+/// It is looked at again once the script is that far, as something else may have been told to change it.
+/// </summary>
+internal sealed class Expectations(Clock clock, Animator animator)
+{
+    // checks that have to wait until nothing before that time can change any more
+    private readonly List<(Moment Time, Action Check)> _later = [];
+
+    /// <summary>Checks something once the script has got to a time, or before a picture if that is earlier.</summary>
+    public void CheckWhenReached(Moment time, Action check) => _later.Add((time, check));
+
+    /// <summary>
+    /// Reads a place or a size that is worked out from many things. For a change that starts later, the place is
+    /// compared again at that time, and not everything that it was worked out from: a new colour makes no difference.
+    /// </summary>
+    /// <param name="read">Gives it now.</param>
+    /// <param name="isSame">Whether two of them are the same, but for rounding.</param>
+    /// <param name="what">What it is, for the message.</param>
+    public T Read<T>(Func<T> read, Func<T, T, bool> isSame, Func<string> what)
+    {
+        if (!clock.IsHolding) return read();
+
+        // what the change itself has set is seen here, and only happens after its start
+        if (clock.Now is var time && time > clock.Reached)
+            animator.AfterPlay(() => Expect(time, clock.At(time, read), read, isSame, () => Changed(what(), time)));
+
+        return clock.LetGo(read);
+    }
+
+    /// <summary>Throws an error, once the script is there, if something is not what it was expected to be.</summary>
+    public void Expect<T>(
+        Moment time,
+        T expected,
+        Func<T> read,
+        Func<T, T, bool> isSame,
+        Func<InvalidOperationException> error) =>
+        CheckWhenReached(time, () =>
+        {
+            if (!isSame(expected, clock.At(time, read))) throw error();
+        });
+
+    /// <summary>Checks what has been waiting for a time or for an earlier one.</summary>
+    public void CheckUntil(Moment time)
+    {
+        var due = _later.Where(it => it.Time <= time).ToArray();
+        _later.RemoveAll(it => it.Time <= time);
+        foreach (var (_, check) in due) check();
+    }
+
+    /// <summary>Checks everything that is still waiting.</summary>
+    public void CheckAll()
+    {
+        foreach (var (_, check) in _later) check();
+    }
+
+    private static InvalidOperationException Changed(string what, Moment time) => new(
+        $"Something that starts at {time} was worked out from {what} at that time, and that has been changed since. "
+        + "Write what happens first before the rest");
+}

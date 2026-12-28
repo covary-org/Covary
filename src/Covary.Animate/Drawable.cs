@@ -93,7 +93,10 @@ public abstract class Drawable
         {
             CheckLimits();
 
-            return Stage.Memory.Answer(() => Box.Around([.. PiecesOnScene().SelectMany(piece => piece.Extent)]));
+            return Stage.Expectations.Read(
+                () => Stage.Memory.Answer(() => Box.Around([.. PiecesOnScene().SelectMany(piece => piece.Extent)])),
+                (before, after) => before.IsNear(after),
+                () => $"the box around the {Description}");
         }
     }
 

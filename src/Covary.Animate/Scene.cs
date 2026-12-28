@@ -60,7 +60,8 @@ public sealed class Scene : ICanvas
         {
             _stage.Clock.Run?.NoteThatShownIsRead();
 
-            return _stage.Cast.Shown;
+            return _stage.Expectations.Read(
+                () => _stage.Cast.Shown, (before, after) => before.SequenceEqual(after), () => "what is on the scene");
         }
     }
 

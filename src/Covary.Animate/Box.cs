@@ -12,6 +12,10 @@ public readonly record struct Box(double Left, double Bottom, double Right, doub
 
     internal Point[] Corners => [(Left, Bottom), (Right, Bottom), (Right, Top), (Left, Top)];
 
+    /// <summary>Whether it is the same as another one, but for rounding.</summary>
+    internal bool IsNear(Box other) =>
+        Corners[0].IsNear(other.Corners[0]) && Corners[2].IsNear(other.Corners[2]);
+
     /// <summary>The smallest one with all of these points in it. There has to be at least one.</summary>
     internal static Box Around(IReadOnlyList<Point> points)
     {
