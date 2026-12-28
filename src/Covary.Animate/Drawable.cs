@@ -148,10 +148,10 @@ public abstract class Drawable
     private string Name => GetType().Name.Split('`')[0];
 
     /// <summary>Brings it in as a pen would: lines from their start, and a fill last. Throws if it is there.</summary>
-    public Animation Draw() => Enter(nameof(Draw), DrawPart);
+    public Animation Draw() => Enter(nameof(Draw), Appearance.DrawPart);
 
     /// <summary>Brings it in by letting it slowly appear. Throws if it is there already.</summary>
-    public Animation FadeIn() => Enter(nameof(FadeIn), FadePart);
+    public Animation FadeIn() => Enter(nameof(FadeIn), Appearance.FadePart);
 
     /// <summary>
     /// Brings it in from a single point: its middle, or the tail of an arrow. Throws if it is there already.
@@ -162,10 +162,10 @@ public abstract class Drawable
     /// <summary>
     /// Lets it slowly disappear, and takes it off the scene with everything in it or on it. Throws if it is not there.
     /// </summary>
-    public Animation FadeOut() => Leave(nameof(FadeOut), FadePart);
+    public Animation FadeOut() => Leave(nameof(FadeOut), Appearance.FadePart);
 
     /// <summary>Draw backwards. After that it is off the scene, as with FadeOut. Throws if it is not there.</summary>
-    public Animation Erase() => Leave(nameof(Erase), DrawPart);
+    public Animation Erase() => Leave(nameof(Erase), Appearance.DrawPart);
 
     /// <summary>Changes the opacity, from 0 to 1. Unlike with FadeOut, it stays on the scene at 0.</summary>
     public Animation FadeTo(double opacity)
@@ -310,8 +310,4 @@ public abstract class Drawable
             goesLast: this is Animate.Shapes.Group or ICanvas);
 
     private IEnumerable<Piece> OwnPieces(Mapping mapping) => OwnPieces().Select(piece => piece.Map(mapping));
-
-    private static Appearance DrawPart(Appearance full, double fraction) => full with { Drawn = fraction };
-
-    private static Appearance FadePart(Appearance full, double fraction) => full with { Opacity = fraction };
 }

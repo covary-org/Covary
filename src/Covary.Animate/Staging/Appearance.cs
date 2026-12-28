@@ -22,6 +22,17 @@ internal readonly record struct Appearance(
 
     public static Appearance InFull(Arrival arrival) => new(IsThere: true, arrival, Opacity: 1, Drawn: 1, Grown: 1);
 
+    /// <summary>
+    /// What a thing in full looks like when a pen has drawn a part of it. This and the next two are ways to come in
+    /// and, backwards, to go.
+    /// </summary>
+    public static Appearance DrawPart(Appearance full, double fraction) => full with { Drawn = fraction };
+
+    public static Appearance FadePart(Appearance full, double fraction) => full with { Opacity = fraction };
+
+    /// <summary>For what comes or goes in no time.</summary>
+    public static Appearance AtOnce(Appearance full, double _) => full;
+
     public static void Check(Appearance appearance, string name)
     {
         ValueChecks.CheckFromZeroToOne(appearance.Opacity, $"{name}.Opacity");

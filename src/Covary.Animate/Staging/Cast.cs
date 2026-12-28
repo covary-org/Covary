@@ -58,7 +58,7 @@ internal sealed class Cast(Clock clock)
     /// <summary>Shows things at once, at the time that the script has reached.</summary>
     public void Show(IReadOnlyList<Drawable> drawables)
     {
-        Enter(drawables, (full, _) => full, Timing.Jump(clock.Reached));
+        Enter(drawables, Appearance.AtOnce, Timing.Jump(clock.Reached));
         CheckCarriersStay(drawables, clock.Reached);
     }
 
@@ -130,7 +130,7 @@ internal sealed class Cast(Clock clock)
         foreach (var drawable in drawables) CheckThere(drawable, time, "go");
 
         Drawable[] leaving = [.. drawables.SelectMany(drawable => FindThere(drawable, time)).Distinct()];
-        foreach (var it in leaving) it.Presence.Leave((full, _) => full, Timing.Jump(time));
+        foreach (var it in leaving) it.Presence.Leave(Appearance.AtOnce, Timing.Jump(time));
     }
 
     /// <summary>Throws if neither a thing nor anything in it or on it is on the scene.</summary>
