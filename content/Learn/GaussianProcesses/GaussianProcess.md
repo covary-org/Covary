@@ -23,7 +23,7 @@ open Covary.GaussianProcesses.Kernels
 open Covary.GaussianProcesses.Means
 ```
 
-A Gaussian Process (GP) is a probability distribution over functions. Think of it as a bell curve (normal distribution), but for functions rather than single values. In the picture above, the line is its best guess, and the band shows how unsure it is at each point.
+A Gaussian Process (GP) is a probability distribution over functions. Think of it as a bell curve ([normal distribution](../Probability/NormalDistribution.md)), but for functions rather than single values. In the picture above, the line is its best guess, and the band shows how unsure it is at each point.
 
 ## Towards Gaussian Processes
 

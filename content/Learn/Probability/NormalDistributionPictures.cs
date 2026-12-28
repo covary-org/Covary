@@ -18,43 +18,82 @@ internal static class NormalDistributionPictures
         return plot;
     }
 
-    /// <summary>The area under the curve between two values.</summary>
-    public static Plot Area(Normal normal, double from, double to)
+    /// <summary>The first few heights, each as a dot. People of about the same height stack up.</summary>
+    public static Plot Dots(int people)
     {
-        var (low, high) = Ends(normal);
-        var plot = new Plot { XLabel = "Height (cm)", YLabel = "Density" };
-        plot.FillUnder(normal.Density, from, to);
-        plot.Function(normal.Density, low, high, color: PlotColor.Blue);
-        plot.Text(((from + to) / 2, normal.Density(normal.Mean) / 2), "34%");
+        // each dot goes in the middle of its 2 cm, on top of the ones that are there already
+        var stacks = new Dictionary<double, int>();
+        var x = new double[people];
+        var y = new double[people];
+        for (var i = 0; i < people; i++)
+        {
+            x[i] = 2 * Math.Floor(People[i] / 2) + 1;
+            y[i] = stacks[x[i]] = stacks.GetValueOrDefault(x[i]) + 1;
+        }
+
+        var plot = NewHeightPlot("People");
+        plot.YLimits = (0, Math.Max(5, y.Max() + 1));
+        plot.Scatter(x, y, color: PlotColor.Blue);
         return plot;
     }
 
-    /// <summary>How much lies within 1, 2 and 3 standard deviations of the mean.</summary>
-    public static Plot ThreeWidths()
+    /// <summary>How many of the first people are in each 2 cm.</summary>
+    public static Plot Bars(int people)
     {
-        var normal = Normal.FromStandardDeviation(mean: 0, standardDeviation: 1);
-        var plot = new Plot
-        {
-            XLabel = "Standard deviations from the mean",
-            YLabel = "Density",
-            XLimits = (-4.5, 4.5),
-            YLimits = (0, 0.68),
-        };
+        double[] middles = [.. Enumerable.Range(0, 25).Select(i => 146.0 + 2 * i)];
+        double[] counts = [.. middles.Select(middle =>
+            (double)People.Take(people).Count(height => height >= middle - 1 && height < middle + 1))];
 
-        // the widest first, because the next ones are drawn on top
-        plot.FillUnder(normal.Density, -3, 3, fill: PlotColor.FromHex("#e3e9fb"));
-        plot.FillUnder(normal.Density, -2, 2, fill: PlotColor.FromHex("#b9c7f3"));
-        plot.FillUnder(normal.Density, -1, 1, fill: PlotColor.FromHex("#8ba0e8"));
-        plot.Function(normal.Density, -4, 4, color: PlotColor.Blue);
+        var plot = NewHeightPlot("People");
+        plot.Bars(middles, counts, color: PlotColor.Blue);
+        return plot;
+    }
 
-        (double Width, string Share)[] rows = [(1, "68%"), (2, "95%"), (3, "99.7%")];
-        foreach (var (width, share) in rows)
+    /// <summary>All the people, as bars with an area of 1, under the curve that they follow.</summary>
+    public static Plot BarsAndCurve()
+    {
+        var plot = NewHeightPlot("Density");
+        plot.Histogram(People, bins: 40, density: true, label: "10,000 people", PlotColor.Apricot);
+        plot.Function(Heights.Density, 145, 195, label: "Normal distribution", color: PlotColor.Blue);
+        return plot;
+    }
+
+    /// <summary>The area under the curve between two heights, with its share of the whole area.</summary>
+    public static Plot Area(double from, double to, string share)
+    {
+        var plot = NewHeightPlot("Density");
+        plot.FillUnder(Heights.Density, from, to);
+        plot.Function(Heights.Density, 145, 195, color: PlotColor.Blue);
+        plot.Text(((from + to) / 2, 0.025), share);
+        return plot;
+    }
+
+    /// <summary>The area within some standard deviations of the mean, with an arrow for each one.</summary>
+    public static Plot Within(int deviations, string share)
+    {
+        var plot = Area(170 - 7 * deviations, 170 + 7 * deviations, share);
+        plot.YLimits = (0, 0.068);
+        for (var i = 0; i < deviations; i++)
         {
-            var height = 0.38 + 0.08 * width;
-            plot.Arrow((0, height), (-width, height));
-            plot.Arrow((0, height), (width, height));
-            plot.Text((width + 0.8, height), share);
+            plot.Arrow((170 + 7 * i, 0.062), (177 + 7 * i, 0.062), PlotColor.Rust);
+            plot.Arrow((170 - 7 * i, 0.062), (163 - 7 * i, 0.062), PlotColor.Rust);
         }
+        return plot;
+    }
+
+    /// <summary>Two steps of one standard deviation, from the mean to 184 cm.</summary>
+    public static Plot StepsFromTheMean()
+    {
+        var plot = NewHeightPlot("Density");
+        plot.YLimits = (0, 0.075);
+        plot.FillUnder(Heights.Density, 184, 195);
+        plot.Function(Heights.Density, 145, 195, color: PlotColor.Blue);
+        plot.Segment((170, 0), (170, 0.062), PlotColor.Rust);
+        plot.Segment((184, 0), (184, 0.062), PlotColor.Rust);
+        plot.Arrow((170, 0.062), (177, 0.062), PlotColor.Rust);
+        plot.Arrow((177, 0.062), (184, 0.062), PlotColor.Rust);
+        plot.Text((173.5, 0.068), "1", PlotColor.Rust);
+        plot.Text((180.5, 0.068), "2", PlotColor.Rust);
         return plot;
     }
 
@@ -83,21 +122,11 @@ internal static class NormalDistributionPictures
         return plot;
     }
 
-    /// <summary>Random values from the distribution, counted in bins, with its curve.</summary>
-    public static Plot Samples(Normal normal, int count)
-    {
-        var (low, high) = Ends(normal);
-        var plot = new Plot { XLabel = "Height (cm)", YLabel = "Density" };
-        plot.Histogram(
-            normal.Sample(new PhiloxRandom(seed: 1), count),
-            bins: 30,
-            density: true,
-            label: "Random values",
-            PlotColor.Apricot);
-        plot.Function(normal.Density, low, high, label: "Normal distribution", color: PlotColor.Blue);
-        return plot;
-    }
+    // made-up people, and the same ones in every picture
+    private static readonly Normal Heights = Normal.FromStandardDeviation(mean: 170, standardDeviation: 7);
+    private static readonly double[] People = Heights.Sample(new PhiloxRandom(seed: 1), 10_000);
 
-    private static (double Low, double High) Ends(Normal normal) =>
-        (normal.Mean - 4 * normal.StandardDeviation, normal.Mean + 4 * normal.StandardDeviation);
+    // every picture of the heights has the same x axis, so that a reader can compare them
+    private static Plot NewHeightPlot(string yLabel) =>
+        new() { XLabel = "Height (cm)", YLabel = yLabel, XLimits = (145, 195) };
 }
