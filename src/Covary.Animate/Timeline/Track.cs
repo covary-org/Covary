@@ -33,8 +33,8 @@ internal sealed class Track<T>(
     // the same for the latest change that goes by the value at its start
     private Moment _readAt;
 
-    // the last change that takes no time and goes by the value
-    private Timing? _reader;
+    // the changes that take no time and go by the value, of the last moment that has any
+    private readonly List<Timing> _readers = [];
 
     // what has been set while a draft is being written, and null at any other time
     private Draft? _draft;
@@ -117,7 +117,7 @@ internal sealed class Track<T>(
     {
         if (timing.Start < _knownUntil) throw NotStill($"until {_knownUntil}", timing);
         if (timing.Start < _readAt) throw ReadBefore(timing);
-        if (_reader is { } reader && reader.IsTogetherWith(timing)) throw ReadTogether(timing);
+        if (_readers.Exists(reader => reader.IsTogetherWith(timing))) throw ReadTogether(timing);
 
         // after a jump at the same time, so that something can be put in its place and move off at once
         var place = FindLastStep(timing.Start) + 1;
@@ -148,7 +148,9 @@ internal sealed class Track<T>(
         if (change.End > change.Start) return; // it comes after all that take no time
         var last = FindLastStep(run.Time);
         if (last >= 0 && _steps[last].Timing.IsTogetherWith(change)) throw ReadTogether(change);
-        if (_draft is null) _reader = change; // and not one that only reads what it sets itself
+
+        _readers.RemoveAll(reader => reader.Start != change.Start);
+        if (!_readers.Contains(change)) _readers.Add(change);
     }
 
     /// <summary>
