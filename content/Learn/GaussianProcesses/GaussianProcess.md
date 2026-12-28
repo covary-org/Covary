@@ -92,11 +92,11 @@ $$
 
 Once we know $\mathbf{w}$, the observations are independent, so their likelihoods multiply:
 
-$$
+$$ {#eq-likelihood-product}
 p(y_1, \ldots, y_n \mid \mathbf{x}_1, \ldots, \mathbf{x}_n, \mathbf{w}) = \prod_{i=1}^{n} \mathcal{N}(y_i \mid \phi(\mathbf{x}_i)^\top \mathbf{w}, \sigma_n^2)
 $$
 
-Collecting observations into what we call the *design matrix* $\Phi \in \mathbb{R}^{n \times M}$, where each row is a basis function vector $\phi(\mathbf{x}_i)^\top$, and the outputs into a vector $\mathbf{y} = [y_1, y_2, \ldots, y_n]^\top$, the equation above becomes a single multivariate Gaussian rather than a product of univariate Gaussians:
+Collecting observations into what we call the *design matrix* $\Phi \in \mathbb{R}^{n \times M}$, where each row is a basis function vector $\phi(\mathbf{x}_i)^\top$, and the outputs into a vector $\mathbf{y} = [y_1, y_2, \ldots, y_n]^\top$, @eq-likelihood-product becomes a single multivariate Gaussian rather than a product of univariate Gaussians:
 
 $$
 p(\mathbf{y} \mid \Phi, \mathbf{w}) = \mathcal{N}(\mathbf{y} \mid \Phi \mathbf{w}, \sigma_n^2 I)
@@ -128,7 +128,7 @@ $$
 
 and posterior mean:
 
-$$
+$$ {#eq-posterior-mean}
 \bar{\mathbf{w}} = \Sigma_{post} \left( \frac{1}{\sigma_n^2} \Phi^\top \mathbf{y} \right).
 $$
 
@@ -149,13 +149,13 @@ $$
 
 Multiply out the brackets, and put everything without a $\mathbf{w}$ into the constant:
 
-$$
+$$ {#eq-quadratic-expansion}
 \log p(\mathbf{w} \mid \Phi, \mathbf{y}) = -\frac{1}{2} \mathbf{w}^\top \left( \frac{1}{\sigma_n^2} \Phi^\top \Phi + \Sigma_p^{-1} \right) \mathbf{w} + \mathbf{w}^\top \left( \frac{1}{\sigma_n^2} \Phi^\top \mathbf{y} \right) + \text{const}
 $$
 
 Now do the same with the log of the Gaussian we are looking for, $\mathcal{N}(\mathbf{w} \mid \bar{\mathbf{w}}, \Sigma_{post})$:
 
-$$
+$$ {#eq-completed-square-expansion}
 \log \mathcal{N}(\mathbf{w} \mid \bar{\mathbf{w}}, \Sigma_{post}) = -\frac{1}{2} \mathbf{w}^\top \Sigma_{post}^{-1} \mathbf{w} + \mathbf{w}^\top \Sigma_{post}^{-1} \bar{\mathbf{w}} + \text{const}
 $$
 
@@ -201,13 +201,13 @@ The answer does not depend on $\mathbf{w}$ any more. What is left is the distrib
 
 Here we predict the noisy observation $y_* = f(\mathbf{x}_*) + \epsilon_*$, where $\epsilon_* \sim \mathcal{N}(0, \sigma_n^2)$:
 
-$$
+$$ {#eq-predictive-distribution}
 p(y_* \mid \mathbf{x}_*, \Phi, \mathbf{y}) = \int p(y_* \mid \mathbf{x}_*, \mathbf{w}) p(\mathbf{w} \mid \Phi, \mathbf{y}) d\mathbf{w}
 $$
 
 where $p(y_* \mid \mathbf{x}_*, \mathbf{w}) = \mathcal{N}(y_* \mid \phi(\mathbf{x}_*)^\top \mathbf{w}, \sigma_n^2)$ is the likelihood of the new observation given the weights. Since $f(\mathbf{x}_*) = \phi(\mathbf{x}_*)^\top \mathbf{w}$ is a linear function of $\mathbf{w}$, the marginal $p(y_* \mid \mathbf{x}_*, \Phi, \mathbf{y})$ is also Gaussian ([Bishop 2006, chapter 3](#bishop-2006)). Evaluating the integral in closed form gives the predictive mean and variance:
 
-$$ {#eq-predictive}
+$$ {#eq-predictive-mean-var}
 \mu_* = \phi(\mathbf{x}_*)^\top \bar{\mathbf{w}}, \quad \sigma_*^2 = \phi(\mathbf{x}_*)^\top \Sigma_{post} \phi(\mathbf{x}_*) + \sigma_n^2
 $$
 
@@ -249,7 +249,7 @@ $$
 
 ## From Weight Space to Function Space
 
-The predictive distribution in @eq-predictive is expressed in terms of the feature map $\phi(\mathbf{x})$. However, if you look closely you might notice how $\phi(\mathbf{x})$ only appears in inner products of the form $\phi(\mathbf{x})^\top \Sigma_p \phi(\mathbf{x}')$. If we now define a *kernel function* (interchangeably called a covariance function) as an inner product in the feature space ([Schölkopf and Smola 2002](#scholkopf-2002), [Rasmussen and Williams 2006](#rasmussen-2006)):
+The predictive distribution in @eq-predictive-mean-var is expressed in terms of the feature map $\phi(\mathbf{x})$. However, if you look closely you might notice how $\phi(\mathbf{x})$ only appears in inner products of the form $\phi(\mathbf{x})^\top \Sigma_p \phi(\mathbf{x}')$. If we now define a *kernel function* (interchangeably called a covariance function) as an inner product in the feature space ([Schölkopf and Smola 2002](#scholkopf-2002), [Rasmussen and Williams 2006](#rasmussen-2006)):
 
 $$
 k(\mathbf{x}, \mathbf{x}') = \phi(\mathbf{x})^\top \Sigma_p \phi(\mathbf{x}')
@@ -270,7 +270,7 @@ $$
 
 Set $A = \Sigma_p^{-1}$, $U = \Phi^\top$, $C = \frac{1}{\sigma_n^2} I$ and $V = \Phi$. The left side is then exactly $\Sigma_{post}$, so
 
-$$
+$$ {#eq-sigma-w-kernel}
 \Sigma_{post} = \Sigma_p - \Sigma_p \Phi^\top (\sigma_n^2 I + \Phi \Sigma_p \Phi^\top)^{-1} \Phi \Sigma_p
 $$
 
@@ -301,7 +301,7 @@ $$
 
 This leaves us with the predictive distribution expressed entirely in terms of the kernel function:
 
-$$
+$$ {#eq-predictive-kernel}
 \begin{aligned}
 \mathbb{E}[y_* \mid \mathbf{x}_*, \mathbf{X}, \mathbf{y}] &= \mathbf{k}_*^\top (K + \sigma_n^2 I)^{-1} \mathbf{y} \\
 \operatorname{Var}[y_* \mid \mathbf{x}_*, \mathbf{X}, \mathbf{y}] &= k(\mathbf{x}_*, \mathbf{x}_*) - \mathbf{k}_*^\top (K + \sigma_n^2 I)^{-1} \mathbf{k}_* + \sigma_n^2
@@ -309,6 +309,33 @@ $$
 $$
 
 where $\mathbf{X}$ stands for all the training inputs.
+
+Substituting these into the Gaussian predictive distribution from @eq-predictive-distribution gives the final form of the predictive distribution:
+
+$$ {#eq-predictive-distribution-kernel}
+p(y_* \mid \mathbf{x}_*, \mathbf{X}, \mathbf{y}) = \mathcal{N}(y_* \mid \mathbf{k}_*^\top (K + \sigma_n^2 I)^{-1} \mathbf{y}, k(\mathbf{x}_*, \mathbf{x}_*) - \mathbf{k}_*^\top (K + \sigma_n^2 I)^{-1} \mathbf{k}_* + \sigma_n^2)
+$$
+
+The most important observation here is that $\phi$ has bamished entirely. The predictions now depend purely on kernel evaluations between data points and the new input - and nothing else. We are now free to specify $k$ directly, and we never need to constuct an explicit feature map $\phi$. 
+
+If we now go one step futher, and now we dont have to specify a finite set of basis functions, if we allow $M \rightarrow \infty$ many basis functions, and we define $k$ to be the coresponding inner product of this limit, then the model becomes *non-parametric*. The functions complexity now grows with the data, rather than being fixed in advance ([Williams 1996](#williams-1996); [MacKay 1998](#mackay-1998)).
+
+This is the *function-space perspective*. Instead of reasoning about a weight vector $\mathbf{w}$, we now just have a prior directly over functions, characterised in its entirety by $k$. The result is what we call a *Gaussian Process*.
+
+## Gaussian Processes
+
+Formally a Gaussian process is a collection of random variable, any finite number of which have a joint Gaussian distribution ([Rasmussen and Williams 2006](#rasmussen-2006)). A GP is fully specified by its mean function $m(\mathbf{x})$ and covariance function (or kernel):
+
+$$
+k(\mathbf{x}, \mathbf{x}') = \mathbb{E}[(f(\mathbf{x}) - m(\mathbf{x}))(f(\mathbf{x}') - m(\mathbf{x}'))] = \operatorname{Cov}[f(\mathbf{x}), f(\mathbf{x}')]
+$$
+
+We write this as $f(\mathbf{x}) \sim \mathcal{GP}(m(\mathbf{x}), k(\mathbf{x}, \mathbf{x}'))$ to denote that $f$ is a random function drawn from a GP with mean $m$ and kernel $k$. The GP provides a prior directly over functions, rather than over a finite parameter vector as in the weight-space view from earlier.
+
+## The GP Prior
+
+
+
 
 ## Placeholder stuff
 
