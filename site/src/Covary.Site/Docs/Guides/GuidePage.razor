@@ -48,6 +48,8 @@
             var file = Guide.Open();
             if (file.WriteEquations(Setup.Equations) is [var mistake, ..])
                 throw new InvalidOperationException(mistake.ToString());
+            if (file.Document.Any(block => block is FencedCodeBlock { Info: "csharp" } && file.NumberOf(block) is not null))
+                throw new InvalidOperationException($"{Guide.Name} has a figure with a number, which only a lesson can show");
 
             var parts = new List<List<Block>>();
             foreach (var block in file.Document)

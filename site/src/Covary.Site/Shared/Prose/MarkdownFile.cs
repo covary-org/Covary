@@ -25,6 +25,7 @@ public sealed class MarkdownFile
         .Build();
 
     private readonly string _text;
+    private readonly Numbering _numbering;
 
     /// <summary>The path inside the content folder, such as Learn/Probability/BinomialDistribution.md.</summary>
     public string Name { get; }
@@ -66,7 +67,14 @@ public sealed class MarkdownFile
         Name = name;
         Document = Markdown.Parse(text, Pipeline);
 
-        Mistakes = [.. MarkdownRules.Check(name, text, Document)];
+        _numbering = new Numbering(Document);
+        Mistakes =
+        [
+            .. MarkdownRules.Check(name, text, Document),
+            .. Numbering.Check(Document)
+                .Concat(_numbering.WriteReferences(Document))
+                .Select(mistake => new Mistake(name, mistake.Place.Line + 1, mistake.Message)),
+        ];
 
         // the page writes the title itself, because the prerequisites go between it and the text
         var title = Document.FirstOrDefault() as HeadingBlock;
@@ -86,6 +94,9 @@ public sealed class MarkdownFile
         Equations = [.. Document.Descendants().Where(node => node is MathBlock or MathInline)];
     }
 
+    /// <summary>The number of an equation or a figure, or null if it has none.</summary>
+    public int? NumberOf(MarkdownObject node) => _numbering.Of(node);
+
     /// <summary>Puts the HTML of each equation in its place.</summary>
     /// <returns>The equations that KaTeX cannot read, which stay as they are.</returns>
     public IReadOnlyList<Mistake> WriteEquations(EquationWriter writer)
@@ -95,8 +106,19 @@ public sealed class MarkdownFile
         {
             try
             {
-                if (equation is MathBlock block && MarkdownRules.IsClosed(block)) Replace(block, writer.Write(block));
-                if (equation is MathInline inline) inline.ReplaceBy(new HtmlInline(writer.Write(inline)));
+                var tex = equation is MathInline words
+                    ? words.Content.ToString()
+                    : ((MathBlock)equation).Lines.ToString();
+                if (Numbering.CheckTex(tex) is { } problem)
+                {
+                    mistakes.Add(new Mistake(Name, equation.Line + 1, problem));
+                    continue;
+                }
+
+                var number = NumberOf(equation);
+                if (equation is MathBlock block && MarkdownRules.IsClosed(block))
+                    Replace(block, writer.Write(block, number));
+                if (equation is MathInline inline) inline.ReplaceBy(new HtmlInline(writer.Write(inline, number)));
             }
             catch (EquationException problem)
             {
