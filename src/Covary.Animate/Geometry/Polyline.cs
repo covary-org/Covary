@@ -47,7 +47,10 @@ internal static class Polyline
         Point[] all = [.. points];
         if (all.Length < atLeast)
             throw new ArgumentException($"{name} has {all.Length} points, but needs at least {atLeast}", name);
-        for (var i = 0; i < all.Length; i++) Point.CheckFlat(all[i], $"{name}[{i}]");
+
+        // the name of a point is only put together if something is wrong with it, as a curve has hundreds
+        var wrong = Array.FindIndex(all, point => !point.IsFlat);
+        if (wrong >= 0) Point.CheckFlat(all[wrong], $"{name}[{wrong}]");
 
         return all;
     }

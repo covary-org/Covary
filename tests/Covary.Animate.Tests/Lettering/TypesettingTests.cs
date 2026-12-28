@@ -49,8 +49,9 @@ public class TypesettingTests
         // an l has 158 units free on its left, and is 496 wide
         var typesetting = Typesetting.Set("lll\nl", anchor);
 
-        var left = typesetting.Letters.Select(letter => letter.Lines[0].Min(curve => curve.From.X)).ToArray();
-        var top = typesetting.Letters.Select(letter => letter.Lines[0].Max(curve => curve.From.Y)).ToArray();
+        var lines = typesetting.Letters.Select(letter => letter.Map(point => point).Lines[0]).ToArray();
+        var left = lines.Select(line => line.Min(curve => curve.From.X)).ToArray();
+        var top = lines.Select(line => line.Max(curve => curve.From.Y)).ToArray();
 
         Assert.Equal(typesetting.Box.Left + 158 * Unit, left[0], 1e-15);
         Assert.Equal(496 * Unit, left[1] - left[0], 1e-15);

@@ -13,9 +13,15 @@ public readonly record struct Box(double Left, double Bottom, double Right, doub
     internal Point[] Corners => [(Left, Bottom), (Right, Bottom), (Right, Top), (Left, Top)];
 
     /// <summary>The smallest one with all of these points in it. There has to be at least one.</summary>
-    internal static Box Around(IReadOnlyCollection<Point> points) => new(
-        points.Min(p => p.X),
-        points.Min(p => p.Y),
-        points.Max(p => p.X),
-        points.Max(p => p.Y));
+    internal static Box Around(IReadOnlyList<Point> points)
+    {
+        var (min, max) = (points[0], points[0]);
+        foreach (var point in points)
+        {
+            min = (Math.Min(min.X, point.X), Math.Min(min.Y, point.Y));
+            max = (Math.Max(max.X, point.X), Math.Max(max.Y, point.Y));
+        }
+
+        return new Box(min.X, min.Y, max.X, max.Y);
+    }
 }

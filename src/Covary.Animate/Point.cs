@@ -78,6 +78,9 @@ public readonly record struct Point(double X, double Y, double Z = 0)
         return new Point(cos * X - sin * Y, sin * X + cos * Y, Z);
     }
 
+    /// <summary>Whether it can be put on a flat canvas.</summary>
+    internal bool IsFlat => double.IsFinite(X) && double.IsFinite(Y) && Z == 0;
+
     /// <summary>Throws unless it can be put on a flat canvas: with finite coordinates, and a Z of 0.</summary>
     internal static void CheckFlat(Point point, string name)
     {

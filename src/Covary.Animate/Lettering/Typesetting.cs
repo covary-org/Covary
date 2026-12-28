@@ -37,10 +37,9 @@ internal sealed class Typesetting
 
         return new Typesetting(
             [
-                .. letters.Index().SelectMany(line => line.Item.Letters.Select(letter => letter.Outline.Map(
-                    point => point + (
-                        letter.X + box.Left + toLeft * (box.Width - line.Item.Width),
-                        box.Top - line.Index - 0.5))))
+                .. letters.Index().SelectMany(line => line.Item.Letters.Select(letter => letter.Outline.MoveBy((
+                    letter.X + box.Left + toLeft * (box.Width - line.Item.Width),
+                    box.Top - line.Index - 0.5))))
             ],
             box);
     }

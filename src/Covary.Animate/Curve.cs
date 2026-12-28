@@ -14,10 +14,20 @@ public sealed class Curve : Shape
     private readonly bool _hasHead;
 
     internal Curve(ICanvas canvas, Point[] points, SceneColor color, double lineWidth, bool dashed, bool arrow)
-        : base(canvas, Box.Around(points).Center, color)
+        : this(canvas, points, Box.Around(points).Center, color, lineWidth, dashed, arrow)
     {
-        var middle = Box.Around(points).Center;
+    }
 
+    private Curve(
+        ICanvas canvas,
+        Point[] points,
+        Point middle,
+        SceneColor color,
+        double lineWidth,
+        bool dashed,
+        bool arrow)
+        : base(canvas, middle, color)
+    {
         _points = [.. points.Select(point => point - middle)];
         _lineWidth = Properties.Add(nameof(LineWidth), lineWidth, double.Lerp, ValueChecks.CheckPositive);
         _isDashed = dashed;
