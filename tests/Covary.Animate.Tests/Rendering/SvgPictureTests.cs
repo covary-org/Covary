@@ -82,6 +82,31 @@ public class SvgPictureTests
     }
 
     [Fact]
+    public void ToSvg_WhenThereAreWords_DrawsThemAsPathsThatAScreenReaderCanRead()
+    {
+        // a line is 2478 units high in the font, so one of them is 0.12 pixels here. An l is a bar in the middle of
+        // the line, 1490 units high and from 158 to 338 of its 496
+        var text = _scene.Text((0, 0), "l", SceneColor.Blue, size: 2.478);
+        text.Opacity = 0.5;
+        _scene.Add(text);
+
+        AssertHas(
+            Drawn("path"),
+            ("d", "M970.8 450.6L949.2 450.6L949.2 629.4L970.8 629.4L970.8 450.6Z"),
+            ("fill", "#2f45b8"),
+            ("opacity", "0.5"),
+            ("role", "img"),
+            ("aria-label", "l"));
+
+        text = _scene.Text((0, 0), "a < b & \"o\"\nc");
+        _scene.Remove(_scene.Shown);
+        _scene.Add(text);
+        var path = Drawn("path");
+        AssertHas(path, ("aria-label", "a < b & \"o\"\nc"));
+        Assert.Contains("C", (string)path.Attribute("d")!); // its curves stay curves
+    }
+
+    [Fact]
     public void ToSvg_WhenThingsOverlap_WritesTheTopOneLast()
     {
         var (below, above) = (_scene.Dot((0, 0), SceneColor.Blue), _scene.Dot((0, 0), SceneColor.Rust));

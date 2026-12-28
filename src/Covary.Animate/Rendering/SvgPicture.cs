@@ -1,5 +1,6 @@
 using System.Globalization;
 using Covary.Animate.Drawing;
+using Covary.Animate.Geometry;
 using Covary.Plots.Rendering;
 
 namespace Covary.Animate.Rendering;
@@ -41,6 +42,7 @@ internal sealed class SvgPicture
             case Line line: WriteLine(line); break;
             case Area area: WriteArea(area); break;
             case Disc disc: WriteDisc(disc); break;
+            case Silhouette silhouette: WriteSilhouette(silhouette); break;
             default: throw new NotSupportedException($"There is no SVG for a {piece.GetType().Name}");
         }
     }
@@ -116,6 +118,27 @@ internal sealed class SvgPicture
             ]);
     }
 
+    private void WriteSilhouette(Silhouette silhouette)
+    {
+        var (color, opacity) = silhouette.Color.In(_picture.Theme);
+        var lines = silhouette.Parts
+            .Select(part => part.Map(point => ToPixels(silhouette.Place.Map(point))))
+            .SelectMany(part => part.Lines);
+
+        // a hole stays empty because its line goes the other way round, which is the rule in SVG if nobody says
+        _svg.WriteElement(
+            "path",
+            [
+                ("d", string.Concat(lines.Select(Path))),
+                ("fill", color.ToString()),
+                .. Opacity("opacity", opacity * silhouette.Opacity),
+
+                // one sees words, but to a screen reader they would be a path like any other
+                .. silhouette.Words is { } words ? [("role", "img"), ("aria-label", words)]
+                    : Array.Empty<(string, string)>(),
+            ]);
+    }
+
     /// <summary>The fill or the stroke of an area, where each has an opacity of its own.</summary>
     private (string, string)[] Paint(string name, SceneColor? paint)
     {
@@ -137,7 +160,17 @@ internal sealed class SvgPicture
     }
 
     private static string Path(IReadOnlyList<Point> pixels) =>
-        "M" + string.Join("L", pixels.Select(p => $"{Number(p.X)} {Number(p.Y)}"));
+        "M" + string.Join("L", pixels.Select(Pair));
+
+    /// <summary>A closed line of curves, whose points are in pixels.</summary>
+    private static string Path(IReadOnlyList<Bezier> closedLine) =>
+        $"M{Pair(closedLine[0].From)}{string.Concat(closedLine.Select(Step))}Z";
+
+    private static string Step(Bezier curve) => curve.IsStraight
+        ? $"L{Pair(curve.To)}"
+        : $"C{Pair(curve.Control1)} {Pair(curve.Control2)} {Pair(curve.To)}";
+
+    private static string Pair(Point point) => $"{Number(point.X)} {Number(point.Y)}";
 
     private Point[] ToPixels(IReadOnlyList<Point> points) => [.. points.Select(ToPixels)];
 

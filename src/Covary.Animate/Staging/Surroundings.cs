@@ -3,8 +3,8 @@ using Covary.Animate.Geometry;
 namespace Covary.Animate.Staging;
 
 /// <summary>
-/// What a thing is in and on: its groups, its canvas, and the groups of that. They take it along when they move, fade or
-/// go, so this knows what it has from them.
+/// What a thing is in and on: its groups, its canvas, and the groups of that. They take it along when they move, fade
+/// or go, so this knows what it has from them.
 /// </summary>
 internal sealed class Surroundings(Drawable drawable, ICanvas canvas)
 {

@@ -45,5 +45,10 @@ internal static class SceneDrawing
 
     // a line of no length would still leave a spot as wide as the pen. It is one between two things that touch, or on a
     // plane that has been pressed flat
-    private static bool IsVisible(Piece piece) => piece is not Line line || line.Points.Any(p => p != line.Points[0]);
+    private static bool IsVisible(Piece piece) => piece switch
+    {
+        Line line => line.Points.Any(p => p != line.Points[0]),
+        Silhouette silhouette => silhouette.Parts.Count > 0,
+        _ => true,
+    };
 }

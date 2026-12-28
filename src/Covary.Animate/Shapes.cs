@@ -163,6 +163,23 @@ public static class Shapes
         }
 
         /// <summary>
+        /// Words with their middle at a point or, with an anchor, the middle of that side of them. A new line starts at
+        /// each line break. The size is the height of a line in units of the scene, and Theme.TextSize if nobody says.
+        /// Throws if a letter has no outline, such as an emoji.
+        /// </summary>
+        public Text Text(
+            Point at,
+            string text,
+            SceneColor? color = null,
+            double? size = null,
+            Side? anchor = null)
+        {
+            ArgumentNullException.ThrowIfNull(text);
+
+            return new Text(canvas, at, text, color ?? SceneColor.Ink, size ?? canvas.Stage.Theme.TextSize, anchor);
+        }
+
+        /// <summary>
         /// Several things of this canvas that move, turn, grow, come and go as one. They may be on the scene already,
         /// and stay as they are. Throws if there are none, or if one is in another group.
         /// </summary>

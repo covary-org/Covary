@@ -216,6 +216,7 @@ namespace Covary.Animate
             public Covary.Animate.Polygon Polygon(System.Collections.Generic.IEnumerable<Covary.Animate.Point> corners, Covary.Animate.SceneColor? fill = default, Covary.Animate.SceneColor? outline = default) { }
             public Covary.Animate.Curve Curve(System.Collections.Generic.IEnumerable<Covary.Animate.Point> points, Covary.Animate.SceneColor? color = default, double? lineWidth = default, bool dashed = false, bool arrow = false) { }
             public Covary.Animate.Curve Curve(System.Func<double, Covary.Animate.Point> f, double from, double to, Covary.Animate.SceneColor? color = default, double? lineWidth = default, int samples = 257, bool dashed = false, bool arrow = false) { }
+            public Covary.Animate.Text Text(Covary.Animate.Point at, string text, Covary.Animate.SceneColor? color = default, double? size = default, Covary.Animate.Side? anchor = default) { }
             public Covary.Animate.Group Group([System.Runtime.CompilerServices.ParamCollection] System.Collections.Generic.IEnumerable<Covary.Animate.Drawable> members) { }
             public Covary.Animate.Group<T> Group<T>([System.Runtime.CompilerServices.ParamCollection] System.Collections.Generic.IEnumerable<T> members)
                 where T : Covary.Animate.Drawable { }
@@ -228,6 +229,10 @@ namespace Covary.Animate
         Left = 2,
         Right = 3,
         Inside = 4,
+    }
+    public sealed class Text : Covary.Animate.Shape
+    {
+        public double Size { get; set; }
     }
     public sealed class Theme : System.IEquatable<Covary.Animate.Theme>
     {

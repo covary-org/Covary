@@ -110,7 +110,7 @@ public abstract class Drawable
     internal double Swelling => _swelling.Now;
 
     /// <summary>For messages. There may be thirty dots, so it says where this one is: Dot at (1, 2).</summary>
-    internal string Description => $"{Name} {Placement.Description}";
+    internal virtual string Description => $"{Name} {Placement.Description}";
 
     /// <summary>The point of the scene that stays where it is while this comes in with Grow.</summary>
     internal virtual Point GrowsFrom => Placement.CenterOnScene;

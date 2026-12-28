@@ -19,14 +19,13 @@ internal abstract record Piece
     {
         var piece = double.IsFinite(mapping.LongestStep) ? Refine(mapping.LongestStep) : this;
 
-        return piece.Map(mapping.Map, mapping.Scale);
+        return piece.Put(mapping);
     }
 
-    /// <param name="map">Takes each point to its new place.</param>
-    /// <param name="scale">How many times larger a disc becomes. It stays round, whatever the map does.</param>
-    protected abstract Piece Map(Func<Point, Point> map, double scale);
+    /// <summary>The same piece somewhere else, once it has enough points for it.</summary>
+    protected abstract Piece Put(Mapping mapping);
 
-    /// <summary>The same with enough points for a map that bends it. Something round needs no more.</summary>
+    /// <summary>The same with enough points for a map that bends it. What keeps its shape needs no more.</summary>
     protected virtual Piece Refine(double longestStep) => this;
 }
 
@@ -35,8 +34,8 @@ internal sealed record Line(IReadOnlyList<Point> Points, Stroke Stroke, bool Has
 {
     public override IReadOnlyList<Point> Extent => Points;
 
-    protected override Piece Map(Func<Point, Point> map, double scale) =>
-        this with { Points = [.. Points.Select(map)] };
+    protected override Piece Put(Mapping mapping) =>
+        this with { Points = [.. Points.Select(mapping.Map)] };
 
     protected override Piece Refine(double longestStep) =>
         this with { Points = Polyline.Refine(Points, longestStep) };
@@ -50,20 +49,38 @@ internal sealed record Area(IReadOnlyList<Point> Corners, SceneColor? Fill, Stro
     /// <summary>The line around it, which ends where it began.</summary>
     public IReadOnlyList<Point> ClosedLine => [.. Corners, Corners[0]];
 
-    protected override Piece Map(Func<Point, Point> map, double scale) =>
-        this with { Corners = [.. Corners.Select(map)] };
+    protected override Piece Put(Mapping mapping) =>
+        this with { Corners = [.. Corners.Select(mapping.Map)] };
 
     protected override Piece Refine(double longestStep) =>
         this with { Corners = [.. Polyline.Refine(ClosedLine, longestStep).SkipLast(1)] };
 }
 
-/// <summary>A round spot.</summary>
+/// <summary>A round spot. It stays round, whatever the mapping does.</summary>
 internal sealed record Disc(Point Center, double Radius, SceneColor Color) : Piece
 {
     public override IReadOnlyList<Point> Extent => [Center - (Radius, Radius), Center + (Radius, Radius)];
 
-    protected override Piece Map(Func<Point, Point> map, double scale) =>
-        this with { Center = map(Center), Radius = scale * Radius };
+    protected override Piece Put(Mapping mapping) =>
+        this with { Center = mapping.Map(Center), Radius = mapping.Scale * Radius };
+}
+
+/// <summary>
+/// Filled shapes with curves and holes that belong together, such as the letters of a text. They keep their shape,
+/// whatever the mapping does to the points around them.
+/// </summary>
+/// <param name="Parts">In the order in which a pen draws them, and in coordinates of their own.</param>
+/// <param name="Box">The room that they take there. Some may stick out of it, and some may leave a part empty.</param>
+/// <param name="Place">Takes those coordinates to where the rest of the picture is.</param>
+/// <param name="Color">The colour of all of them.</param>
+internal sealed record Silhouette(IReadOnlyList<Outline> Parts, Box Box, Similarity Place, SceneColor Color) : Piece
+{
+    /// <summary>What it says, for somebody who cannot see it, or null if it says nothing.</summary>
+    public string? Words { get; init; }
+
+    public override IReadOnlyList<Point> Extent => [.. Box.Corners.Select(Place.Map)];
+
+    protected override Piece Put(Mapping mapping) => this with { Place = mapping.Map(Place) };
 }
 
 /// <summary>How a line is drawn. The width is in 1080ths of the picture's height.</summary>

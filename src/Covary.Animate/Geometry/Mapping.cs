@@ -5,25 +5,40 @@ namespace Covary.Animate.Geometry;
 /// so is what a plane has been through, which can bend a line.
 /// </summary>
 /// <param name="map">Takes a point to its new place.</param>
-/// <param name="scale">How many times longer a unit becomes, for whatever stays round.</param>
+/// <param name="scale">How many times longer a unit becomes, for whatever keeps its shape.</param>
+/// <param name="angle">How far it turns whatever keeps its shape. A plane that is only stretched turns nothing.</param>
 /// <param name="longestStep">
 /// How far apart the points of a line may be before they are mapped. It is infinite if straight lines stay straight.
 /// </param>
-internal sealed class Mapping(Func<Point, Point> map, double scale, double longestStep = double.PositiveInfinity)
+internal sealed class Mapping(
+    Func<Point, Point> map,
+    double scale,
+    double angle = 0,
+    double longestStep = double.PositiveInfinity)
 {
     public static Mapping Identity { get; } = new(point => point, scale: 1);
 
     public double Scale => scale;
 
+    public double Angle => angle;
+
     public double LongestStep => longestStep;
 
     public Point Map(Point point) => map(point);
+
+    /// <summary>
+    /// The place of something that keeps its shape, such as a word. Only its middle goes where the points there go.
+    /// </summary>
+    public Similarity Map(Similarity place) =>
+        new(map(place.Center), angle + place.Angle, scale * place.Scale);
 
     /// <summary>Another one first, and then this.</summary>
     public Mapping After(Mapping first) => new(
         point => map(first.Map(point)),
         scale * first.Scale,
+        angle + first.Angle,
         Math.Min(first.LongestStep, longestStep / first.Scale));
 
-    public static implicit operator Mapping(Similarity similarity) => new(similarity.Map, similarity.Scale);
+    public static implicit operator Mapping(Similarity similarity) =>
+        new(similarity.Map, similarity.Scale, similarity.Angle);
 }

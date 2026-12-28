@@ -79,7 +79,7 @@ public sealed class Plane : Drawable, ICanvas
             var map = _map.Now;
             var longestStep = map.Linear is null ? LongestSide / StepsAcross : double.PositiveInfinity;
 
-            return new Mapping(point => _unit * (map.Map(point) - _middle), _unit, longestStep);
+            return new Mapping(point => _unit * (map.Map(point) - _middle), _unit, longestStep: longestStep);
         }
     }
 

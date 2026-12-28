@@ -19,6 +19,9 @@ internal static class Edge
         Disc disc => Distance(disc, start, direction),
         Area area => Distance(area.ClosedLine, start, direction),
         Line line => Distance(line.Points, start, direction),
+
+        // a line that ended at the last letter on its way would run into a word
+        Silhouette silhouette => Distance([.. silhouette.Extent, silhouette.Extent[0]], start, direction),
         _ => throw new NotSupportedException($"There is no edge for a {piece.GetType().Name}"),
     };
 

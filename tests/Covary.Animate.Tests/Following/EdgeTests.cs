@@ -42,6 +42,16 @@ public class EdgeTests
     }
 
     [Fact]
+    public void Distance_ToAWord_IsToTheBoxAroundIt()
+    {
+        // it has no letters at all here, and turned a quarter it is 4 high
+        var word = new Silhouette([], new Box(-2, -1, 2, 1), new((0, 0), Math.PI / 2, 1), SceneColor.Blue);
+
+        Assert.Equal(1, Edge.Distance([word], (0, 0), (1, 0)), 1e-15);
+        Assert.Equal(2, Edge.Distance([word], (0, 0), (0, 1)), 1e-15);
+    }
+
+    [Fact]
     public void Distance_WhenThereAreSeveral_IsToTheLast()
     {
         Disc[] row = [new((2, 0), 0.5, SceneColor.Blue), new((5, 0), 0.5, SceneColor.Blue)];
