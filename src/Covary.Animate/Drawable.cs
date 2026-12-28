@@ -276,17 +276,11 @@ public abstract class Drawable
             $"The {Description} has no limits, so there is no box around it. Give it some, such as x: (-5, 5)");
     }
 
-    /// <summary>
-    /// Gives a copy the place, the opacity and the layer of the original. If it has no copy of its group, it also gets
-    /// what the original has from that.
-    /// </summary>
-    internal void StartLike(Drawable original, bool withGroup)
+    /// <summary>For a copy that has just been made.</summary>
+    internal void StartAt(double opacity, int layer)
     {
-        var from = original.Surroundings;
-        _opacity.StartAt(withGroup ? original.Opacity : from.OpacityOnCanvas);
-        _layer.StartAt(withGroup ? original.Layer : from.LayerOnCanvas);
-        if (Placement is FreePlacement mine && original.Placement is FreePlacement its)
-            mine.StartAt(withGroup ? its.Own : its.Alone, withGroup ? original.Pinned : from.IsPinnedOnCanvas);
+        _opacity.StartAt(opacity);
+        _layer.StartAt(layer);
     }
 
     /// <summary>Another of the same kind that looks the same. The copier puts it in its place.</summary>

@@ -47,7 +47,7 @@ internal sealed class Copier
         var copy = original.CopyShape(this);
         if (original.Placement is FreePlacement { Attachment.Beside: { } place })
             copy.Placement.Free.StartBeside(place.Copy(copy, this));
-        copy.StartLike(original, withGroup: original.Surroundings.Container is not { } group || Copies(group));
+        StartLike(original, copy);
 
         // a label is copied with its owner. The copy of one alone is another label of the same owner
         if (original.Surroundings.Owner is { } owner)
@@ -58,6 +58,22 @@ internal sealed class Copier
         }
 
         return copy;
+    }
+
+    /// <summary>
+    /// Gives a copy the place, the opacity and the layer of the original. If there is no copy of its group, it also
+    /// gets what the original has from that.
+    /// </summary>
+    private void StartLike(Drawable original, Drawable copy)
+    {
+        var from = original.Surroundings;
+        var withGroup = from.Container is not { } group || Copies(group);
+
+        copy.StartAt(
+            withGroup ? original.Opacity : from.OpacityOnCanvas,
+            withGroup ? original.Layer : from.LayerOnCanvas);
+        if (copy.Placement is FreePlacement mine && original.Placement is FreePlacement its)
+            mine.StartAt(withGroup ? its.Own : its.Alone, withGroup ? original.Pinned : from.IsPinnedOnCanvas);
     }
 
     private void Note(Drawable drawable)
