@@ -61,9 +61,13 @@ else
 
     private RenderFragment Result => @<div class="@(IsResultInBox ? null : "contents")" data-result>@((MarkupString)Step.Html)</div>;
 
-    /// <summary>Text goes in the box of its code. A picture, a figure with a number, or what a slider changes is below.</summary>
+    /// <summary>Whether a slider can change the result, perhaps from text to a picture.</summary>
+    [Parameter]
+    public bool CanChange { get; set; }
+
+    /// <summary>Text goes in the box of its code. A picture, a figure with a number, or what a slider can change is below.</summary>
     private bool IsResultInBox =>
-        !MarkdownRules.IsHidden(Block) && Number is null && Step.Sliders.Count == 0
+        !MarkdownRules.IsHidden(Block) && Number is null && !CanChange
         && Step.Html != "" && !Step.Html.Contains("<svg");
 
     private int? Number => File.NumberOf(Block);

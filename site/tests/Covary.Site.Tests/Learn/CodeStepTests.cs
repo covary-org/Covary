@@ -94,6 +94,13 @@ public class CodeStepTests
     [InlineData("```csharp\nvar x = 1;\n```\n\nWords.\n\n```fsharp\nlet x = 1\n```", 9, "put this right below")]
     [InlineData("```csharp\nvar x = 1;\n```\n\n```F#\nlet x = 1\n```", 7, "write fsharp instead of F#")]
     [InlineData("```csharp\nvar x = 1;\n```\n\n```fsharp {#name}\nlet x = 1\n```", 7, "only hidden can follow fsharp")]
+    [InlineData("```csharp\nvar x = 1;\n```\n\n```fsharp {caption=\"A\"}\nlet x = 1\n```", 7, "only hidden can follow")]
+    [InlineData("```csharp\nvar x = 1;\n```\n\n ```fsharp\nlet x = 1\n```", 7, "start this with ```fsharp")]
+    [InlineData("```csharp\nvar x = 1;\n```\n\n``` fsharp\nlet x = 1\n```", 7, "start this with ```fsharp")]
+    [InlineData("```csharp\nvar x = 1;\n```\n\n~~~fsharp\nlet x = 1\n~~~", 7, "start this with ```fsharp")]
+    [InlineData("```csharp\nvar x = 1;\n```\n\n````fsharp\nlet x = 1\n````", 7, "start this with ```fsharp")]
+    [InlineData("```csharp\nvar x = 1;\n````\n\n```fsharp\nlet x = 1\n```", 3, "start this with ```csharp")]
+    [InlineData("````csharp\nvar x = 1;\n````\n\n```fsharp\nlet x = 1\n```", 3, "start this with ```csharp")]
     public void Build_WhenFSharpIsInTheWrongPlace_NamesItsLine(string markdown, int line, string message) =>
         Assert.StartsWith(
             $"content/Learn/Probability/CoinFlips.md({line}): {message}",
@@ -118,6 +125,25 @@ public class CodeStepTests
 
         Assert.Contains("</code></pre><div data-result><pre><samp>heads</samp></pre></div></div>", page);
         Assert.Matches("</pre></div>(<script[^>]*></script>)?</div><div data-result><div [^>]*role=\"img\"", page);
+    }
+
+    [Fact]
+    public void Build_WhenASliderIsAbove_PutsTheResultBelowTheBox()
+    {
+        var page = TestSite.BuildLesson("""
+            # Coin flips
+
+            ```csharp
+            var flips = Slider("Flips", from: 1, to: 5, step: 1, start: 3);
+            ```
+
+            ```csharp
+            Show($"{flips} flips");
+            ```
+            """);
+
+        Assert.DoesNotContain("</code></pre><div data-result>", page);
+        Assert.Contains("<div data-result><pre><samp>3 flips</samp></pre></div>", page);
     }
 
     [Fact]

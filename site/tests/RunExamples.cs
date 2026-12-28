@@ -112,8 +112,12 @@ static string? WriteLesson(string path)
             continue;
         }
 
+        var isHidden = block.Groups[2].Value.Trim() == "hidden";
+        if (above == 0 && !isHidden)
+            throw new InvalidOperationException($"{path}({line - 1}) has no csharp block above it");
+
         // 0 is for a hidden block, which has no C# to be the same as
-        var pair = block.Groups[2].Value.Trim() == "hidden" ? 0 : above;
+        var pair = isHidden ? 0 : above;
         code.Append($"page.Next {pair}\n# {line} \"{path}\"\n{block.Groups[3].Value}# 1 \"RunExamples.cs\"\n");
     }
     if (code.Length == 0) return null;
@@ -149,10 +153,13 @@ static string? WriteLesson(string path)
         lesson.Run()
         let mutable failed = false
         for step in page.Steps do
-            let html = lesson.Steps |> Seq.tryFind (fun other -> other.Line = step.Line) |> Option.map _.Html
-            if step.Line > 0 && html <> Some step.Html then
-                failed <- true
-                System.Console.Out.WriteLine $"The C# of line {step.Line} shows\n{html}\nand its F# shows\n{step.Html}"
+            if step.Line > 0 then
+                let other = lesson.Steps |> Seq.find (fun other -> other.Line = step.Line)
+                let sliders = List.ofSeq step.Sliders, List.ofSeq other.Sliders
+                if other.Html <> step.Html || fst sliders <> snd sliders then
+                    failed <- true
+                    System.Console.Out.WriteLine $"The C# of line {step.Line} shows\n{other.Html}\n%A{snd sliders}"
+                    System.Console.Out.WriteLine $"and its F# shows\n{step.Html}\n%A{fst sliders}"
         exit (if failed then 1 else 0)
 
         """;
