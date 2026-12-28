@@ -10,6 +10,8 @@ public readonly record struct Box(double Left, double Bottom, double Right, doub
 
     public double Height => Top - Bottom;
 
+    internal Point[] Corners => [(Left, Bottom), (Right, Bottom), (Right, Top), (Left, Top)];
+
     /// <summary>The smallest one with all of these points in it. There has to be at least one.</summary>
     internal static Box Around(IReadOnlyCollection<Point> points) => new(
         points.Min(p => p.X),

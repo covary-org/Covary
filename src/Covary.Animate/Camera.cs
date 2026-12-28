@@ -1,0 +1,101 @@
+using Covary.Animate.Geometry;
+using Covary.Animate.Staging;
+using Covary.Animate.Timeline;
+using Covary.Numerics;
+
+namespace Covary.Animate;
+
+/// <summary>Which part of the scene is seen. The height follows from the width and the shape of the picture.</summary>
+public sealed class Camera
+{
+    private readonly Stage _stage;
+    private readonly double _fullWidth;
+    private readonly double _heightPerWidth;
+    private readonly Track<Point> _center;
+    private readonly Track<double> _width;
+
+    internal Camera(Stage stage, double width, double height)
+    {
+        var properties = new Properties(nameof(Camera), stage.Clock);
+
+        _stage = stage;
+        _fullWidth = width;
+        _heightPerWidth = height / width;
+        _center = properties.Add(nameof(Center), new Point(0, 0), Point.Lerp, Point.CheckFlat);
+        _width = properties.Add(nameof(Width), width, double.Lerp, ValueChecks.CheckPositive);
+    }
+
+    /// <summary>The point of the scene in the middle of the picture.</summary>
+    public Point Center { get => _center.Now; set => _center.Now = value; }
+
+    /// <summary>
+    /// How many units fit across the picture. Lines keep their width when it changes, and dots do not. Throws unless it
+    /// is above 0.
+    /// </summary>
+    public double Width { get => _width.Now; set => _width.Now = value; }
+
+    /// <summary>How many times larger things are than with the whole scene in view.</summary>
+    internal double Zoom => _fullWidth / Width;
+
+    /// <summary>
+    /// Takes the scene to the picture, which has the size of the whole scene and (0, 0) in the middle. This is the last
+    /// thing that happens to a point.
+    /// </summary>
+    internal Similarity ToPicture => new(-Zoom * Center, 0, Zoom);
+
+    /// <summary>The other way round.</summary>
+    internal Similarity FromPicture => new(Center, 0, 1 / Zoom);
+
+    /// <summary>The part of the scene that is seen.</summary>
+    internal Box View
+    {
+        get
+        {
+            var corner = new Point(Width, Width * _heightPerWidth) / 2;
+
+            return Box.Around([Center - corner, Center + corner]);
+        }
+    }
+
+    /// <summary>Goes to a point of the scene, and to a width above 0 in units of the scene.</summary>
+    public Animation ZoomTo(Point center, double width)
+    {
+        Point.CheckFlat(center, nameof(center));
+        ValueChecks.CheckPositive(width, nameof(width));
+
+        return _stage.Animator.Make("Camera.ZoomTo", timing => GoTo(center, width, timing));
+    }
+
+    /// <summary>
+    /// Goes to where a thing fills the picture, with at least this much room on each side, in units of the scene. If
+    /// the thing moves in the same Play, that is where it will be at the end. Throws if it is pinned.
+    /// </summary>
+    public Animation ZoomTo(Drawable drawable, double margin = 0.5)
+    {
+        ArgumentNullException.ThrowIfNull(drawable);
+        ValueChecks.CheckNotNegative(margin, nameof(margin));
+        drawable.CheckCanBeFollowed(_stage);
+
+        return _stage.Animator.Make("Camera.ZoomTo", timing => _stage.Animator.AfterPlay(() =>
+        {
+            var box = _stage.Clock.At(timing.End, () => FindBox(drawable));
+            var (width, height) = (box.Width + 2 * margin, box.Height + 2 * margin);
+            GoTo(box.Center, Math.Max(width, height / _heightPerWidth), timing);
+        }));
+    }
+
+    /// <summary>Back to the whole scene.</summary>
+    public Animation Reset() =>
+        _stage.Animator.Make("Camera.Reset", timing => GoTo((0, 0), _fullWidth, timing));
+
+    private void GoTo(Point center, double width, Timing timing)
+    {
+        _center.ChangeTo(center, timing);
+        _width.ChangeTo(width, timing);
+    }
+
+    private static Box FindBox(Drawable drawable) => drawable.Placement.IsPinned
+        ? throw new InvalidOperationException(
+            $"The {drawable.Description} is pinned to the picture, so the camera cannot get any closer to it")
+        : drawable.Bounds;
+}

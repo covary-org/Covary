@@ -1,4 +1,5 @@
 using Covary.Animate.Drawing;
+using Covary.Animate.Following;
 using Covary.Animate.Timeline;
 using Covary.Numerics;
 
@@ -11,8 +12,13 @@ public abstract class FilledShape : Drawable
     private readonly Track<SceneColor?> _outline;
     private readonly Track<double> _lineWidth;
 
-    private protected FilledShape(ICanvas canvas, Point center, SceneColor? fill, SceneColor? outline)
-        : base(canvas, center)
+    private protected FilledShape(
+        ICanvas canvas,
+        Point center,
+        SceneColor? fill,
+        SceneColor? outline,
+        IFollowedPlace? follows = null)
+        : base(canvas, center, follows)
     {
         // with neither there would be nothing to see
         var line = fill is null ? outline ?? SceneColor.Ink : outline;
@@ -34,6 +40,18 @@ public abstract class FilledShape : Drawable
 
     internal sealed override IReadOnlyList<Piece> OwnPieces() =>
         [new Area(OwnCorners(), Fill, Outline is { } color ? new Stroke(color, LineWidth) : null)];
+
+    private protected sealed override Drawable CopyShape(Copier copier)
+    {
+        var copy = CopyOutline(copier);
+        copy._outline.StartAt(Outline); // both may have been taken away
+        copy._lineWidth.StartAt(LineWidth);
+
+        return copy;
+    }
+
+    /// <summary>Another one with the same points around it and the same colours.</summary>
+    private protected abstract FilledShape CopyOutline(Copier copier);
 
     /// <summary>The points around it, anticlockwise where it has a choice. Its middle is (0, 0).</summary>
     private protected abstract IReadOnlyList<Point> OwnCorners();

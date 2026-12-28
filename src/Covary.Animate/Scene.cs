@@ -1,4 +1,5 @@
 using Covary.Animate.Drawing;
+using Covary.Animate.Geometry;
 using Covary.Animate.Staging;
 using Covary.Animate.Timeline;
 using Covary.Numerics;
@@ -22,7 +23,7 @@ public sealed class Scene : ICanvas
         ValueChecks.CheckPositive(width, nameof(width));
         ValueChecks.CheckPositive(height, nameof(height));
 
-        _stage = new Stage(theme ?? Theme.Night);
+        _stage = new Stage(theme ?? Theme.Night, width, height);
         Width = width;
         Height = height;
     }
@@ -36,30 +37,52 @@ public sealed class Scene : ICanvas
     /// <summary>How many units fit from the bottom of the picture to the top.</summary>
     public double Height { get; }
 
+    /// <summary>Which part of the scene is seen. At first that is all of it.</summary>
+    public Camera Camera => _stage.Camera;
+
     /// <summary>How far the script has got or, inside a function that draws, the time of the picture.</summary>
     public double Time => _stage.Clock.Now.Seconds;
 
-    /// <summary>What is on the scene now, from the back to the front.</summary>
+    /// <summary>
+    /// What is on the scene now, from the back to the front. Members of groups are left out, as the group stands for
+    /// them, and so is what goes away with a plane that is there itself.
+    /// </summary>
     public IReadOnlyList<Drawable> Shown => _stage.Shown;
 
     Stage ICanvas.Stage => _stage;
+
+    double ICanvas.Unit => 1;
+
+    bool ICanvas.IsPinned => false;
+
+    Mapping ICanvas.OnScene => Mapping.Identity;
+
+    /// <summary>
+    /// A grid with a line at each whole number. Without limits it goes on past the picture, up to 100 units from
+    /// (0, 0). The center is where the middle of it is on the scene, and the unit is how long 1 is there.
+    /// </summary>
+    public Plane Plane(
+        (double Min, double Max)? x = null,
+        (double Min, double Max)? y = null,
+        SceneColor? color = null,
+        Point center = default,
+        double unit = 1) =>
+        new(this, x, y, color ?? SceneColor.Faint, center, unit);
 
     /// <summary>Shows things at once. Throws if one is there already.</summary>
     public void Add(params IEnumerable<Drawable> drawables)
     {
         _stage.Clock.RefuseWhileDrawing(nameof(Add));
 
-        foreach (var drawable in CheckOwn(drawables))
-            drawable.Presence.Enter((full, _) => full, Timing.Jump(_stage.Clock.Reached));
+        foreach (var drawable in CheckOwn(drawables)) _stage.Show(drawable);
     }
 
-    /// <summary>Takes things away at once. Throws if one is not there.</summary>
+    /// <summary>Takes things away at once, with everything in them or on them. Throws if one is not there.</summary>
     public void Remove(params IEnumerable<Drawable> drawables)
     {
         _stage.Clock.RefuseWhileDrawing(nameof(Remove));
 
-        foreach (var drawable in CheckOwn(drawables))
-            drawable.Presence.Leave((full, _) => full, Timing.Jump(_stage.Clock.Reached));
+        _stage.Remove(CheckOwn(drawables), _stage.Clock.Reached);
     }
 
     /// <summary>
@@ -130,6 +153,8 @@ public sealed class Scene : ICanvas
         return _stage.Clock.At(moment, read);
     }
 
+    Point ICanvas.FromScene(Point point) => point;
+
     private void AdvanceTo(Moment time)
     {
         _stage.Clock.AdvanceTo(time);
@@ -152,7 +177,7 @@ public sealed class Scene : ICanvas
         {
             if (all[i] is null) throw new ArgumentException($"drawables[{i}] is null", nameof(drawables));
             if (all[i].Stage != _stage)
-                throw new ArgumentException($"{all[i].Description} belongs to another scene", nameof(drawables));
+                throw new ArgumentException($"The {all[i].Description} belongs to another scene", nameof(drawables));
         }
 
         return all;

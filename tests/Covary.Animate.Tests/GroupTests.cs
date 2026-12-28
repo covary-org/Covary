@@ -1,0 +1,330 @@
+using Covary.Animate.Drawing;
+
+namespace Covary.Animate.Tests;
+
+public class GroupTests
+{
+    private const double QuarterTurn = Math.PI / 2;
+
+    private readonly Scene _scene = new();
+    private readonly Dot _left;
+    private readonly Dot _right;
+    private readonly Group<Dot> _pair;
+
+    public GroupTests()
+    {
+        _left = _scene.Dot((1, 1));
+        _right = _scene.Dot((3, 1));
+        _pair = _scene.Group(_left, _right);
+    }
+
+    [Fact]
+    public void Center_WhenMade_IsTheMiddleOfTheBoxAndMovesNobody()
+    {
+        Assert.Equal((2, 1), _pair.Center);
+        Assert.Equal((0, 1), (_pair.Angle, _pair.Scale));
+        Assert.Equal((1, 1), _left.Center);
+        Assert.Equal([_left, _right], _pair.Members);
+
+        // a member of the group that stands out decides the box, and not how many there are
+        var mixed = _scene.Group(_scene.Rectangle((0, 0), (4, 2)), _scene.Segment((0, 0), (10, 0)));
+        Assert.Equal((5, 1), mixed.Center);
+        Assert.IsType<Group>(mixed);
+    }
+
+    [Fact]
+    public void Members_AfterTheGroupHasMovedTurnedAndGrown_SayWhereTheyAreSeen()
+    {
+        _right.Angle = 0.1;
+        _right.Scale = 3;
+        _scene.Add(_pair);
+
+        // the right one is 1 to the right of the middle. Twice as far and a quarter turn on, it is 2 above
+        _scene.Play(_pair.MoveBy((3, 0)), _pair.Rotate(QuarterTurn), _pair.ScaleBy(2));
+
+        Near.Equal((5, 3), _right.Center);
+        Near.Equal((5, -1), _left.Center);
+        Assert.Equal((QuarterTurn + 0.1, 6), (_right.Angle, _right.Scale));
+        Near.Equal((5, 1), _pair.Center);
+
+        // halfway: 1.5 to the right, an eighth of a turn, and one and a half times as large
+        var arm = 1.5 / Math.Sqrt(2);
+        Near.Equal((3.5 + arm, 1 + arm), _scene.At(0.5, () => _right.Center));
+    }
+
+    [Fact]
+    public void MoveTo_ForAMemberOfAGroupThatHasChanged_LandsThere()
+    {
+        // on the first draft of the design it went to 4 and said nothing
+        _scene.Add(_pair);
+        _scene.Play(_pair.MoveBy((3, 0)), _pair.Rotate(1), _pair.ScaleBy(2));
+
+        _scene.Play(_left.MoveTo((1, 0)));
+        Near.Equal((1, 0), _left.Center);
+
+        _left.Center = (-2, 5);
+        _left.Angle = 0.25;
+        _left.Scale = 0.5;
+        Near.Equal((-2, 5), _left.Center);
+        Assert.Equal((0.25, 0.5), (_left.Angle, _left.Scale));
+        Near.Equal((-2, 5), ((Disc)_scene.PictureAt(2).Pieces[0]).Center);
+    }
+
+    [Fact]
+    public void MoveByRotateAndScaleBy_ForAMember_GoByWhatIsSeen()
+    {
+        _scene.Add(_pair);
+        _scene.Play(_pair.Rotate(QuarterTurn), _pair.ScaleBy(2));
+        var from = _left.Center;
+
+        _scene.Play(_left.MoveBy((3, 1)));
+        Near.Equal(from + (3, 1), _left.Center);
+
+        _scene.Play(_left.Rotate(Math.PI, about: (0, 0)));
+        Near.Equal(-(from + (3, 1)), _left.Center);
+
+        _scene.Play(_left.ScaleBy(3, about: (0, 0)));
+        Near.Equal(-3 * (from + (3, 1)), _left.Center);
+        Assert.Equal(6, _left.Scale);
+    }
+
+    [Fact]
+    public void MoveBy_WhileTheGroupMovesAndTurns_AddsToThat()
+    {
+        _scene.Add(_pair);
+
+        _scene.Play(_pair.MoveBy((3, 0)), _right.MoveBy((0, 1)), _right.Rotate(1));
+        Near.Equal((6, 2), _right.Center);
+        Assert.Equal(1, _right.Angle);
+        Near.Equal((4, 1), _left.Center);
+
+        // it walks 1 to the right on something that makes a quarter turn, and so ends up 1 higher
+        var from = _right.Center - _pair.Center;
+        _scene.Play(_right.MoveBy((1, 0)), _pair.Rotate(QuarterTurn));
+        Near.Equal(_pair.Center + (-from.Y, from.X + 1), _right.Center);
+    }
+
+    [Fact]
+    public void MoveTo_WhileTheGroupMoves_Throws()
+    {
+        // it would end 3 to the right of the point that was asked for
+        Func<Animation>[] toFixedPlaces =
+        [
+            () => _left.MoveTo((1, 0)),
+            () => _left.Change(d => d.Center = (1, 0)),
+            () => _left.Change(d => d.Angle = 1),
+            () => _left.Rotate(1, about: (0, 0)),
+            () => _left.ScaleBy(2, about: (0, 0)),
+        ];
+
+        _scene.Add(_pair);
+        foreach (var make in toFixedPlaces)
+        {
+            var error = Assert.Throws<InvalidOperationException>(
+                () => _scene.Play(_pair.MoveBy((3, 0)), make()));
+            Assert.Contains("Group.Center has to stand still", error.Message);
+            _scene.Wait();
+            Assert.Throws<InvalidOperationException>(() => _scene.Play(make(), _pair.MoveBy((3, 0))));
+            _scene.Wait();
+        }
+    }
+
+    [Fact]
+    public void MoveTo_BeforeOrAfterTheGroupMoves_IsFine()
+    {
+        _scene.Add(_pair);
+
+        _scene.Play(Animation.InTurn(_pair.MoveBy((3, 0)), _left.MoveTo((1, 0)), _pair.MoveBy((0, 2))));
+
+        Near.Equal((1, 0), _scene.At(2, () => _left.Center));
+        Near.Equal((1, 2), _left.Center);
+    }
+
+    [Fact]
+    public void GroupMove_WhenAMemberGoesSomewhereLater_CannotComeInBetween()
+    {
+        _scene.Add(_pair);
+        _scene.Start(_left.MoveTo((1, 0)).After(5));
+
+        Assert.Throws<InvalidOperationException>(() => _scene.Play(_pair.MoveBy((3, 0))));
+    }
+
+    [Fact]
+    public void Group_WhenAMemberIsAlreadyOnItsWay_CannotMoveUntilThatIsThere()
+    {
+        var dot = _scene.Dot((0, 0));
+        _scene.Add(dot);
+        var move = _scene.Start(dot.MoveTo((1, 0)).Over(3));
+
+        var group = _scene.Group(dot);
+
+        Assert.Throws<InvalidOperationException>(() => _scene.Play(group.MoveBy((3, 0))));
+        _scene.WaitFor(move);
+        _scene.Play(group.MoveBy((3, 0)));
+        Near.Equal((4, 0), dot.Center);
+    }
+
+    [Fact]
+    public void Ends_OfAnArrowInAGroupThatHasChanged_CanBeReadAndSet()
+    {
+        var arrow = _scene.Arrow((0, 0), (2, 0));
+        var group = _scene.Group(arrow);
+        _scene.Add(group);
+        _scene.Play(group.Rotate(QuarterTurn), group.ScaleBy(2));
+        Near.Equal((1, 2), arrow.To);
+
+        _scene.Play(arrow.Change(a => a.To = (5, 5)));
+
+        Near.Equal((5, 5), arrow.To);
+        Near.Equal((1, -2), arrow.From);
+    }
+
+    [Fact]
+    public void Groups_InsideAGroup_AddUp()
+    {
+        var other = _scene.Dot((8, 1));
+        var all = _scene.Group(_pair, other);
+        _scene.Add(all);
+
+        _scene.Play(_pair.ScaleBy(2), all.MoveBy((0, 3)));
+
+        Near.Equal((0, 4), _left.Center);
+        Near.Equal((8, 4), other.Center);
+        Near.Equal((2, 4), _pair.Center);
+        Assert.Equal([all], _scene.Shown);
+
+        Assert.Throws<InvalidOperationException>(() => _scene.Play(_left.MoveTo((0, 0)), all.MoveBy((1, 0))));
+    }
+
+    [Fact]
+    public void Group_OfThingsThatAreShown_ChangesNothingUntilItMoves()
+    {
+        var between = _scene.Dot((2, 2));
+        _scene.Add(_left, between);
+        _scene.Wait();
+        var before = _scene.PictureAt(1).ToSvg();
+
+        var group = _scene.Group(_scene.Circle((0, 0), 1), between);
+        Assert.Equal(before, _scene.PictureAt(1).ToSvg());
+        Assert.Equal([_pair, group], _scene.Shown);
+
+        _scene.Play(group.MoveBy((1, 0)));
+        Near.Equal((3, 2), between.Center);
+        Near.Equal((2, 2), _scene.At(0.5, () => between.Center));
+    }
+
+    [Fact]
+    public void FadeInAndOut_OfAGroup_TakesAllMembers()
+    {
+        _scene.Play(_pair.FadeIn());
+        Assert.Equal([0.5, 0.5], _scene.PictureAt(0.5).Pieces.Select(piece => piece.Opacity));
+        Assert.Equal([_pair], _scene.Shown);
+        Assert.Throws<InvalidOperationException>(() => _scene.Add(_left));
+        _scene.Wait();
+
+        _scene.Play(_pair.FadeOut());
+        Assert.Empty(_scene.Shown);
+        Assert.Contains(
+            "The Group at (2, 1) is not on the scene at 3 s, so it cannot go. It has gone by then",
+            Assert.Throws<InvalidOperationException>(() => _scene.Remove(_pair)).Message);
+    }
+
+    [Fact]
+    public void Members_ThatComeOneByOne_BringTheGroup()
+    {
+        // the words of a title
+        _scene.Play(Animation.Staggered(0.5, _pair.Members.Select(dot => dot.FadeIn())));
+        Assert.Equal([_pair], _scene.At(0.25, () => _scene.Shown));
+
+        // one has gone already, and the rest go with the group
+        _scene.Remove(_left);
+        _scene.Play(_scene.Shown.Select(it => it.FadeOut()));
+        Assert.Empty(_scene.Shown);
+    }
+
+    [Fact]
+    public void FadeOut_OfAGroupAndAMember_LetsEachGoInItsOwnWay()
+    {
+        _scene.Add(_pair);
+
+        _scene.Play(_pair.FadeOut(), _left.FadeOut().Over(2));
+
+        Assert.Equal([_left], _scene.At(1.5, () => _scene.Everyone()));
+        Assert.Empty(_scene.Shown);
+
+        // and it can come back at once
+        _scene.Play(_pair.FadeIn());
+        _scene.Play(Animation.InTurn(_pair.FadeOut(), _pair.FadeIn()));
+        Assert.Equal([_pair], _scene.Shown);
+    }
+
+    [Fact]
+    public void FadeOut_WhenAllAreGoingAlready_Throws()
+    {
+        _scene.Add(_pair);
+        _scene.Start(_pair.FadeOut());
+
+        Assert.Throws<InvalidOperationException>(() => _scene.Play(_pair.FadeOut()));
+    }
+
+    [Fact]
+    public void GrowAndPulse_OfAGroup_AreAboutItsMiddle()
+    {
+        _scene.Play(_pair.Grow());
+        Near.Equal([(1.5, 1), (2.5, 1)], CentersAt(0.5));
+        Assert.Equal(0.045, ((Disc)_scene.PictureAt(0.5).Pieces[0]).Radius, 1e-15);
+
+        _scene.Play(_pair.Pulse());
+        Near.Equal([(0.8, 1), (3.2, 1)], CentersAt(1.5));
+        Assert.Equal((1, 1), _scene.At(1.5, () => _left.Center));
+    }
+
+    [Fact]
+    public void OpacityAndLayer_OfAGroup_HoldForItsMembers()
+    {
+        var above = _scene.Dot((9, 0));
+        _scene.Add(_pair, above);
+        _pair.Opacity = 0.5;
+        _left.Opacity = 0.5;
+        _pair.Layer = 1;
+        _left.Layer = 1;
+
+        Assert.Equal([1, 0.5, 0.25], _scene.PictureAt(0).Pieces.Select(piece => piece.Opacity));
+        Assert.Equal(1, _right.Opacity);
+    }
+
+    [Fact]
+    public void Group_WhenMembersCannotBeOne_NamesThem()
+    {
+        var plane = _scene.Plane();
+        var stranger = new Scene().Dot((7, 7));
+
+        AssertRefused("at least one member", []);
+        AssertRefused("members[1] is null", [_scene.Dot((0, 0)), null!]);
+        AssertRefused("The Dot at (1, 1) is in another group already", [_left]);
+        AssertRefused("The Dot at (7, 7) is on another canvas", [stranger]);
+        AssertRefused("The Dot at (4, 4) is on another canvas", [plane.Dot((4, 4))]);
+        var twice = _scene.Dot((5, 5));
+        AssertRefused("The Dot at (5, 5) is in the group twice", [twice, twice]);
+
+        // nothing has been changed by the attempts, and a plane may bring what is on it
+        Assert.Equal(2, _scene.Group(twice, _scene.Dot((6, 6))).Members.Count);
+        _scene.Group(plane, plane.Dot((4, 4)));
+
+        void AssertRefused(string message, Drawable[] members) =>
+            Assert.Contains(message, Assert.Throws<ArgumentException>(() => _scene.Group(members)).Message);
+    }
+
+    [Fact]
+    public void Group_InsideAFunctionThatDraws_CanOnlyHaveWhatWasMadeThere()
+    {
+        var outside = _scene.Dot((0, 0));
+
+        Assert.Throws<InvalidOperationException>(() => _scene.At(0, () => _scene.Group(outside)));
+        Assert.Equal((0, 0), _scene.At(0, () => _scene.Group(_scene.Dot((0, 0))).Center));
+        _scene.Group(outside);
+    }
+
+    private Point[] CentersAt(double time) =>
+        [.. _scene.PictureAt(time).Pieces.Select(piece => ((Disc)piece).Center)];
+}

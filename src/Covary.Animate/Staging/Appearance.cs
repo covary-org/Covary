@@ -9,7 +9,14 @@ namespace Covary.Animate.Staging;
 /// <param name="Opacity">From 0 to 1, on top of the opacity that the thing has itself.</param>
 /// <param name="Drawn">The part of its lines that a pen has drawn, from 0 to 1.</param>
 /// <param name="Grown">Its size as a part of the full one. It can be above 1 for a moment.</param>
-internal readonly record struct Appearance(bool IsThere, Arrival Arrival, double Opacity, double Drawn, double Grown)
+/// <param name="GrowsWith">What it grows with: itself or its group. Null if it is not growing.</param>
+internal readonly record struct Appearance(
+    bool IsThere,
+    Arrival Arrival,
+    double Opacity,
+    double Drawn,
+    double Grown,
+    Drawable? GrowsWith = null)
 {
     public static Appearance Gone => default;
 

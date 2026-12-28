@@ -1,0 +1,53 @@
+using Covary.Animate.Geometry;
+using Covary.Numerics;
+
+namespace Covary.Animate.Following;
+
+/// <summary>
+/// The straight line from the edge of one thing to the edge of another. It lies on the line through their middles, and
+/// has no length if they touch.
+/// </summary>
+internal sealed class Joint : IFollowedPlace
+{
+    private readonly Drawable _from;
+    private readonly Drawable _to;
+    private readonly double _gap;
+
+    public Joint(ICanvas canvas, Drawable from, Drawable to, double gap)
+    {
+        from.CheckCanBeFollowed(canvas.Stage);
+        to.CheckCanBeFollowed(canvas.Stage);
+        if (from == to) throw new ArgumentException($"The {from.Description} cannot be joined to itself", nameof(to));
+        ValueChecks.CheckNotNegative(gap, nameof(gap));
+
+        _from = from;
+        _to = to;
+        _gap = gap;
+    }
+
+    public Point Middle => FindEnds() is var (from, to) ? (from + to) / 2 : default;
+
+    /// <summary>The arrow from the middle to the second end.</summary>
+    public Point Half => FindEnds() is var (from, to) ? (to - from) / 2 : default;
+
+    public string Description => $"between the {_from.Description} and the {_to.Description}";
+
+    public Joint Copy(Copier copier) =>
+        new(_from.Canvas, copier.CopyOrSame(_from), copier.CopyOrSame(_to), _gap);
+
+    private (Point From, Point To) FindEnds()
+    {
+        var (from, to) = (_from.Placement.CenterOnScene, _to.Placement.CenterOnScene);
+        var distance = (to - from).Length;
+        if (distance == 0) return (from, to);
+
+        var direction = (to - from) / distance;
+        var start = Edge.Distance(_from.PiecesOnScene(), from, direction) + _gap;
+        var end = distance - Edge.Distance(_to.PiecesOnScene(), to, -direction) - _gap;
+
+        // there is no room between them
+        if (start >= end) start = end = (start + end) / 2;
+
+        return (from + start * direction, from + end * direction);
+    }
+}

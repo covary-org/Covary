@@ -14,4 +14,7 @@ public sealed class Polygon : FilledShape
     }
 
     private protected override IReadOnlyList<Point> OwnCorners() => _corners;
+
+    private protected override FilledShape CopyOutline(Copier copier) =>
+        new Polygon(copier.CopyOrSame(Canvas), _corners, Fill, Outline);
 }

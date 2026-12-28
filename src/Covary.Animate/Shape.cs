@@ -1,3 +1,4 @@
+using Covary.Animate.Following;
 using Covary.Animate.Timeline;
 
 namespace Covary.Animate;
@@ -7,7 +8,8 @@ public abstract class Shape : Drawable
 {
     private readonly Track<SceneColor> _color;
 
-    private protected Shape(ICanvas canvas, Point center, SceneColor color) : base(canvas, center) =>
+    private protected Shape(ICanvas canvas, Point center, SceneColor color, IFollowedPlace? follows = null)
+        : base(canvas, center, follows) =>
         _color = Properties.Add(nameof(Color), color, SceneColor.Lerp);
 
     public SceneColor Color { get => _color.Now; set => _color.Now = value; }

@@ -34,9 +34,12 @@ public sealed class Curve : Shape
     {
         ValueChecks.CheckFromZeroToOne(fraction, nameof(fraction));
 
-        return Placement.ToCanvas.Map(Polyline.FirstPart(_points, fraction * Polyline.Length(_points))[^1]);
+        return Placement.OnCanvas.Map(Polyline.FirstPart(_points, fraction * Polyline.Length(_points))[^1]);
     }
 
     internal override IReadOnlyList<Piece> OwnPieces() =>
         [new Line(_points, new Stroke(Color, LineWidth, _isDashed), _hasHead)];
+
+    private protected override Drawable CopyShape(Copier copier) =>
+        new Curve(copier.CopyOrSame(Canvas), _points, Color, LineWidth, _isDashed, _hasHead);
 }

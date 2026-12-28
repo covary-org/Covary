@@ -9,8 +9,9 @@ public sealed class Circle : FilledShape
     // drawn with this many corners. On a circle as high as a 1080p film, no side is a twentieth of a pixel off
     private const int Corners = 256;
 
-    private static readonly Point[] Unit =
-        [.. Enumerable.Range(0, Corners).Select(k => Point.Polar(1, 2 * Math.PI * k / Corners))];
+    // close up it needs more. A side is off by the radius over the square of their number, so the square root of the
+    // zoom keeps that the same. Closer than this one sees them, but there would be too many to draw
+    private const double ClosestZoom = 10_000;
 
     private readonly Track<double> _radius;
 
@@ -23,8 +24,13 @@ public sealed class Circle : FilledShape
 
     private protected override IReadOnlyList<Point> OwnCorners()
     {
+        var closeness = Math.Sqrt(Math.Clamp(Stage.Camera.Zoom, 1, ClosestZoom));
+        var corners = Corners * (int)Math.Ceiling(closeness);
         var radius = Radius;
 
-        return [.. Unit.Select(point => radius * point)];
+        return [.. Enumerable.Range(0, corners).Select(k => Point.Polar(radius, 2 * Math.PI * k / corners))];
     }
+
+    private protected override FilledShape CopyOutline(Copier copier) =>
+        new Circle(copier.CopyOrSame(Canvas), (0, 0), Radius, Fill, Outline);
 }

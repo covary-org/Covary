@@ -27,6 +27,14 @@ namespace Covary.Animate
         public double Top { get; init; }
         public double Width { get; }
     }
+    public sealed class Camera
+    {
+        public Covary.Animate.Point Center { get; set; }
+        public double Width { get; set; }
+        public Covary.Animate.Animation Reset() { }
+        public Covary.Animate.Animation ZoomTo(Covary.Animate.Drawable drawable, double margin = 0.5) { }
+        public Covary.Animate.Animation ZoomTo(Covary.Animate.Point center, double width) { }
+    }
     public sealed class Circle : Covary.Animate.FilledShape
     {
         public double Radius { get; set; }
@@ -47,6 +55,7 @@ namespace Covary.Animate
         public Covary.Animate.Point Center { get; set; }
         public int Layer { get; set; }
         public double Opacity { get; set; }
+        public bool Pinned { get; set; }
         public double Scale { get; set; }
         public Covary.Animate.Animation Draw() { }
         public Covary.Animate.Animation Erase() { }
@@ -64,6 +73,8 @@ namespace Covary.Animate
     {
         public static Covary.Animate.Animation Change<T>(this T drawable, System.Action<T> set)
             where T : Covary.Animate.Drawable { }
+        public static T Copy<T>(this T drawable)
+            where T : Covary.Animate.Drawable { }
     }
     public static class Easing
     {
@@ -79,12 +90,31 @@ namespace Covary.Animate
         public double LineWidth { get; set; }
         public Covary.Animate.SceneColor? Outline { get; set; }
     }
+    public class Group : Covary.Animate.Drawable
+    {
+        public System.Collections.Generic.IReadOnlyList<Covary.Animate.Drawable> Members { get; }
+    }
+    public sealed class Group<T> : Covary.Animate.Group
+        where T : Covary.Animate.Drawable
+    {
+        public new System.Collections.Generic.IReadOnlyList<T> Members { get; }
+    }
     public interface ICanvas { }
     public sealed class Picture
     {
         public int Height { get; }
         public int Width { get; }
         public string ToSvg() { }
+    }
+    public sealed class Plane : Covary.Animate.Drawable, Covary.Animate.ICanvas
+    {
+        public Covary.Numerics.LinearAlgebra.Matrix<double> Matrix { get; }
+        public Covary.Animate.Animation Apply(Covary.Numerics.LinearAlgebra.Matrix<double> matrix) { }
+        public Covary.Animate.Animation Apply(System.Func<System.Numerics.Complex, System.Numerics.Complex> f) { }
+        public Covary.Animate.Animation Apply([System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "X",
+                "Y"})] System.Func<double, double, System.ValueTuple<double, double>> f) { }
+        public Covary.Animate.Point ToScene(Covary.Animate.Point point) { }
     }
     public readonly struct Point : System.IEquatable<Covary.Animate.Point>
     {
@@ -121,6 +151,7 @@ namespace Covary.Animate
     public sealed class Scene : Covary.Animate.ICanvas
     {
         public Scene(Covary.Animate.Theme? theme = null, double width = 16, double height = 9) { }
+        public Covary.Animate.Camera Camera { get; }
         public double Height { get; }
         public System.Collections.Generic.IReadOnlyList<Covary.Animate.Drawable> Shown { get; }
         public Covary.Animate.Theme Theme { get; }
@@ -129,6 +160,11 @@ namespace Covary.Animate
         public void Add([System.Runtime.CompilerServices.ParamCollection] System.Collections.Generic.IEnumerable<Covary.Animate.Drawable> drawables) { }
         public T At<T>(double time, System.Func<T> read) { }
         public Covary.Animate.Picture PictureAt(double time, int height = 1080) { }
+        public Covary.Animate.Plane Plane([System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "Min",
+                "Max"})] System.ValueTuple<double, double>? x = default, [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "Min",
+                "Max"})] System.ValueTuple<double, double>? y = default, Covary.Animate.SceneColor? color = default, Covary.Animate.Point center = default, double unit = 1) { }
         public void Play([System.Runtime.CompilerServices.ParamCollection] System.Collections.Generic.IEnumerable<Covary.Animate.Animation> animations) { }
         public void Remove([System.Runtime.CompilerServices.ParamCollection] System.Collections.Generic.IEnumerable<Covary.Animate.Drawable> drawables) { }
         public Covary.Animate.Animation Start(Covary.Animate.Animation animation) { }
@@ -169,14 +205,20 @@ namespace Covary.Animate
         {
             public Covary.Animate.Dot Dot(Covary.Animate.Point center, Covary.Animate.SceneColor? color = default, double radius = 0.09) { }
             public Covary.Animate.Segment Segment(Covary.Animate.Point from, Covary.Animate.Point to, Covary.Animate.SceneColor? color = default, double? lineWidth = default, bool dashed = false) { }
+            public Covary.Animate.Segment Segment(Covary.Animate.Drawable from, Covary.Animate.Drawable to, Covary.Animate.SceneColor? color = default, double? lineWidth = default, bool dashed = false, double gap = 0) { }
             public Covary.Animate.Arrow Arrow(Covary.Animate.Point to, Covary.Animate.SceneColor? color = default, double? lineWidth = default) { }
             public Covary.Animate.Arrow Arrow(Covary.Animate.Point from, Covary.Animate.Point to, Covary.Animate.SceneColor? color = default, double? lineWidth = default) { }
+            public Covary.Animate.Arrow Arrow(Covary.Animate.Drawable from, Covary.Animate.Drawable to, Covary.Animate.SceneColor? color = default, double? lineWidth = default, double gap = 0.05) { }
             public Covary.Animate.Circle Circle(Covary.Animate.Point center, double radius, Covary.Animate.SceneColor? fill = default, Covary.Animate.SceneColor? outline = default) { }
             public Covary.Animate.Rectangle Rectangle(Covary.Animate.Point center, double width, double height, Covary.Animate.SceneColor? fill = default, Covary.Animate.SceneColor? outline = default) { }
             public Covary.Animate.Rectangle Rectangle(Covary.Animate.Point corner, Covary.Animate.Point opposite, Covary.Animate.SceneColor? fill = default, Covary.Animate.SceneColor? outline = default) { }
+            public Covary.Animate.Rectangle Rectangle(Covary.Animate.Drawable around, double margin = 0.15, Covary.Animate.SceneColor? fill = default, Covary.Animate.SceneColor? outline = default) { }
             public Covary.Animate.Polygon Polygon(System.Collections.Generic.IEnumerable<Covary.Animate.Point> corners, Covary.Animate.SceneColor? fill = default, Covary.Animate.SceneColor? outline = default) { }
             public Covary.Animate.Curve Curve(System.Collections.Generic.IEnumerable<Covary.Animate.Point> points, Covary.Animate.SceneColor? color = default, double? lineWidth = default, bool dashed = false, bool arrow = false) { }
             public Covary.Animate.Curve Curve(System.Func<double, Covary.Animate.Point> f, double from, double to, Covary.Animate.SceneColor? color = default, double? lineWidth = default, int samples = 257, bool dashed = false, bool arrow = false) { }
+            public Covary.Animate.Group Group([System.Runtime.CompilerServices.ParamCollection] System.Collections.Generic.IEnumerable<Covary.Animate.Drawable> members) { }
+            public Covary.Animate.Group<T> Group<T>([System.Runtime.CompilerServices.ParamCollection] System.Collections.Generic.IEnumerable<T> members)
+                where T : Covary.Animate.Drawable { }
         }
     }
     public enum Side

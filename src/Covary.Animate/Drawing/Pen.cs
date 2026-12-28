@@ -17,7 +17,7 @@ internal static class Pen
             [
                 // the fill waits until the outline is halfway
                 area with { Outline = null, Opacity = area.Opacity * Math.Max(0, 2 * fraction - 1) },
-                new Line(FirstPart([.. area.Corners, area.Corners[0]], fraction), outline) { Opacity = area.Opacity },
+                new Line(FirstPart(area.ClosedLine, fraction), outline) { Opacity = area.Opacity },
             ],
 
             // there is no line to follow, so it fades in

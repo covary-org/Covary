@@ -1,4 +1,5 @@
 using Covary.Animate.Drawing;
+using Covary.Animate.Following;
 using Covary.Animate.Geometry;
 using Covary.Animate.Timeline;
 using Covary.Numerics;
@@ -10,19 +11,29 @@ namespace Covary.Animate;
 /// </summary>
 public sealed class Arrow : Shape
 {
+    private readonly Joint? _joint;
     private readonly LineEnds _ends;
     private readonly Track<double> _lineWidth;
 
-    internal Arrow(ICanvas canvas, Point from, Point to, SceneColor color, double lineWidth)
-        : base(canvas, LineEnds.Middle(from, to), color)
+    /// <summary>Between two points or, if there is a joint, between the two things that it joins.</summary>
+    internal Arrow(
+        ICanvas canvas,
+        Point from,
+        Point to,
+        SceneColor color,
+        double lineWidth,
+        Joint? joint = null)
+        : base(canvas, LineEnds.Middle(from, to), color, joint)
     {
-        _ends = new LineEnds(Properties, Placement, from, to);
+        _joint = joint;
+        _ends = new LineEnds(Properties, Placement, from, to, joint);
         _lineWidth = Properties.Add(nameof(LineWidth), lineWidth, double.Lerp, ValueChecks.CheckPositive);
     }
 
     /// <summary>
     /// Where it starts now. Setting it leaves the other end where it is, and so moves the middle. It throws while the
-    /// line moves, turns or grows. To change both ends at once, use MoveTo, or set both in one Change.
+    /// line moves, turns or grows, and if it follows two things. To change both ends at once, use MoveTo, or set both
+    /// in one Change.
     /// </summary>
     public Point From { get => _ends.From; set => _ends.From = value; }
 
@@ -33,17 +44,21 @@ public sealed class Arrow : Shape
     public double LineWidth { get => _lineWidth.Now; set => _lineWidth.Now = value; }
 
     /// <summary>Its tail.</summary>
-    internal override Point GrowsFrom => _ends.Own[0];
+    internal override Point GrowsFrom => Placement.OnScene.Map(_ends.Own[0]);
 
     /// <summary>Takes each end to a new place, in a straight line.</summary>
     public Animation MoveTo(Point from, Point to)
     {
         Point.CheckFlat(from, nameof(from));
         Point.CheckFlat(to, nameof(to));
+        _ = Placement.Free; // throws if it follows two things
 
         return MakeChange(nameof(MoveTo), timing => Properties.Change(() => (From, To) = (from, to), timing));
     }
 
     internal override IReadOnlyList<Piece> OwnPieces() =>
         [new Line(_ends.Own, new Stroke(Color, LineWidth), HasHead: true)];
+
+    private protected override Drawable CopyShape(Copier copier) => new Arrow(
+        copier.CopyOrSame(Canvas), _ends.Own[0], _ends.Own[1], Color, LineWidth, _joint?.Copy(copier));
 }

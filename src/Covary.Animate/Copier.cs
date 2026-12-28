@@ -1,0 +1,46 @@
+namespace Covary.Animate;
+
+/// <summary>
+/// Copies a thing with everything in it. Copies belong to each other as the originals do: an arrow between two members
+/// of a group joins the copies of them, and what is on a plane in the group is on the copy of that plane.
+/// </summary>
+internal sealed class Copier
+{
+    private readonly HashSet<Drawable> _originals = [];
+    private readonly Dictionary<Drawable, Drawable> _copies = [];
+
+    private Copier(Drawable original) => Note(original);
+
+    /// <summary>A copy as it is now. Whatever of the original is on the scene comes in, in the same order.</summary>
+    public static Drawable Copy(Drawable original)
+    {
+        var copier = new Copier(original);
+        var copy = copier.CopyOrSame(original);
+        var stage = original.Stage;
+        Drawable[] there = [.. stage.Everyone.Where(copier.Copies)];
+        if (there.Length > 0) stage.Clock.RefuseWhileDrawing("Copying something that is on the scene");
+        foreach (var it in there) stage.Show(copier.CopyOrSame(it));
+
+        return copy;
+    }
+
+    public bool Copies(Drawable drawable) => _originals.Contains(drawable);
+
+    /// <summary>The one copy of something that is to be copied, and anything else as it is.</summary>
+    public T CopyOrSame<T>(T drawable) where T : Drawable
+    {
+        if (!Copies(drawable)) return drawable;
+        if (!_copies.TryGetValue(drawable, out var copy)) _copies[drawable] = copy = drawable.Copy(this);
+
+        return (T)copy;
+    }
+
+    public ICanvas CopyOrSame(ICanvas canvas) => canvas is Plane plane ? CopyOrSame(plane) : canvas;
+
+    private void Note(Drawable drawable)
+    {
+        _originals.Add(drawable);
+        if (drawable is not Group group) return;
+        foreach (var member in group.Members) Note(member);
+    }
+}

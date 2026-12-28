@@ -1,60 +1,33 @@
-using Covary.Animate.Timeline;
-using Covary.Numerics;
-
 namespace Covary.Animate.Geometry;
 
 /// <summary>
-/// Where a thing is on its canvas. The thing keeps its points around its middle, which is (0, 0) to them. Its center,
-/// angle and scale take them to the canvas, and nothing else moves a thing.
+/// Where a thing is. The thing keeps its points around its middle, which is (0, 0) to them, and this alone says where
+/// they are on its canvas and on the scene. Either it has a place of its own, or it follows other things.
 /// </summary>
-internal sealed class Placement(Properties properties, Point center)
+internal abstract class Placement
 {
-    private readonly Track<Point> _center =
-        properties.Add(nameof(Center), center, Point.Lerp, Point.CheckFlat);
+    /// <summary>Its middle as one sees it, in the coordinates of its canvas.</summary>
+    public Point Center => OnCanvas.Map((0, 0));
 
-    private readonly Track<double> _angle =
-        properties.Add(nameof(Angle), 0.0, double.Lerp, ValueChecks.CheckFinite);
+    /// <summary>The same in units of the scene.</summary>
+    public Point CenterOnScene => OnScene.Map((0, 0));
 
-    private readonly Track<double> _scale =
-        properties.Add(nameof(Scale), 1.0, double.Lerp, ValueChecks.CheckPositive);
+    public abstract double Angle { get; }
 
-    public Point Center { get => _center.Now; set => _center.Now = value; }
-
-    public double Angle { get => _angle.Now; set => _angle.Now = value; }
-
-    public double Scale { get => _scale.Now; set => _scale.Now = value; }
+    public abstract double Scale { get; }
 
     /// <summary>Takes the points of the thing to its canvas, as it is now.</summary>
-    public Similarity ToCanvas => new(Center, Angle, Scale);
+    public abstract Mapping OnCanvas { get; }
 
-    /// <summary>
-    /// Leaves the angle and the scale as they are. This counts as a change of both, so nothing else can change them at
-    /// the same time.
-    /// </summary>
-    public void KeepAngleAndScale()
-    {
-        Angle = _angle.Now;
-        Scale = _scale.Now;
-    }
+    /// <summary>Takes the points of the thing to the scene, as it is now.</summary>
+    public abstract Mapping OnScene { get; }
 
-    public void MoveTo(Point center, Timing timing) => _center.ChangeTo(center, timing);
+    /// <summary>Whether it, or something it is on or in, keeps its place on the picture.</summary>
+    public abstract bool IsPinned { get; }
 
-    public void MoveBy(Point offset, Timing timing) =>
-        _center.Change((from, fraction) => from + fraction * offset, timing);
+    /// <summary>For messages, such as at (1, 2).</summary>
+    public abstract string Description { get; }
 
-    /// <summary>Rotates about a point of the canvas, or about the middle, which then stays free to move.</summary>
-    public void Rotate(double angle, Point? about, Timing timing)
-    {
-        _angle.Change((from, fraction) => from + fraction * angle, timing);
-        if (about is { } pivot)
-            _center.Change((from, fraction) => pivot + (from - pivot).Rotated(fraction * angle), timing);
-    }
-
-    /// <summary>Scales about a point of the canvas, or about the middle, which then stays free to move.</summary>
-    public void ScaleBy(double factor, Point? about, Timing timing)
-    {
-        _scale.Change((from, fraction) => from * double.Lerp(1, factor, fraction), timing);
-        if (about is { } pivot)
-            _center.Change((from, fraction) => pivot + double.Lerp(1, factor, fraction) * (from - pivot), timing);
-    }
+    /// <summary>This one, to be changed. Throws if the thing follows others.</summary>
+    public abstract FreePlacement Free { get; }
 }

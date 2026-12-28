@@ -1,3 +1,4 @@
+using Covary.Animate.Following;
 using Covary.Animate.Geometry;
 using Covary.Numerics;
 
@@ -30,6 +31,25 @@ public static class Shapes
             bool dashed = false) =>
             new(canvas, from, to, color ?? SceneColor.Ink, lineWidth ?? canvas.Stage.Theme.LineWidth, dashed);
 
+        /// <summary>
+        /// A straight line from the edge of one thing to the edge of another, along the line between their middles. It
+        /// follows them, so its ends cannot be set. The gap at each end is in units of the scene.
+        /// </summary>
+        public Segment Segment(
+            Drawable from,
+            Drawable to,
+            SceneColor? color = null,
+            double? lineWidth = null,
+            bool dashed = false,
+            double gap = 0) => new(
+            canvas,
+            (0, 0),
+            (0, 0),
+            color ?? SceneColor.Ink,
+            lineWidth ?? canvas.Stage.Theme.LineWidth,
+            dashed,
+            Join(canvas, from, to, gap));
+
         /// <summary>An arrow from (0, 0), as a vector is usually drawn.</summary>
         public Arrow Arrow(Point to, SceneColor? color = null, double? lineWidth = null) =>
             canvas.Arrow((0, 0), to, color, lineWidth);
@@ -41,6 +61,22 @@ public static class Shapes
             to,
             color ?? SceneColor.Ink,
             lineWidth ?? ArrowPerLineWidth * canvas.Stage.Theme.LineWidth);
+
+        /// <summary>
+        /// An arrow from the edge of one thing to the edge of another. It follows them, as a segment between them does.
+        /// </summary>
+        public Arrow Arrow(
+            Drawable from,
+            Drawable to,
+            SceneColor? color = null,
+            double? lineWidth = null,
+            double gap = 0.05) => new(
+            canvas,
+            (0, 0),
+            (0, 0),
+            color ?? SceneColor.Ink,
+            lineWidth ?? ArrowPerLineWidth * canvas.Stage.Theme.LineWidth,
+            Join(canvas, from, to, gap));
 
         /// <summary>A circle. With no fill and no outline it is outlined in Ink, and so are the shapes below.</summary>
         public Circle Circle(Point center, double radius, SceneColor? fill = null, SceneColor? outline = null) =>
@@ -65,6 +101,21 @@ public static class Shapes
             var box = Box.Around(Polyline.Check([corner, opposite], atLeast: 2, "corners"));
 
             return new Rectangle(canvas, box.Center, box.Width, box.Height, fill, outline);
+        }
+
+        /// <summary>
+        /// A rectangle round something, which it follows, so its place and its size cannot be set. The margin on each
+        /// side is in units of the scene.
+        /// </summary>
+        public Rectangle Rectangle(
+            Drawable around,
+            double margin = 0.15,
+            SceneColor? fill = null,
+            SceneColor? outline = null)
+        {
+            ArgumentNullException.ThrowIfNull(around);
+
+            return new Rectangle(canvas, (0, 0), 0, 0, fill, outline, new Frame(canvas, around, margin));
         }
 
         /// <summary>A shape with these corners. Throws if there are fewer than three.</summary>
@@ -110,5 +161,24 @@ public static class Shapes
 
             return canvas.Curve(Polyline.Check(points, atLeast: 2, nameof(f)), color, lineWidth, dashed, arrow);
         }
+
+        /// <summary>
+        /// Several things of this canvas that move, turn, grow, come and go as one. They may be on the scene already,
+        /// and stay as they are. Throws if there are none, or if one is in another group.
+        /// </summary>
+        public Group Group(params IEnumerable<Drawable> members) =>
+            new(canvas, Animate.Group.Check(canvas, members));
+
+        /// <summary>The same for things of one kind, which its Members then have.</summary>
+        public Group<T> Group<T>(params IEnumerable<T> members) where T : Drawable =>
+            new(canvas, Animate.Group.Check(canvas, members));
+    }
+
+    private static Joint Join(ICanvas canvas, Drawable from, Drawable to, double gap)
+    {
+        ArgumentNullException.ThrowIfNull(from);
+        ArgumentNullException.ThrowIfNull(to);
+
+        return new Joint(canvas, from, to, gap);
     }
 }

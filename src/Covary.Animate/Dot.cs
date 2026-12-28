@@ -15,5 +15,8 @@ public sealed class Dot : Shape
     /// <summary>In units of the scene, before Scale makes it larger. Throws if it is below 0.</summary>
     public double Radius { get => _radius.Now; set => _radius.Now = value; }
 
-    internal override IReadOnlyList<Piece> OwnPieces() => [new Disc((0, 0), Radius, Color)];
+    internal override IReadOnlyList<Piece> OwnPieces() => [new Disc((0, 0), Radius / Canvas.Unit, Color)];
+
+    private protected override Drawable CopyShape(Copier copier) =>
+        new Dot(copier.CopyOrSame(Canvas), (0, 0), Color, Radius);
 }

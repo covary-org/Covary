@@ -9,7 +9,7 @@ namespace Covary.Animate.Scheduling;
 internal sealed class Animator(Clock clock)
 {
     private readonly List<Animation> _unplayed = [];
-    private readonly List<Action> _checks = [];
+    private readonly List<Action> _afterPlay = [];
 
     /// <summary>In the order they were made. One that went into another is left out, as that stands for it.</summary>
     public IReadOnlyList<Animation> Unplayed => _unplayed;
@@ -17,11 +17,14 @@ internal sealed class Animator(Clock clock)
     /// <summary>An animation of one change, which nobody has played yet.</summary>
     /// <param name="name">For messages, such as Dot.MoveTo.</param>
     /// <param name="change">Makes the change, once it is known when.</param>
-    public Animation Make(string name, Action<Timing> change)
+    /// <param name="goesLast">
+    /// Whether it needs to know what else starts at the same time. How long it takes still counts first.
+    /// </param>
+    public Animation Make(string name, Action<Timing> change, bool goesLast = false)
     {
         clock.RefuseWhileDrawing(name);
 
-        var animation = new Animation(name, new SingleChange(change), this);
+        var animation = new Animation(name, new SingleChange(change, goesLast), this);
         _unplayed.Add(animation);
 
         return animation;
@@ -49,20 +52,21 @@ internal sealed class Animator(Clock clock)
 
         // in the order of time, however they were written, as one may look at what those before it have done. A jump
         // goes before a longer change that starts with it, and the others that start together stay as they were written
-        _checks.Clear();
-        foreach (var (timing, change) in changes
+        _afterPlay.Clear();
+        foreach (var (timing, change, _) in changes
             .OrderBy(c => c.Timing.Start)
-            .ThenBy(c => c.Timing.End > c.Timing.Start))
+            .ThenBy(c => c.Timing.End > c.Timing.Start)
+            .ThenBy(c => c.GoesLast))
         {
             change(timing);
         }
 
-        foreach (var check in _checks) check();
+        foreach (var action in _afterPlay) action();
     }
 
     /// <summary>
-    /// For a change that needs something of the others in the same Play: runs a check once all of them are made, so
-    /// that the order they are written in makes no difference.
+    /// For a change that needs something of the others in the same Play: runs a check, or the change itself, once all
+    /// of them are made, so that the order they are written in makes no difference.
     /// </summary>
-    public void CheckAfterPlay(Action check) => _checks.Add(check);
+    public void AfterPlay(Action action) => _afterPlay.Add(action);
 }
