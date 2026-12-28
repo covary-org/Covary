@@ -35,6 +35,7 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
 
     // where a function puts it, which its center goes on from. Null for anything but a Live
     private Func<Point>? _home;
+    private Func<string> _nameOfLive = () => "";
 
     // the last change that goes to a fixed place on the canvas
     private Timing? _lastFixed;
@@ -190,7 +191,9 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     /// For a Live, which is where its function puts it until something moves it. Its center then says how far it is
     /// from there.
     /// </summary>
-    public void StartFrom(Func<Point> home) => _home = home;
+    /// <param name="home">Where the function puts it now.</param>
+    /// <param name="name">For messages.</param>
+    public void StartFrom(Func<Point> home, Func<string> name) => (_home, _nameOfLive) = (home, name);
 
     /// <summary>Puts it beside something from now on. It can move away from there, and keeps that distance.</summary>
     public void KeepBeside(Beside place)
@@ -288,7 +291,7 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
             if ((after - before).Length <= Tolerance) return;
 
             throw new InvalidOperationException(
-                $"A Live goes to a fixed place {timing}, but its function takes it from ({before.X:0.##}, "
+                $"The {_nameOfLive()} goes to a fixed place {timing}, but its function takes it from ({before.X:0.##}, "
                 + $"{before.Y:0.##}) to ({after.X:0.##}, {after.Y:0.##}) meanwhile, so it would end somewhere else. "
                 + "MoveBy goes along with that");
         });

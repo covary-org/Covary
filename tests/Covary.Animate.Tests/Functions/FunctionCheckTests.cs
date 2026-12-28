@@ -5,11 +5,14 @@ namespace Covary.Animate.Tests.Functions;
 /// <summary>A function says the same later as it did while the script ran, or a picture is refused.</summary>
 public class FunctionCheckTests
 {
-    private const string Advice = "If it reads a variable that changes, make that a Number";
+    private const string Advice = "Make that a Number, or copy it into a variable that stays the same";
 
     private readonly Scene _scene = new();
     private readonly Dot _dot;
     private readonly Plane _plane;
+
+    // when the next animation starts, for those that follow each other
+    private int _after;
 
     public FunctionCheckTests()
     {
@@ -129,7 +132,7 @@ public class FunctionCheckTests
     {
         var random = new Random(1);
         _scene.Add(_scene.Live(() => _scene.Dot((random.NextDouble(), 0))));
-        Assert.Contains("draw them before", Assert.Throws<InvalidOperationException>(() => _scene.Wait()).Message);
+        Assert.Contains("a random number", Assert.Throws<InvalidOperationException>(() => _scene.Wait()).Message);
 
         // drawn before, they stay
         var other = new Scene();
@@ -207,6 +210,19 @@ public class FunctionCheckTests
         else Assert.Throws<InvalidOperationException>(() => _scene.PictureAt(0.5));
     }
 
+    [Fact]
+    public void Play_WhenAnEasingOrAPlaneNeedsItself_Throws()
+    {
+        var easing = _dot.MoveBy((1, 0)).With(t => t is 0 or 1 ? t : t * _dot.Center.X);
+        AssertNeedsItself("easing of Dot.MoveBy needs its own answer", () => _scene.Play(easing));
+
+        var apply = _plane.Apply((x, y) => (x + _plane.ToScene((0, 0)).X, y));
+        AssertNeedsItself("Apply of the Plane at (0, 0) needs its own answer", () => _scene.Play(apply));
+
+        static void AssertNeedsItself(string message, Action play) =>
+            Assert.Contains(message, Assert.Throws<InvalidOperationException>(play).Message);
+    }
+
     private void Use(string what, Func<double> value, bool atOnce = false)
     {
         Animation? animation = null;
@@ -240,6 +256,4 @@ public class FunctionCheckTests
         else _after++;
         if (!atOnce) _scene.Wait();
     }
-
-    private int _after;
 }

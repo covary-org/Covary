@@ -134,7 +134,8 @@ public class LiveTests
 
         _scene.Play(_x.To(1));
         var error = Assert.Throws<InvalidOperationException>(() => _scene.Wait());
-        Assert.Contains("from 0 s to 2 s, but its function takes it from (0, 0) to (1, 0)", error.Message);
+        Assert.Contains("Live that first gave the Dot at (0, 0) goes to a fixed place from 0 s to 2 s", error.Message);
+        Assert.Contains("but its function takes it from (0, 0) to (1, 0)", error.Message);
         Assert.Contains("MoveBy", error.Message);
     }
 
