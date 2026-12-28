@@ -36,6 +36,9 @@ internal readonly record struct Timing(Moment Start, Moment End, Func<double, do
         Start == End && (other.Start, other.End) == (Start, End)
         && Turn is { } mine && other.Turn is { } its && mine != its && !mine.IsApartFrom(its);
 
+    /// <summary>Whether two changes have been handed to the same Play, and are so written side by side.</summary>
+    public bool IsInPlayOf(Timing other) => Turn is { } mine && mine.OfPlay == other.Turn?.OfPlay;
+
     /// <summary>For messages: from 1 s to 3 s, or at 1 s.</summary>
     public override string ToString() => Start == End ? $"at {Start}" : $"from {Start} to {End}";
 }

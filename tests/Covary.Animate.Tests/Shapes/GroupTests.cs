@@ -271,6 +271,57 @@ public class GroupTests
         Assert.Contains("the Dot at (1, 1) has been told to be there longer", error.Message);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void FadeOut_WhenAMemberTakesLongerInTheSamePlay_LetsItInEitherOrder(bool isGroupFirst)
+    {
+        var all = _scene.Group(_pair, _scene.Dot((5, 5)));
+        _scene.Add(all);
+
+        // two groups and a member, and each inner one takes longer
+        Animation[] leaving = [all.FadeOut(), _pair.FadeOut().Over(2), _left.FadeOut().Over(4)];
+        if (!isGroupFirst) Array.Reverse(leaving);
+        _scene.Play(leaving);
+
+        Assert.Equal([0.5, 1 - Easing.Smooth(0.25), 1 - Easing.Smooth(0.125)], OpacitiesAt(0.5).Order());
+        Assert.Equal([_left, _right], _scene.At(1, () => _scene.Everyone()));
+        Assert.Equal([_left], _scene.At(2, () => _scene.Everyone()));
+        Assert.Equal([0.5], OpacitiesAt(2));
+        Assert.Empty(_scene.Everyone());
+    }
+
+    [Fact]
+    public void FadeOut_WhenEachMemberIsInTheSamePlay_LetsAllGoInTheirOwnWay()
+    {
+        _scene.Add(_pair);
+
+        _scene.Play(_pair.FadeOut(), _left.FadeOut().Over(2), _right.Erase().Over(3));
+
+        Assert.Equal([_right], _scene.At(2, () => _scene.Everyone()));
+        Assert.Empty(_scene.Everyone());
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void FadeOut_WhenAPlaneOrAnOwnerInAGroupWouldGoFirst_Throws(bool isLabel, bool isGroupFirst)
+    {
+        var plane = _scene.Plane();
+        var dot = plane.Dot((1, 0));
+        Drawable inside = isLabel ? _left.Label("a") : dot;
+        var group = _scene.Group(plane, _pair);
+        _scene.Add(group, dot);
+        Animation[] leaving = [group.FadeOut(), inside.FadeOut().Over(2)];
+        if (!isGroupFirst) Array.Reverse(leaving);
+
+        var error = Assert.Throws<InvalidOperationException>(() => _scene.Play(leaving));
+
+        Assert.Contains($"the {inside.Description} has been told to be there longer", error.Message);
+    }
+
     [Fact]
     public void FadeOut_WhenAMemberIsToComeMeanwhile_ThrowsAndLaterDoesNot()
     {
@@ -386,6 +437,8 @@ public class GroupTests
         Assert.Equal((0, 0), _scene.At(0, () => _scene.Group(_scene.Dot((0, 0))).Center));
         _scene.Group(outside);
     }
+
+    private double[] OpacitiesAt(double time) => [.. _scene.PictureAt(time).Pieces.Select(piece => piece.Opacity)];
 
     private Point[] CentersAt(double time) =>
         [.. _scene.PictureAt(time).Pieces.Select(piece => ((Disc)piece).Center)];

@@ -158,9 +158,13 @@ public abstract class Drawable
         Enter(nameof(Grow), (full, fraction) => full with { Grown = fraction, GrowsWith = this });
 
     /// <summary>
-    /// Lets it slowly disappear, and takes it off the scene with everything in it or on it. What is already told to go
-    /// does so in its own way. Throws if that is there for longer, or if this is not there.
+    /// Lets it slowly disappear, and takes it off the scene with everything in it or on it. What has been told to go
+    /// already, or is in the same Play, does so in its own way. Throws if this is not there.
     /// </summary>
+    /// <remarks>
+    /// Whatever goes in its own way has to be gone by then, or it throws. Only a member of a group can take longer, if
+    /// both go in one Play and start together.
+    /// </remarks>
     public Animation FadeOut() => Leave(nameof(FadeOut), Appearance.FadePart);
 
     /// <summary>Draw backwards. After that it is off the scene, as with FadeOut. Throws if it is not there.</summary>
@@ -306,12 +310,7 @@ public abstract class Drawable
         });
 
     private Animation Leave(string name, Func<Appearance, double, Appearance> partly) =>
-        Stage.Animator.Make(
-            $"{Name}.{name}",
-            timing => Stage.Cast.Leave(this, partly, timing),
-
-            // what is in it or on it may be told to go in the same Play, and then does so in its own way
-            goesLast: this is Group or ICanvas);
+        Stage.Animator.Make($"{Name}.{name}", timing => Stage.Cast.Leave(this, partly, timing), leaving: this);
 
     private IEnumerable<Piece> OwnPieces(Mapping mapping) => OwnPieces().Select(piece => piece.Map(mapping));
 }

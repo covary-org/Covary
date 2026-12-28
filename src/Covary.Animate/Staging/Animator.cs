@@ -19,14 +19,15 @@ internal sealed class Animator(Clock clock, FunctionCheck functions)
     /// <summary>An animation of one change, which nobody has played yet.</summary>
     /// <param name="name">For messages, such as Dot.MoveTo.</param>
     /// <param name="change">Makes the change, once it is known when.</param>
-    /// <param name="goesLast">
-    /// Whether it needs to know what else starts at the same time. How long it takes still counts first.
+    /// <param name="leaving">
+    /// What it takes off the scene, if anything. Something in that or on it may be told to go in the same Play, and
+    /// this has to know.
     /// </param>
-    public Animation Make(string name, Action<Timing> change, bool goesLast = false)
+    public Animation Make(string name, Action<Timing> change, Drawable? leaving = null)
     {
         clock.RefuseWhileDrawing(name);
 
-        var animation = new Animation(name, new SingleChange(name, change, goesLast), this);
+        var animation = new Animation(name, new SingleChange(name, change, leaving), this);
         _unplayed.Add(animation);
 
         return animation;
@@ -56,12 +57,14 @@ internal sealed class Animator(Clock clock, FunctionCheck functions)
         var easings = FindEasings(changes);
 
         // in the order of time, however they were written, as one may look at what those before it have done. A jump
-        // goes before a longer change that starts with it, and the others that start together stay as they were written
+        // goes before a longer change that starts with it. Then come those that let something go, from the inside
+        // outwards, and the others that start together stay as they were written
         _afterPlay.Clear();
         foreach (var (_, timing, change, _) in changes
             .OrderBy(c => c.Timing.Start)
             .ThenBy(c => c.Timing.End > c.Timing.Start)
-            .ThenBy(c => c.GoesLast))
+            .ThenBy(c => c.Leaving is not null)
+            .ThenByDescending(c => c.Leaving?.Surroundings.Carriers.Count()))
         {
             change(easings.TryGetValue(timing.Ease, out var easing) ? timing with { Ease = easing.Ease } : timing);
         }

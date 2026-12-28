@@ -9,6 +9,9 @@ namespace Covary.Animate.Timeline;
 /// <param name="Outer">The same for what that is a part of, if it is.</param>
 internal sealed record Turn(object Of, int Number, Turn? Outer)
 {
+    /// <summary>The turn of the whole Play that it is in.</summary>
+    public Turn OfPlay => Outer?.OfPlay ?? this;
+
     /// <summary>Whether one is before the other, because somewhere they are in different parts of the same.</summary>
     public bool IsApartFrom(Turn other)
     {
