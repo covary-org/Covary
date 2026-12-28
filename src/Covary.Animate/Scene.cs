@@ -1,5 +1,10 @@
+using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
+using System.Runtime.Versioning;
 using Covary.Animate.Drawing;
 using Covary.Animate.Geometry;
+using Covary.Animate.Preview;
 using Covary.Animate.Shapes;
 using Covary.Animate.Staging;
 using Covary.Animate.Timeline;
@@ -191,6 +196,28 @@ public sealed class Scene : ICanvas
         ArgumentNullException.ThrowIfNull(read);
 
         return _stage.Clock.At(Check(time), read);
+    }
+
+    /// <summary>
+    /// Shows the film in a browser on this computer, with a time line, until the program is stopped. It is the last
+    /// line of a script, as nothing after it is run. Throws where PictureAt does.
+    /// </summary>
+    /// <remarks>
+    /// With <c>dotnet watch</c>, saving the script shows the new film at the same second, in the page that is open
+    /// already. To do that the script is run again from the top in the same program.
+    /// </remarks>
+    [UnsupportedOSPlatform("browser")]
+    [DoesNotReturn]
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void Preview()
+    {
+        _stage.Clock.RefuseWhileDrawing(nameof(Preview));
+
+        // finds what is wrong with the film while there is still somebody to tell
+        PictureAt(0);
+
+        var caller = new StackFrame(skipFrames: 1, needFileInfo: true);
+        Screening.Show(this, caller.GetFileName());
     }
 
     Point ICanvas.FromScene(Point point) => point;

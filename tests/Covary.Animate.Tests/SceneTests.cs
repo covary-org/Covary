@@ -196,6 +196,18 @@ public class SceneTests
     }
 
     [Fact]
+    public void Preview_WhenThereWouldBeNoPicture_ThrowsAsPictureAtDoes()
+    {
+        var dot = _scene.Dot((0, 0));
+        _scene.Add(dot);
+        dot.MoveTo((1, 0));
+
+        var error = Assert.Throws<InvalidOperationException>(() => _scene.Preview());
+
+        Assert.Contains("Dot.MoveTo was made and never played", error.Message);
+    }
+
+    [Fact]
     public void PictureAt_WhenTheScriptGoesOnAfterwards_NeverChanges()
     {
         var dot = _scene.Dot((0, 0));

@@ -154,6 +154,9 @@ namespace Covary.Animate
                 "Min",
                 "Max"})] System.ValueTuple<double, double>? y = default, Covary.Animate.SceneColor? color = default, Covary.Animate.Point center = default, double unit = 1) { }
         public void Play([System.Runtime.CompilerServices.ParamCollection] System.Collections.Generic.IEnumerable<Covary.Animate.Animation> animations) { }
+        [System.Diagnostics.CodeAnalysis.DoesNotReturn]
+        [System.Runtime.Versioning.UnsupportedOSPlatform("browser")]
+        public void Preview() { }
         public void Remove([System.Runtime.CompilerServices.ParamCollection] System.Collections.Generic.IEnumerable<Covary.Animate.Drawable> drawables) { }
         public Covary.Animate.Animation Start(Covary.Animate.Animation animation) { }
         public void Wait(double seconds = 1) { }
