@@ -1,0 +1,82 @@
+# Covary.Animate
+
+Animations written as C#, for .NET 10 and 11: shapes, text and coordinate planes that move, turn and change over time.
+
+```csharp
+using Covary.Animate;
+
+var scene = new Scene();
+var circle = scene.Circle((0, 0), radius: 2, SceneColor.Blue);
+
+scene.Play(circle.Draw());
+scene.Play(circle.MoveTo((4, 0)).Over(2));
+scene.Wait();
+
+scene.Preview();
+```
+
+`Preview` opens the film in your browser, with a bar to drag. The space bar plays it, and the arrow keys go one picture on or back. The picture is 16 units wide and 9 high, with (0, 0) in the middle, and times are in seconds.
+
+It isn't on NuGet yet. Once it is, a film can be a single file, `film.cs`, with this as its first line:
+
+```
+#:package Covary.Animate@*-*
+```
+
+Start it with `dotnet watch film.cs`. Each time you save, the page shows the new film at the second where you were. `dotnet watch` may warn that a change to top-level code has no effect until you restart (ENC0118), but `Preview` runs the script again, so it does.
+
+A number that changes, and what follows from it:
+
+```csharp
+using Covary.Animate;
+using static Covary.Animate.SceneColor;
+
+var scene = new Scene();
+var plane = scene.Plane(color: Faint);
+var x = scene.Number(-2);
+
+// both are worked out again for each picture
+var dot = scene.Live(() => plane.Dot((x, x * x / 2), Rust));
+var words = scene.Text((-6, 3.5), () => $"x = {x:F1}", Rust);
+
+scene.Add(plane, plane.Curve(t => (t, t * t / 2), -3, 3, Blue), dot, words);
+scene.Play(x.To(2).Over(4));
+
+scene.Preview();
+```
+
+A matrix applied to a plane, which takes along everything on it:
+
+```csharp
+using Covary.Animate;
+using Covary.Numerics.LinearAlgebra;
+using static Covary.Animate.SceneColor;
+
+var scene = new Scene();
+var plane = scene.Plane(color: Blue);
+var i = plane.Arrow((1, 0), Green);
+var j = plane.Arrow((0, 1), Rust);
+
+scene.Play(plane.Draw());
+scene.Play(i.Grow(), j.Grow().After(0.5));
+scene.Mark("shear");
+scene.Play(plane.Apply(Matrix<double>.From([[1, 1], [0, 1]])).Over(3));
+
+scene.Preview();
+```
+
+A `Mark` gives a moment a name, and shows up on the bar. For something longer, see [half a minute about determinants](https://github.com/covary-org/Covary/blob/main/examples/Determinant/Program.cs).
+
+| To | Use |
+| --- | --- |
+| Make shapes | `Dot`, `Segment`, `Arrow`, `Circle`, `Rectangle`, `Polygon`, `Curve` |
+| Write words | `Text`, `Label` |
+| Put things together | `Group`, `NextTo`, `Plane` |
+| Bring them in, and take them away | `Draw`, `Grow`, `FadeIn`, `FadeOut`, `Erase`, or `Add` and `Remove` at once |
+| Move and change them | `MoveTo`, `MoveBy`, `Rotate`, `ScaleBy`, `FadeTo`, `Recolor`, `Pulse`, `Change` |
+| Follow a value | `Number`, `Live` |
+| Say when | `Play`, `Start`, `Wait`, `WaitFor`, and `Over`, `After` and `With` on an animation |
+| Look closer | `Camera.ZoomTo`, `Camera.Reset` |
+| Get one picture | `PictureAt(2.5).ToSvg()` |
+
+It can't save a video yet.
