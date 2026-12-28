@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text;
 using Covary.Animate.Geometry;
@@ -20,6 +21,9 @@ internal static class Letters
         new(() => ReadLines("letters.txt").Select(ReadLetter).ToDictionary());
 
     private static readonly Lazy<KerningRule[]> Kerning = new(() => [.. ReadLines("kerning.txt").Select(ReadRule)]);
+
+    // the pairs that have come up, as a word that counts is set again for each picture and there are hundreds of rules
+    private static readonly ConcurrentDictionary<(Rune, Rune), double> KnownPairs = [];
 
     /// <summary>Throws if there is no outline for one of the letters.</summary>
     public static void Check(string text, string name)
@@ -45,7 +49,10 @@ internal static class Letters
     /// How much further the second letter of a pair starts than the width of the first says. It is below 0 for a pair
     /// such as To, which would seem to have a gap.
     /// </summary>
-    public static double KerningOf(Rune first, Rune second)
+    public static double KerningOf(Rune first, Rune second) =>
+        KnownPairs.GetOrAdd((first, second), pair => FindKerning(pair.Item1, pair.Item2));
+
+    private static double FindKerning(Rune first, Rune second)
     {
         foreach (var rule in Kerning.Value)
         {
