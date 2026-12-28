@@ -158,6 +158,23 @@ public class FunctionCheckTests
     }
 
     [Fact]
+    public void Wait_WhenTheSceneChangesAtTheMomentAFunctionIsAdded_IsNotItsFault()
+    {
+        var x = _scene.Number(0);
+        _scene.Add(_scene.Live(() => _scene.Dot((x, _scene.Shown.Count))));
+        _scene.Add(_scene.Dot((3, 3)));
+        _scene.Wait();
+
+        // a change that takes no time is one at this moment as well
+        _scene.Add(_scene.Live(() => _scene.Dot((x, 0))));
+        _scene.Play(x.To(3).Over(0));
+        _scene.Wait();
+
+        _scene.PictureAt(0);
+        _scene.PictureAt(1);
+    }
+
+    [Fact]
     public void PictureAt_WhenTheVariableChangesWhileNothingNeedsIt_IsGiven()
     {
         var value = 0.0;

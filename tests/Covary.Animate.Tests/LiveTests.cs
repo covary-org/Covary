@@ -272,9 +272,9 @@ public class LiveTests
     {
         var live = _scene.Live(() => _scene.Dot((_x, 0)));
         _scene.Add(live);
-        _scene.Play(live.MoveBy((0, 2)));
+        _scene.Play(live.MoveBy((0, 2)), _x.To(1));
         var copy = live.Copy();
-        Near.Equal((0, 2), copy.Center);
+        Near.Equal((1, 2), copy.Center);
 
         _scene.Play(copy.MoveBy((0, 1)), _x.To(3));
         Near.Equal((3, 2), live.Center);
@@ -285,6 +285,20 @@ public class LiveTests
         var group = _scene.Group(plane, plane.Text((0, 0), () => "a"));
         Assert.Contains(
             "on drawing on the old one", Assert.Throws<InvalidOperationException>(() => group.Copy()).Message);
+    }
+
+    [Fact]
+    public void Live_WithCopiesOfThings_DrawsThemAsTheyAre()
+    {
+        var top = _scene.Dot((0, 0), SceneColor.Red);
+        top.Layer = 1;
+        top.Opacity = 0.5;
+        var live = _scene.Live(() => _scene.Group(top.Copy(), _scene.Dot((_x, 0), SceneColor.Blue)));
+        live.Opacity = 0.5;
+        _scene.Add(live);
+
+        var discs = _scene.PictureAt(0).Pieces.Cast<Disc>().Select(disc => (disc.Color, disc.Opacity));
+        Assert.Equal([(SceneColor.Blue, 0.5), (SceneColor.Red, 0.25)], discs);
     }
 
     [Fact]
