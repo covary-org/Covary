@@ -1,0 +1,66 @@
+using Covary.Numerics.LinearAlgebra;
+using Complex = System.Numerics.Complex;
+
+namespace Covary.Animate;
+
+/// <summary>
+/// A point, or the arrow to it from (0, 0). A pair or a triple of numbers can be written instead: (1, 2).
+/// </summary>
+/// <param name="X">How far it is to the right of (0, 0).</param>
+/// <param name="Y">How far it is above (0, 0).</param>
+/// <param name="Z">How far it is towards the reader. On a flat canvas it has to be 0.</param>
+public readonly record struct Point(double X, double Y, double Z = 0)
+{
+    /// <summary>
+    /// The point with these polar coordinates: a distance from (0, 0), and an angle in radians, anticlockwise from the
+    /// x axis.
+    /// </summary>
+    public static Point Polar(double radius, double angle) => new(radius * Math.Cos(angle), radius * Math.Sin(angle));
+
+    /// <summary>The distance from (0, 0).</summary>
+    public double Length => Math.Sqrt(Dot(this));
+
+    /// <summary>The dot product, which is 0 for two arrows at a right angle.</summary>
+    public double Dot(Point other) => X * other.X + Y * other.Y + Z * other.Z;
+
+    /// <summary>
+    /// The cross product: an arrow at right angles to both, as long as the area of the parallelogram between them.
+    /// </summary>
+    public Point Cross(Point other) => new(
+        Y * other.Z - Z * other.Y,
+        Z * other.X - X * other.Z,
+        X * other.Y - Y * other.X);
+
+    public static Point operator +(Point a, Point b) => new(a.X + b.X, a.Y + b.Y, a.Z + b.Z);
+
+    public static Point operator -(Point a, Point b) => new(a.X - b.X, a.Y - b.Y, a.Z - b.Z);
+
+    public static Point operator -(Point a) => new(-a.X, -a.Y, -a.Z);
+
+    public static Point operator *(Point a, double scalar) => new(a.X * scalar, a.Y * scalar, a.Z * scalar);
+
+    public static Point operator *(double scalar, Point a) => a * scalar;
+
+    public static Point operator /(Point a, double scalar) => new(a.X / scalar, a.Y / scalar, a.Z / scalar);
+
+    public static implicit operator Point((double X, double Y) point) => new(point.X, point.Y);
+
+    public static implicit operator Point((double X, double Y, double Z) point) => new(point.X, point.Y, point.Z);
+
+    /// <summary>The point with these coordinates. Throws unless the vector has 2 or 3 entries.</summary>
+    public static implicit operator Point(Vector<double> vector)
+    {
+        ArgumentNullException.ThrowIfNull(vector);
+
+        return vector.Length switch
+        {
+            2 => new Point(vector[0], vector[1]),
+            3 => new Point(vector[0], vector[1], vector[2]),
+            _ => throw new ArgumentException(
+                $"A point has 2 or 3 coordinates, but the vector has {vector.Length} entries", nameof(vector)),
+        };
+    }
+
+    /// <summary>The place of a complex number in the plane: x + iy is at (x, y).</summary>
+    public static implicit operator Point(Complex number) => new(number.Real, number.Imaginary);
+}

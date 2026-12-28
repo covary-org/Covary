@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>Animations written as C#: shapes, text and coordinate planes that move, turn and change over time.</Description>
+    <!-- Not ready to publish. The release expects five packages, and the website lists every one that is packable. -->
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Covary.Numerics/Covary.Numerics.csproj" />
+    <ProjectReference Include="../Covary.Plots/Covary.Plots.csproj" />
+    <InternalsVisibleTo Include="Covary.Animate.Tests" />
+  </ItemGroup>
+
+  <!-- The same checks as Covary.Numerics, compiled into both, so that neither depends on what is internal in the other. -->
+  <ItemGroup>
+    <Compile Include="../Covary.Numerics/ValueChecks.cs" Link="ValueChecks.cs" />
+  </ItemGroup>
+
+</Project>

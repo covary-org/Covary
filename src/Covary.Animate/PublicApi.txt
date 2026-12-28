@@ -1,0 +1,81 @@
+namespace Covary.Animate
+{
+    public readonly struct Box : System.IEquatable<Covary.Animate.Box>
+    {
+        public Box(double Left, double Bottom, double Right, double Top) { }
+        public double Bottom { get; init; }
+        public Covary.Animate.Point Center { get; }
+        public double Height { get; }
+        public double Left { get; init; }
+        public double Right { get; init; }
+        public double Top { get; init; }
+        public double Width { get; }
+    }
+    public readonly struct Point : System.IEquatable<Covary.Animate.Point>
+    {
+        public Point(double X, double Y, double Z = 0) { }
+        public double Length { get; }
+        public double X { get; init; }
+        public double Y { get; init; }
+        public double Z { get; init; }
+        public Covary.Animate.Point Cross(Covary.Animate.Point other) { }
+        public double Dot(Covary.Animate.Point other) { }
+        public static Covary.Animate.Point Polar(double radius, double angle) { }
+        public static Covary.Animate.Point op_Implicit(Covary.Numerics.LinearAlgebra.Vector<double> vector) { }
+        public static Covary.Animate.Point op_Implicit(System.Numerics.Complex number) { }
+        public static Covary.Animate.Point op_Implicit([System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "X",
+                "Y"})] System.ValueTuple<double, double> point) { }
+        public static Covary.Animate.Point op_Implicit([System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "X",
+                "Y",
+                "Z"})] System.ValueTuple<double, double, double> point) { }
+        public static Covary.Animate.Point operator *(Covary.Animate.Point a, double scalar) { }
+        public static Covary.Animate.Point operator *(double scalar, Covary.Animate.Point a) { }
+        public static Covary.Animate.Point operator +(Covary.Animate.Point a, Covary.Animate.Point b) { }
+        public static Covary.Animate.Point operator -(Covary.Animate.Point a) { }
+        public static Covary.Animate.Point operator -(Covary.Animate.Point a, Covary.Animate.Point b) { }
+        public static Covary.Animate.Point operator /(Covary.Animate.Point a, double scalar) { }
+    }
+    public readonly struct SceneColor
+    {
+        public static Covary.Animate.SceneColor Apricot { get; }
+        public static Covary.Animate.SceneColor Background { get; }
+        public static Covary.Animate.SceneColor Blue { get; }
+        public static Covary.Animate.SceneColor Faint { get; }
+        public static Covary.Animate.SceneColor Green { get; }
+        public static Covary.Animate.SceneColor Ink { get; }
+        public static Covary.Animate.SceneColor Quiet { get; }
+        public static Covary.Animate.SceneColor Red { get; }
+        public static Covary.Animate.SceneColor Rust { get; }
+        public Covary.Animate.SceneColor Mix(Covary.Animate.SceneColor other, double t) { }
+        public Covary.Animate.SceneColor WithOpacity(double opacity) { }
+        public static Covary.Animate.SceneColor FromHex(string hex) { }
+        public static Covary.Animate.SceneColor op_Implicit(Covary.Plots.PlotColor color) { }
+    }
+    public enum Side
+    {
+        Above = 0,
+        Below = 1,
+        Left = 2,
+        Right = 3,
+        Inside = 4,
+    }
+    public sealed class Theme : System.IEquatable<Covary.Animate.Theme>
+    {
+        public Theme() { }
+        public Covary.Plots.PlotColor Apricot { get; init; }
+        public Covary.Plots.PlotColor Background { get; init; }
+        public Covary.Plots.PlotColor Blue { get; init; }
+        public Covary.Plots.PlotColor Faint { get; init; }
+        public Covary.Plots.PlotColor Green { get; init; }
+        public Covary.Plots.PlotColor Ink { get; init; }
+        public double LineWidth { get; init; }
+        public Covary.Plots.PlotColor Quiet { get; init; }
+        public Covary.Plots.PlotColor Red { get; init; }
+        public Covary.Plots.PlotColor Rust { get; init; }
+        public double TextSize { get; init; }
+        public static Covary.Animate.Theme Night { get; }
+        public static Covary.Animate.Theme Paper { get; }
+    }
+}
