@@ -1,6 +1,7 @@
-@* A csharp block of a lesson, its sliders, and what it showed. The id comes from {#name} after csharp.
-   After csharp hidden, the code is left out. A name that starts with fig- makes it a figure with a number, and
-   caption="..." after the name gives the words below it. An fsharp block right below is the same code in F#. *@
+@* A csharp block of a lesson, what it showed, and its sliders. The id comes from {#name} after csharp.
+   After csharp hidden, the code is left out. After hidden beside, the words below also go to the right of the result.
+   A name that starts with fig- makes it a figure with a number, and caption="..." after the name gives the words below
+   it. An fsharp block right below is the same code in F#. *@
 @using Markdig.Renderers.Html
 @using Markdig.Syntax
 @if (!MarkdownRules.IsHidden(Block))
@@ -10,23 +11,6 @@
 else if (Id is not null)
 {
     <div id="@Id"></div>
-}
-@foreach (var slider in Step.Sliders)
-{
-    <div class="relative mx-auto max-w-144 noscript:hidden" data-slider>
-        <label>
-            <span class="block pr-16">@slider.Label</span>
-            <input class="block min-h-11 w-full accent-link" type="range" autocomplete="off"
-                   min="@slider.From" max="@slider.To" step="@slider.Step" value="@slider.Start">
-        </label>
-        @* a screen reader gets the value from the slider itself *@
-        <span class="absolute top-0 right-0" aria-hidden="true" data-value>@slider.Start</span>
-    </div>
-}
-@if (Step.Sliders.Count > 0)
-{
-    <p class="mx-auto mt-0 min-h-[1lh] max-w-144 text-small text-quiet noscript:hidden" role="status" data-message></p>
-    <script type="module" src="/sliders.js" data-runtime-src="/_framework/dotnet.js"></script>
 }
 @if (IsResultInBox)
 {
@@ -45,6 +29,27 @@ else
     </figure>
 }
 
+@if (Step.Sliders.Count > 0)
+{
+    <div class="sliders mx-auto max-w-144 noscript:hidden">
+        @foreach (var slider in Step.Sliders)
+        {
+            <div class="flex items-center gap-4" data-slider>
+                <label class="grid min-h-11 flex-1 grid-cols-[2fr_3fr] items-center gap-4 leading-tight">
+                    @slider.Label
+                    <input class="h-11 w-full accent-link" type="range" autocomplete="off"
+                           min="@slider.From" max="@slider.To" step="@slider.Step" value="@slider.Start">
+                </label>
+                @* a screen reader gets the value from the slider itself *@
+                <span class="text-right whitespace-nowrap tabular-nums" style="min-width: @(LongestValue(slider))ch"
+                      aria-hidden="true" data-value>@slider.Start</span>
+            </div>
+        }
+        <p class="min-h-[1lh] text-small text-quiet" role="status" data-message></p>
+    </div>
+    <script type="module" src="/sliders.js" data-runtime-src="/_framework/dotnet.js"></script>
+}
+
 @code {
     [Parameter, EditorRequired]
     public required FencedCodeBlock Block { get; set; }
@@ -58,6 +63,11 @@ else
 
     [Parameter, EditorRequired]
     public required MarkdownFile File { get; set; }
+
+    /// <summary>How many characters a value can have, so that the slider keeps its width while it moves.</summary>
+    private static int LongestValue(SliderRange slider) =>
+        new[] { slider.From, slider.From + slider.Step, slider.Start, slider.To - slider.Step, slider.To }
+            .Max(value => Math.Round(value, 9).ToString().Length);
 
     private RenderFragment Result => @<div class="@(IsResultInBox ? null : "contents")" data-result>@((MarkupString)Step.Html)</div>;
 
