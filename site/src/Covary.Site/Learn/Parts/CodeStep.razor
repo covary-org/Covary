@@ -1,5 +1,6 @@
 @* A csharp block of a lesson, its sliders, and what it showed. The id comes from {#name} after csharp.
-   After csharp hidden, the code is left out. *@
+   After csharp hidden, the code is left out. A name that starts with fig- makes it a figure with a number, and
+   caption="..." after the name gives the words below it. *@
 @using Markdig.Renderers.Html
 @using Markdig.Syntax
 @if (!MarkdownRules.IsHidden(Block))
@@ -28,6 +29,10 @@ else if (Id is not null)
     <script type="module" src="/sliders.js" data-runtime-src="/_framework/dotnet.js"></script>
 }
 <div class="contents" data-result>@((MarkupString)Step.Html)</div>
+@if (Number is not null)
+{
+    <p class="mx-auto -mt-2 max-w-144 text-center text-small text-quiet">Figure @Number@(Caption is null ? "" : $": {Caption}")</p>
+}
 
 @code {
     [Parameter, EditorRequired]
@@ -35,6 +40,13 @@ else if (Id is not null)
 
     [Parameter, EditorRequired]
     public required LessonStep Step { get; set; }
+
+    [Parameter, EditorRequired]
+    public required MarkdownFile File { get; set; }
+
+    private int? Number => File.NumberOf(Block);
+
+    private string? Caption => Block.TryGetAttributes()?.Properties?.Find(property => property.Key == "caption").Value;
 
     private string? Id => Block.TryGetAttributes()?.Id;
 }

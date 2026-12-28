@@ -345,6 +345,15 @@ html[data-code=fsharp] [data-both] [data-language=csharp] { display: none; }
 
         /* a tall sign can reach out of its line, and the box that scrolls would cut it off */
         .katex-display { padding-block: --spacing(1.5); }
+
+        /* the number of an equation has room of its own, and scrolls with an equation that is too wide */
+        .katex-display > .katex:has(.katex-tag) {
+            width: max-content;
+            min-width: 100%;
+            max-width: none;
+
+            > .katex-html { padding-inline: --spacing(12); }
+        }
     }
 
     /* a figure from Covary.Plots is white. Multiplied with the paper, it takes the colour of the paper */

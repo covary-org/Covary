@@ -47,7 +47,7 @@ internal sealed class LessonBuilder(
         foreach (var block in blocks)
         {
             // Markdig counts from 0 and starts at the backticks, so the code starts two lines later
-            if (steps.TryGetValue(block.Line + 2, out var step)) MarkdownFile.Replace(block, WriteStep(block, step));
+            if (steps.TryGetValue(block.Line + 2, out var step)) Replace(file, block, step);
             else Report(file, block, "this code did not run. Start its ``` at the left edge");
         }
     }
@@ -97,8 +97,16 @@ internal sealed class LessonBuilder(
         .FirstOrDefault(frame => frame.GetFileName()?.EndsWith(".md") ?? false)
         ?.GetFileLineNumber();
 
-    private string WriteStep(FencedCodeBlock block, LessonStep step) =>
-        writer.Write<CodeStep>((nameof(CodeStep.Block), block), (nameof(CodeStep.Step), step));
+    private void Replace(MarkdownFile file, FencedCodeBlock block, LessonStep step)
+    {
+        if (file.NumberOf(block) is not null && step.Html == "")
+            Report(file, block, "this figure shows nothing. Its name starts with fig-, so it gets a number");
+
+        MarkdownFile.Replace(block, writer.Write<CodeStep>(
+            (nameof(CodeStep.Block), block),
+            (nameof(CodeStep.Step), step),
+            (nameof(CodeStep.File), file)));
+    }
 
     /// <summary>Turns links to Markdown files into addresses on the site.</summary>
     private void FollowLinks(MarkdownFile file, IReadOnlySet<MarkdownFile> published)

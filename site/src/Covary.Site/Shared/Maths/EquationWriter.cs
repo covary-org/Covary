@@ -44,15 +44,19 @@ public sealed class EquationWriter
         .Execute(Katex)
         .Execute($"const macros = {JsonSerializer.Serialize(Macros)};");
 
+    /// <param name="number">What to write in brackets beside the equation, if it has a number.</param>
     /// <exception cref="EquationException">KaTeX cannot read the equation.</exception>
-    public string Write(MathInline equation) => WithName(
+    public string Write(MathInline equation, int? number = null) => WithName(
         equation,
-        Write(equation.Content.ToString(), onItsOwn: equation.DelimiterCount == 2, line: equation.Line + 1));
+        Write(
+            WithNumber(equation.Content.ToString(), number),
+            onItsOwn: equation.DelimiterCount == 2,
+            line: equation.Line + 1));
 
-    /// <inheritdoc cref="Write(MathInline)" />
-    public string Write(MathBlock equation) => WithName(
+    /// <inheritdoc cref="Write(MathInline, int?)" />
+    public string Write(MathBlock equation, int? number = null) => WithName(
         equation,
-        Write(equation.Lines.ToString(), onItsOwn: true, line: equation.Line + 2));
+        Write(WithNumber(equation.Lines.ToString(), number), onItsOwn: true, line: equation.Line + 2));
 
     /// <param name="tex">The equation without its dollars, such as \sigma^2.</param>
     /// <param name="onItsOwn">Whether it is in the middle of a line of its own.</param>
@@ -106,6 +110,9 @@ public sealed class EquationWriter
 
         return macros;
     }
+
+    /// <summary>At the start, because at the end it would show up in the message about a missing brace.</summary>
+    private static string WithNumber(string tex, int? number) => number is null ? tex : $@"\tag{{{number}}}{tex}";
 
     /// <summary>Adds the name that a link can point to, from {#name} after $$.</summary>
     private static string WithName(MarkdownObject equation, string html) =>
