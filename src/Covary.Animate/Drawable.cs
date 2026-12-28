@@ -293,7 +293,12 @@ public abstract class Drawable
         Stage.Animator.Make($"{Name}.{name}", timing =>
         {
             change(timing);
-            Stage.Animator.AfterPlay(() => Stage.Cast.CheckThere(this, timing.Start, "change"));
+
+            // it can still be taken away before that, and would come back without having changed
+            Stage.Animator.AfterPlay(CheckIsThere);
+            Stage.Expectations.CheckWhenReached(timing.Start, CheckIsThere);
+
+            void CheckIsThere() => Stage.Cast.CheckThere(this, timing.Start, "change");
         });
 
     private Animation Enter(string name, Func<Appearance, double, Appearance> partly) =>

@@ -123,6 +123,38 @@ public class PresenceTests
     public void Play_WhenItMovesBeforeItComesIn_Throws() => Assert.Throws<InvalidOperationException>(
         () => _scene.Play(_dot.MoveBy((1, 0)), _dot.FadeIn().After(0.5)));
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Remove_BeforeAChangeThatWasStarted_ThrowsOnceThatIsReached(bool atOnce)
+    {
+        var other = _scene.Dot((1, 2));
+        _scene.Add(_dot, other);
+        _scene.Start(_dot.MoveBy((1, 0)).After(2));
+        if (atOnce) _scene.Remove(_dot);
+        else _scene.Play(_dot.FadeOut());
+
+        var error = Assert.Throws<InvalidOperationException>(() => _scene.Play(other.MoveBy((0, 1)).Over(2)));
+
+        Assert.Contains("is not on the scene at 2 s, so it cannot change. It has gone by then", error.Message);
+    }
+
+    [Fact]
+    public void Remove_DuringAChangeOrBeforeItComesBackInTime_Works()
+    {
+        _scene.Add(_dot);
+        _scene.Start(_dot.MoveBy((1, 0)).Over(2));
+        _scene.Start(_dot.Pulse().After(4));
+        _scene.Wait();
+        _scene.Remove(_dot);
+        _scene.Wait();
+        _scene.Add(_dot);
+        _scene.Wait(3);
+
+        Assert.Equal((2, 2), _dot.Center);
+        Assert.Equal([_dot], _scene.Shown);
+    }
+
     [Fact]
     public void Add_WhenItIsToFadeInLater_Throws()
     {

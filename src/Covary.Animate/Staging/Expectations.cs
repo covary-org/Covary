@@ -11,8 +11,14 @@ internal sealed class Expectations(Clock clock, Animator animator)
     // checks that have to wait until nothing before that time can change any more
     private readonly List<(Moment Time, Action Check)> _later = [];
 
-    /// <summary>Checks something once the script has got to a time, or before a picture if that is earlier.</summary>
-    public void CheckWhenReached(Moment time, Action check) => _later.Add((time, check));
+    /// <summary>
+    /// Checks something once the script has got to a time, or before a picture if that is earlier. If it is there
+    /// already, nothing can come before that any more, and what is set at this moment is written after it.
+    /// </summary>
+    public void CheckWhenReached(Moment time, Action check)
+    {
+        if (time > clock.Reached) _later.Add((time, check));
+    }
 
     /// <summary>
     /// Reads a place or a size that is worked out from many things. For a change that starts later, the place is
@@ -38,16 +44,11 @@ internal sealed class Expectations(Clock clock, Animator animator)
         T expected,
         Func<T> read,
         Func<T, T, bool> isSame,
-        Func<InvalidOperationException> error)
-    {
-        // nothing can come before it any more, and what is set at this moment is written after it
-        if (time <= clock.Reached) return;
-
+        Func<InvalidOperationException> error) =>
         CheckWhenReached(time, () =>
         {
             if (!isSame(expected, clock.At(time, read))) throw error();
         });
-    }
 
     /// <summary>Checks what has been waiting for a time or for an earlier one.</summary>
     public void CheckUntil(Moment time)

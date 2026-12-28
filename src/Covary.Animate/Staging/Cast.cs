@@ -166,7 +166,8 @@ internal sealed class Cast(Clock clock)
     }
 
     /// <summary>Whether a thing is on the scene at a time, or something in it or on it.</summary>
-    public bool IsAnythingThere(Drawable drawable, Moment time) => FindThere(drawable, time).Any();
+    public bool IsAnythingThere(Drawable drawable, Moment time) =>
+        drawable.Presence.IsThereAt(time) || FindThere(drawable, time).Any();
 
     // its labels do not count
     private static bool IsThere(Drawable drawable, Moment time) =>
