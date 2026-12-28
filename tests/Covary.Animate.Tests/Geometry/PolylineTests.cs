@@ -24,4 +24,12 @@ public class PolylineTests
     [InlineData(8, 3, 4)]
     public void FirstPart_WhenItEndsOnAPoint_HasThatLast(double length, double x, double y) =>
         Assert.Equal((x, y), Polyline.FirstPart(Hook, length)[^1]);
+
+    [Fact]
+    public void Refine_WhenAStepIsTooLong_DividesItEvenlyAndKeepsThePoints()
+    {
+        Assert.Equal(
+            [(0, 0), (1.5, 0), (3, 0), (3, 0), (3, 2), (3, 4)], Polyline.Refine(Hook, longestStep: 2));
+        Assert.Equal(Hook, Polyline.Refine(Hook, longestStep: 4));
+    }
 }

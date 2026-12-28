@@ -20,6 +20,11 @@ internal sealed class Track<T>(
     // in the order of time
     private readonly List<Step> _steps = [];
 
+    private T _initial = initial;
+
+    // no change may start before this, as something has been worked out from the value until then
+    private Moment _knownUntil;
+
     // what has been set while a draft is being written, and null at any other time
     private Draft? _draft;
 
@@ -47,10 +52,10 @@ internal sealed class Track<T>(
     {
         var last = _steps.FindLastIndex(step => step.Timing.Start <= time);
 
-        return last < 0 ? initial : InRange(_steps[last].At(time), time);
+        return last < 0 ? _initial : InRange(_steps[last].At(time), time);
     }
 
-    public void StartDraft() => _draft = new Draft(IsSet: false, initial);
+    public void StartDraft() => _draft = new Draft(IsSet: false, _initial);
 
     public Action<Timing>? EndDraft()
     {
@@ -58,6 +63,20 @@ internal sealed class Track<T>(
         _draft = null;
 
         return draft is { IsSet: true } set ? timing => ChangeTo(set.Value, timing) : null;
+    }
+
+    /// <summary>Gives the first value of something that has just been made.</summary>
+    public void StartAt(T value) => _initial = value;
+
+    /// <summary>
+    /// For something that has been worked out from the value, and is right only if that does not change in this time.
+    /// Throws if it does, or as soon as it is told to. If the time is a jump, only what comes before it matters.
+    /// </summary>
+    public void KeepStill(Timing timing)
+    {
+        var inTheWay = _steps.Find(step => step.Timing.Start < timing.End && step.Timing.End > timing.Start);
+        if (inTheWay is not null && timing.End > timing.Start) throw NotStill($"{timing}", inTheWay.Timing);
+        if (timing.End > _knownUntil) _knownUntil = timing.End;
     }
 
     /// <summary>Goes to a value, through those in between.</summary>
@@ -70,6 +89,8 @@ internal sealed class Track<T>(
     /// <param name="timing">When it happens.</param>
     public void Change(Func<T, double, T> change, Timing timing)
     {
+        if (timing.Start < _knownUntil) throw NotStill($"until {_knownUntil}", timing);
+
         // after a jump at the same time, so that something can be put in its place and move off at once
         var place = _steps.FindLastIndex(step => step.Timing.Start <= timing.Start) + 1;
 
@@ -79,9 +100,9 @@ internal sealed class Track<T>(
         if (place < _steps.Count && _steps[place].Timing is var after && after.Start < timing.End)
             throw Overlap(after, timing);
 
-        _steps.Insert(place, new Step(initial, change, timing));
+        _steps.Insert(place, new Step(_initial, change, timing));
         for (var i = place; i < _steps.Count; i++)
-            _steps[i] = _steps[i] with { From = i == 0 ? initial : _steps[i - 1].Last };
+            _steps[i] = _steps[i] with { From = i == 0 ? _initial : _steps[i - 1].Last };
     }
 
     // the values at both ends were checked when they were given, so only an easing can go outside of the range
@@ -102,6 +123,10 @@ internal sealed class Track<T>(
 
     private InvalidOperationException Overlap(Timing existing, Timing added) =>
         new($"{name} already changes {existing}, so it cannot also change {added}");
+
+    private InvalidOperationException NotStill(string time, Timing change) => new(
+        $"Something goes to a fixed place, for which {name} has to stand still {time}, but it changes {change}. Let "
+        + "one wait for the other, or use MoveBy, which goes along with a group");
 
     private readonly record struct Draft(bool IsSet, T Value);
 

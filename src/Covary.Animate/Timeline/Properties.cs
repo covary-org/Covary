@@ -7,6 +7,12 @@ internal sealed class Properties(string owner, Clock clock)
 {
     private readonly List<IDraftable> _tracks = [];
 
+    /// <summary>
+    /// The time of the change whose function is running, for a property that needs others to stand still in it. Null
+    /// at any other time.
+    /// </summary>
+    public Timing? Changing { get; private set; }
+
     /// <summary>A new property. Throws if its first value is not allowed.</summary>
     public Track<T> Add<T>(string name, T initial, Func<T, T, double, T> mix, Action<T, string>? check = null)
     {
@@ -27,12 +33,14 @@ internal sealed class Properties(string owner, Clock clock)
     {
         Action<Timing>[] changes;
         foreach (var track in _tracks) track.StartDraft();
+        Changing = timing;
         try
         {
             clock.At(timing.Start, () => { set(); return true; });
         }
         finally
         {
+            Changing = null;
             changes = [.. _tracks.Select(track => track.EndDraft()).OfType<Action<Timing>>()];
         }
 

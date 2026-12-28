@@ -10,11 +10,15 @@ internal readonly struct Similarity(Point center, double angle, double scale)
     private readonly double _cos = scale * Math.Cos(angle);
     private readonly double _sin = scale * Math.Sin(angle);
 
+    public static Similarity Identity { get; } = new((0, 0), 0, 1);
+
     public Point Center => center;
 
     public double Angle => angle;
 
     public double Scale => scale;
+
+    public static Similarity MoveBy(Point offset) => new(offset, 0, 1);
 
     /// <summary>Scales about a point, which stays where it is.</summary>
     public static Similarity ScaleAbout(Point point, double scale) => new((1 - scale) * point, 0, scale);
@@ -23,7 +27,10 @@ internal readonly struct Similarity(Point center, double angle, double scale)
         center + new Point(_cos * point.X - _sin * point.Y, _sin * point.X + _cos * point.Y);
 
     /// <summary>The point that is mapped to this one. The scale must not be 0.</summary>
-    public Point MapBack(Point point) => (point - center).Rotated(-angle) / scale;
+    public Point MapBack(Point point) => MapBackArrow(point - center);
+
+    /// <summary>The same for the arrow from one point to another, which does not care where the center is.</summary>
+    public Point MapBackArrow(Point arrow) => arrow.Rotated(-angle) / scale;
 
     /// <summary>Another one first, and then this.</summary>
     public Similarity After(Similarity first) =>

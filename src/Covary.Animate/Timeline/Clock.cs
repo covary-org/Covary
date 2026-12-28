@@ -14,6 +14,9 @@ internal sealed class Clock
 
     public Moment Now => _picture.Value ?? Reached;
 
+    /// <summary>Whether this is asked inside a function that draws.</summary>
+    public bool IsDrawing => _picture.Value is not null;
+
     /// <summary>Takes the script on to a time. It never goes back, so one that has passed changes nothing.</summary>
     public void AdvanceTo(Moment time)
     {
@@ -42,7 +45,7 @@ internal sealed class Clock
     /// <param name="what">What was tried, to start the message with.</param>
     public void RefuseWhileDrawing(string what)
     {
-        if (_picture.Value is not null)
+        if (IsDrawing)
         {
             throw new InvalidOperationException(
                 $"{what} is not possible here. A function that draws can only make things and read values, and one "

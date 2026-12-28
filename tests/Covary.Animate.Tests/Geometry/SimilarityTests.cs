@@ -41,4 +41,8 @@ public class SimilarityTests
         Near.Equal((1, 2), shrink.Map((1, 2)));
         Near.Equal((2, 2), shrink.Map((3, 2)));
     }
+
+    [Fact]
+    public void MapBackArrow_WhenGivenAnArrow_LeavesOutTheMove() =>
+        Near.Equal((1, 0), _map.MapBackArrow(_map.Map((4, 5)) - _map.Map((3, 5))));
 }

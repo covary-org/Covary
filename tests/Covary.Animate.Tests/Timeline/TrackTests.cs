@@ -162,4 +162,31 @@ public class TrackTests
 
     private static Timing Between(double start, double end) =>
         new(Moment.FromSeconds(start), Moment.FromSeconds(end), Easing.Linear);
+
+    [Fact]
+    public void KeepStill_WhenAChangeOverlaps_ThrowsWhicheverComesFirst()
+    {
+        _track.ChangeTo(5, Between(0, 2));
+        _track.KeepStill(Between(2, 4)); // they only touch
+
+        var error = Assert.Throws<InvalidOperationException>(() => _track.KeepStill(Between(1, 2)));
+        Assert.Contains("Dot.Opacity has to stand still from 1 s to 2 s", error.Message);
+        Assert.Contains("it changes from 0 s to 2 s", error.Message);
+
+        error = Assert.Throws<InvalidOperationException>(() => _track.ChangeTo(6, Between(3, 5)));
+        Assert.Contains("Dot.Opacity has to stand still until 4 s", error.Message);
+        _track.ChangeTo(6, Between(4, 5));
+        Assert.Equal(6, ValueAt(5));
+    }
+
+    [Fact]
+    public void KeepStill_WhenItIsForAMoment_OnlyFixesWhatComesBefore()
+    {
+        _track.ChangeTo(5, Between(0, 2));
+
+        _track.KeepStill(Timing.Jump(Moment.FromSeconds(3)));
+
+        Assert.Throws<InvalidOperationException>(() => _track.ChangeTo(6, Between(2, 4)));
+        _track.ChangeTo(6, Between(3, 4));
+    }
 }
