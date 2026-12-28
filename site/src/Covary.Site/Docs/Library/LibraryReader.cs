@@ -35,13 +35,16 @@ public sealed class LibraryReader
         _comments = new CommentReader(compilation, _addresses);
     }
 
-    /// <summary>The packages, with the largest first.</summary>
+    /// <summary>The packages, with the largest first. A project that is not packable is not one of them.</summary>
     /// <param name="folder">Has a folder for each of them, such as Covary.Numerics.</param>
     public static IReadOnlyList<LibraryPackage> ReadPackages(string folder)
     {
         var files = Directory.EnumerateFiles(folder, "*.cs", SearchOption.AllDirectories)
             .Select(path => Path.GetRelativePath(folder, path).Replace('\\', '/'))
             .Where(name => name.Split('/')[1] is not ("bin" or "obj"))
+            .GroupBy(name => name.Split('/')[0])
+            .Where(package => IsPackable(Path.Combine(folder, package.Key, $"{package.Key}.csproj")))
+            .SelectMany(names => names)
             .Select(name => (name, File.ReadAllText(Path.Combine(folder, name))));
 
         return
@@ -52,6 +55,9 @@ public sealed class LibraryReader
                 .Select(types => ReadPackage(Path.Combine(folder, types.Key), types.Key, [.. types])),
         ];
     }
+
+    private static bool IsPackable(string project) =>
+        XDocument.Load(project).Descendants("IsPackable").All(setting => setting.Value != "false");
 
     private static LibraryPackage ReadPackage(string folder, string name, IReadOnlyList<LibraryType> types)
     {
