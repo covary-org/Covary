@@ -144,6 +144,25 @@ public class CodeStepTests
         Assert.Contains("""<div role="img" aria-label="Heads &amp; tails"><svg""", page);
     }
 
+    [Theory]
+    [InlineData("", "aria-label=\"Two bars\"")]
+    [InlineData("Title = \"Heads\"", "aria-label=\"Heads. Two bars\"")]
+    public void Build_WhenAPlotHasADescription_KeepsItForAScreenReader(string title, string label)
+    {
+        var page = TestSite.BuildLesson($$"""
+            # Coin flips
+
+            ```csharp hidden
+            var plot = new Covary.Plots.Plot { {{title}} };
+            plot.Bars([0, 1], [0.4, 0.6]);
+            Show(plot, "Two bars");
+            ```
+            """);
+
+        Assert.Contains(label, page);
+        Assert.Single(Regex.Matches(page, "Two bars")); // it is not drawn as well
+    }
+
     [Fact]
     public void Build_WhenAFigureIsShown_DrawsItWithEveryTitleForAScreenReader()
     {
@@ -165,14 +184,15 @@ public class CodeStepTests
     }
 
     [Theory]
-    [InlineData("new Covary.Plots.Plot()", "plot")]
-    [InlineData("new Covary.Plots.Figure([new Covary.Plots.Plot()])", "figure")]
-    public void Build_WhenAPictureHasNoTitle_NamesTheLine(string picture, string kind)
+    [InlineData("new Covary.Plots.Plot()", "plot a Title or a description (Parameter 'plot')")]
+    [InlineData("new Covary.Plots.Plot(), \" \"", "plot a Title or a description (Parameter 'plot')")]
+    [InlineData("new Covary.Plots.Figure([new Covary.Plots.Plot()])", "figure a Title (Parameter 'figure')")]
+    public void Build_WhenAPictureHasNoWords_NamesTheLine(string picture, string message)
     {
         var mistakes = TestSite.FindMistakes($"# Coin flips\n\n```csharp\nShow({picture});\n```");
 
         Assert.Equal(
-            $"content/Learn/Probability/CoinFlips.md(4): Give the {kind} a Title (Parameter '{kind}')",
+            $"content/Learn/Probability/CoinFlips.md(4): Give the {message}",
             Assert.Single(mistakes));
     }
 
