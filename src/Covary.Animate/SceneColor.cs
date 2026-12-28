@@ -80,6 +80,28 @@ public readonly struct SceneColor
 
     public static implicit operator SceneColor(PlotColor color) => new(new Exact(color));
 
+    /// <summary>
+    /// A mix for a change over time. An easing can go past 1, which means nothing for a colour, so it stays at the end.
+    /// </summary>
+    internal static SceneColor Lerp(SceneColor from, SceneColor to, double t) => from.Mix(to, Math.Clamp(t, 0, 1));
+
+    /// <summary>The same where there may be no colour. One that comes from nothing fades in.</summary>
+    internal static SceneColor? Lerp(SceneColor? from, SceneColor? to, double t)
+    {
+        t = Math.Clamp(t, 0, 1);
+
+        return (from, to) switch
+        {
+            ({ } a, { } b) => a.Mix(b, t),
+            ({ } a, null) => t == 1 ? null : a.Faded(1 - t),
+            (null, { } b) => t == 0 ? null : b.Faded(t),
+            _ => null,
+        };
+    }
+
+    /// <summary>The same colour with only a part of the opacity it has.</summary>
+    internal SceneColor Faded(double part) => new(Look, _opacity * part);
+
     /// <summary>What it looks like in a theme.</summary>
     internal (PlotColor Color, double Opacity) In(Theme theme)
     {

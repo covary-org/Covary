@@ -9,6 +9,13 @@ namespace Covary.Animate
         public static Covary.Animate.Animation Staggered(double secondsApart, [System.Runtime.CompilerServices.ParamCollection] System.Collections.Generic.IEnumerable<Covary.Animate.Animation> animations) { }
         public static Covary.Animate.Animation Together([System.Runtime.CompilerServices.ParamCollection] System.Collections.Generic.IEnumerable<Covary.Animate.Animation> animations) { }
     }
+    public sealed class Arrow : Covary.Animate.Shape
+    {
+        public Covary.Animate.Point From { get; set; }
+        public double LineWidth { get; set; }
+        public Covary.Animate.Point To { get; set; }
+        public Covary.Animate.Animation MoveTo(Covary.Animate.Point from, Covary.Animate.Point to) { }
+    }
     public readonly struct Box : System.IEquatable<Covary.Animate.Box>
     {
         public Box(double Left, double Bottom, double Right, double Top) { }
@@ -20,6 +27,44 @@ namespace Covary.Animate
         public double Top { get; init; }
         public double Width { get; }
     }
+    public sealed class Circle : Covary.Animate.FilledShape
+    {
+        public double Radius { get; set; }
+    }
+    public sealed class Curve : Covary.Animate.Shape
+    {
+        public double LineWidth { get; set; }
+        public Covary.Animate.Point At(double fraction) { }
+    }
+    public sealed class Dot : Covary.Animate.Shape
+    {
+        public double Radius { get; set; }
+    }
+    public abstract class Drawable
+    {
+        public double Angle { get; set; }
+        public Covary.Animate.Box Bounds { get; }
+        public Covary.Animate.Point Center { get; set; }
+        public int Layer { get; set; }
+        public double Opacity { get; set; }
+        public double Scale { get; set; }
+        public Covary.Animate.Animation Draw() { }
+        public Covary.Animate.Animation Erase() { }
+        public Covary.Animate.Animation FadeIn() { }
+        public Covary.Animate.Animation FadeOut() { }
+        public Covary.Animate.Animation FadeTo(double opacity) { }
+        public Covary.Animate.Animation Grow() { }
+        public Covary.Animate.Animation MoveBy(Covary.Animate.Point offset) { }
+        public Covary.Animate.Animation MoveTo(Covary.Animate.Point center) { }
+        public Covary.Animate.Animation Pulse() { }
+        public Covary.Animate.Animation Rotate(double angle, Covary.Animate.Point? about = default) { }
+        public Covary.Animate.Animation ScaleBy(double factor, Covary.Animate.Point? about = default) { }
+    }
+    public static class DrawableExtensions
+    {
+        public static Covary.Animate.Animation Change<T>(this T drawable, System.Action<T> set)
+            where T : Covary.Animate.Drawable { }
+    }
     public static class Easing
     {
         public static double Linear(double t) { }
@@ -27,6 +72,19 @@ namespace Covary.Animate
         public static double Smooth(double t) { }
         public static double SpeedUp(double t) { }
         public static double ThereAndBack(double t) { }
+    }
+    public abstract class FilledShape : Covary.Animate.Drawable
+    {
+        public Covary.Animate.SceneColor? Fill { get; set; }
+        public double LineWidth { get; set; }
+        public Covary.Animate.SceneColor? Outline { get; set; }
+    }
+    public interface ICanvas { }
+    public sealed class Picture
+    {
+        public int Height { get; }
+        public int Width { get; }
+        public string ToSvg() { }
     }
     public readonly struct Point : System.IEquatable<Covary.Animate.Point>
     {
@@ -54,6 +112,29 @@ namespace Covary.Animate
         public static Covary.Animate.Point operator -(Covary.Animate.Point a, Covary.Animate.Point b) { }
         public static Covary.Animate.Point operator /(Covary.Animate.Point a, double scalar) { }
     }
+    public sealed class Polygon : Covary.Animate.FilledShape { }
+    public sealed class Rectangle : Covary.Animate.FilledShape
+    {
+        public double Height { get; set; }
+        public double Width { get; set; }
+    }
+    public sealed class Scene : Covary.Animate.ICanvas
+    {
+        public Scene(Covary.Animate.Theme? theme = null, double width = 16, double height = 9) { }
+        public double Height { get; }
+        public System.Collections.Generic.IReadOnlyList<Covary.Animate.Drawable> Shown { get; }
+        public Covary.Animate.Theme Theme { get; }
+        public double Time { get; }
+        public double Width { get; }
+        public void Add([System.Runtime.CompilerServices.ParamCollection] System.Collections.Generic.IEnumerable<Covary.Animate.Drawable> drawables) { }
+        public T At<T>(double time, System.Func<T> read) { }
+        public Covary.Animate.Picture PictureAt(double time, int height = 1080) { }
+        public void Play([System.Runtime.CompilerServices.ParamCollection] System.Collections.Generic.IEnumerable<Covary.Animate.Animation> animations) { }
+        public void Remove([System.Runtime.CompilerServices.ParamCollection] System.Collections.Generic.IEnumerable<Covary.Animate.Drawable> drawables) { }
+        public Covary.Animate.Animation Start(Covary.Animate.Animation animation) { }
+        public void Wait(double seconds = 1) { }
+        public void WaitFor(Covary.Animate.Animation animation) { }
+    }
     public readonly struct SceneColor
     {
         public static Covary.Animate.SceneColor Apricot { get; }
@@ -69,6 +150,34 @@ namespace Covary.Animate
         public Covary.Animate.SceneColor WithOpacity(double opacity) { }
         public static Covary.Animate.SceneColor FromHex(string hex) { }
         public static Covary.Animate.SceneColor op_Implicit(Covary.Plots.PlotColor color) { }
+    }
+    public sealed class Segment : Covary.Animate.Shape
+    {
+        public Covary.Animate.Point From { get; set; }
+        public double LineWidth { get; set; }
+        public Covary.Animate.Point To { get; set; }
+        public Covary.Animate.Animation MoveTo(Covary.Animate.Point from, Covary.Animate.Point to) { }
+    }
+    public abstract class Shape : Covary.Animate.Drawable
+    {
+        public Covary.Animate.SceneColor Color { get; set; }
+        public Covary.Animate.Animation Recolor(Covary.Animate.SceneColor color) { }
+    }
+    public static class Shapes
+    {
+        extension(Covary.Animate.ICanvas canvas)
+        {
+            public Covary.Animate.Dot Dot(Covary.Animate.Point center, Covary.Animate.SceneColor? color = default, double radius = 0.09) { }
+            public Covary.Animate.Segment Segment(Covary.Animate.Point from, Covary.Animate.Point to, Covary.Animate.SceneColor? color = default, double? lineWidth = default, bool dashed = false) { }
+            public Covary.Animate.Arrow Arrow(Covary.Animate.Point to, Covary.Animate.SceneColor? color = default, double? lineWidth = default) { }
+            public Covary.Animate.Arrow Arrow(Covary.Animate.Point from, Covary.Animate.Point to, Covary.Animate.SceneColor? color = default, double? lineWidth = default) { }
+            public Covary.Animate.Circle Circle(Covary.Animate.Point center, double radius, Covary.Animate.SceneColor? fill = default, Covary.Animate.SceneColor? outline = default) { }
+            public Covary.Animate.Rectangle Rectangle(Covary.Animate.Point center, double width, double height, Covary.Animate.SceneColor? fill = default, Covary.Animate.SceneColor? outline = default) { }
+            public Covary.Animate.Rectangle Rectangle(Covary.Animate.Point corner, Covary.Animate.Point opposite, Covary.Animate.SceneColor? fill = default, Covary.Animate.SceneColor? outline = default) { }
+            public Covary.Animate.Polygon Polygon(System.Collections.Generic.IEnumerable<Covary.Animate.Point> corners, Covary.Animate.SceneColor? fill = default, Covary.Animate.SceneColor? outline = default) { }
+            public Covary.Animate.Curve Curve(System.Collections.Generic.IEnumerable<Covary.Animate.Point> points, Covary.Animate.SceneColor? color = default, double? lineWidth = default, bool dashed = false, bool arrow = false) { }
+            public Covary.Animate.Curve Curve(System.Func<double, Covary.Animate.Point> f, double from, double to, Covary.Animate.SceneColor? color = default, double? lineWidth = default, int samples = 257, bool dashed = false, bool arrow = false) { }
+        }
     }
     public enum Side
     {

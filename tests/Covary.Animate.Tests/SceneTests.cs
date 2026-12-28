@@ -1,0 +1,221 @@
+namespace Covary.Animate.Tests;
+
+public class SceneTests
+{
+    private readonly Scene _scene = new();
+
+    [Fact]
+    public void Constructor_WhenNothingIsSaid_IsSixteenByNineAtNight()
+    {
+        Assert.Equal((16, 9), (_scene.Width, _scene.Height));
+        Assert.Equal(Theme.Night, _scene.Theme);
+        Assert.Equal(0, _scene.Time);
+        Assert.Empty(_scene.Shown);
+    }
+
+    [Theory]
+    [InlineData(0, 9)]
+    [InlineData(16, -1)]
+    [InlineData(double.NaN, 9)]
+    public void Constructor_WhenASizeIsNotAboveZero_Throws(double width, double height) =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => new Scene(width: width, height: height));
+
+    [Fact]
+    public void Play_WhenAnimationsDiffer_GoesOnWhenTheLongestIsOver()
+    {
+        var (a, b) = (_scene.Dot((0, 0)), _scene.Dot((1, 0)));
+
+        _scene.Play(a.FadeIn(), b.FadeIn().Over(2).After(0.5));
+
+        Assert.Equal(2.5, _scene.Time);
+    }
+
+    [Fact]
+    public void Start_WhenTheScriptGoesOn_LetsBothHappenAtOnce()
+    {
+        var (a, b) = (_scene.Dot((0, 0)), _scene.Dot((0, 1)));
+        _scene.Add(a, b);
+
+        var slow = _scene.Start(a.MoveTo((4, 0)).Over(4).With(Easing.Linear));
+        Assert.Equal(0, _scene.Time);
+        _scene.Play(b.MoveTo((1, 1)));
+        Assert.Equal((1, 0), a.Center);
+        _scene.WaitFor(slow);
+
+        Assert.Equal(4, _scene.Time);
+        Assert.Equal((4, 0), a.Center);
+    }
+
+    [Fact]
+    public void WaitFor_WhenItIsOverAlready_LetsNoTimePass()
+    {
+        var dot = _scene.Dot((0, 0));
+        var arrival = _scene.Start(dot.FadeIn());
+        _scene.Wait(3);
+
+        _scene.WaitFor(arrival);
+
+        Assert.Equal(3, _scene.Time);
+    }
+
+    [Fact]
+    public void WaitFor_WhenItWasNeverStarted_NamesIt()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => _scene.WaitFor(_scene.Dot((0, 0)).FadeIn()));
+
+        Assert.Contains("Dot.FadeIn was never started", error.Message);
+    }
+
+    [Theory]
+    [InlineData(-1e-6)]
+    [InlineData(-3)]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    public void Wait_WhenTheTimeIsNegativeOrNotFinite_Throws(double seconds)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => _scene.Wait(seconds));
+        _scene.Wait(0);
+        Assert.Equal(0, _scene.Time);
+    }
+
+    [Fact]
+    public void At_WhenAskedInAnyOrder_ReadsTheValueOfThatTime()
+    {
+        var dot = _scene.Dot((0, 0));
+        _scene.Add(dot);
+        _scene.Play(dot.MoveTo((2, 4)).Over(2).With(Easing.Linear));
+
+        Assert.Equal((2, 4), _scene.At(2, () => dot.Center));
+        Assert.Equal((0.5, 1), _scene.At(0.5, () => dot.Center));
+        Assert.Equal(1.5, _scene.At(1.5, () => _scene.Time));
+        Assert.Equal((2, 4), dot.Center);
+    }
+
+    [Fact]
+    public void AtAndPictureAt_WhenTheTimeIsOutsideTheFilm_Throw()
+    {
+        // started, and not waited for, so the film is longer than the script has got
+        var dot = _scene.Dot((0, 0));
+        _scene.Start(dot.FadeIn().Over(2));
+        Assert.Equal(2, _scene.At(2, () => _scene.Time));
+        _scene.PictureAt(0);
+        _scene.PictureAt(2);
+
+        var error = Assert.Throws<ArgumentOutOfRangeException>(() => _scene.At(2.001, () => 0));
+        Assert.Contains("ends at 2 s", error.Message);
+        Assert.Throws<ArgumentOutOfRangeException>(() => _scene.PictureAt(-0.001));
+        Assert.Throws<ArgumentOutOfRangeException>(() => _scene.PictureAt(double.NaN));
+        Assert.Throws<ArgumentOutOfRangeException>(() => _scene.PictureAt(1, height: 0));
+    }
+
+    [Fact]
+    public void Shown_WhenThingsHaveLayers_IsInTheOrderOfDrawing()
+    {
+        var (a, b, c) = (_scene.Dot((0, 0)), _scene.Dot((1, 0)), _scene.Dot((2, 0)));
+        _scene.Add(c, a, b);
+        Assert.Equal([c, a, b], _scene.Shown);
+
+        _scene.Wait();
+        c.Layer = 1;
+        a.Layer = -1;
+
+        Assert.Equal([a, b, c], _scene.Shown);
+        Assert.Equal([c, a, b], _scene.At(0.5, () => _scene.Shown));
+    }
+
+    [Fact]
+    public void Shown_WhenSomethingComesBack_HasItOnTopFromThenOn()
+    {
+        var (a, b) = (_scene.Dot((0, 0)), _scene.Dot((1, 0)));
+        _scene.Add(a, b);
+        _scene.Wait();
+        _scene.Remove(a);
+        Assert.Equal([b], _scene.Shown);
+        _scene.Wait();
+        _scene.Add(a);
+
+        Assert.Equal([b, a], _scene.Shown);
+        Assert.Equal([a, b], _scene.At(0, () => _scene.Shown));
+    }
+
+    [Fact]
+    public void Shown_WhenSeveralComeInOnePlay_HasThemAsTheyWereWritten()
+    {
+        // the second is over first, which must not put it below
+        var (disc, arrow) = (_scene.Circle((0, 0), 1), _scene.Arrow((1, 0)));
+
+        _scene.Play(disc.Draw().Over(3), arrow.Grow());
+
+        Assert.Equal([disc, arrow], _scene.Shown);
+    }
+
+    [Fact]
+    public void PictureAt_WhenAnAnimationWasForgotten_NamesIt()
+    {
+        var dot = _scene.Dot((0, 0));
+        _scene.Add(dot);
+        var forgotten = dot.MoveTo((1, 0)).Over(2);
+
+        var error = Assert.Throws<InvalidOperationException>(() => _scene.PictureAt(0));
+        Assert.Contains("Dot.MoveTo was made and never played", error.Message);
+
+        _scene.Play(forgotten);
+        Assert.Single(_scene.PictureAt(0).Pieces);
+    }
+
+    [Fact]
+    public void PictureAt_WhenTheScriptGoesOnAfterwards_NeverChanges()
+    {
+        var dot = _scene.Dot((0, 0));
+        _scene.Add(dot);
+        var picture = _scene.PictureAt(0);
+        var svg = picture.ToSvg();
+
+        dot.Center = (3, 3);
+
+        Assert.Equal(svg, picture.ToSvg());
+        Assert.NotEqual(svg, _scene.PictureAt(0).ToSvg());
+    }
+
+    [Fact]
+    public void AddPlayStartWaitAndSetting_InsideAFunctionThatDraws_Throw()
+    {
+        var (dot, other) = (_scene.Dot((0, 0)), _scene.Dot((1, 0)));
+        _scene.Add(dot);
+        var move = dot.MoveTo((1, 1));
+
+        Action[] changes =
+        [
+            () => _scene.Add(other),
+            () => _scene.Remove(dot),
+            () => _scene.Play(move),
+            () => _scene.Start(move),
+            () => _scene.Wait(),
+            () => dot.Opacity = 0.5,
+            () => dot.FadeOut(),
+        ];
+
+        foreach (var change in changes)
+        {
+            Assert.Throws<InvalidOperationException>(() => _scene.At(0, () =>
+            {
+                change();
+
+                return 0;
+            }));
+        }
+
+        Assert.Equal([dot], _scene.Shown);
+        Assert.Equal(1, dot.Opacity);
+    }
+
+    [Fact]
+    public void AddAndPlay_WhenTheThingIsFromAnotherScene_Throw()
+    {
+        var stranger = new Scene().Dot((1, 2));
+
+        var error = Assert.Throws<ArgumentException>(() => _scene.Add(stranger));
+        Assert.Contains("The Dot at (1, 2) belongs to another scene", error.Message);
+        Assert.Throws<InvalidOperationException>(() => _scene.Play(stranger.FadeIn()));
+    }
+}

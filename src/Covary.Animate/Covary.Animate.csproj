@@ -12,9 +12,13 @@
     <InternalsVisibleTo Include="Covary.Animate.Tests" />
   </ItemGroup>
 
-  <!-- The same checks as Covary.Numerics, compiled into both, so that neither depends on what is internal in the other. -->
+  <!--
+    The same checks as Covary.Numerics, and the same way to write SVG as Covary.Plots. They are compiled into both, so
+    that neither depends on what is internal in the other.
+  -->
   <ItemGroup>
     <Compile Include="../Covary.Numerics/ValueChecks.cs" Link="ValueChecks.cs" />
+    <Compile Include="../Covary.Plots/Rendering/SvgWriter.cs" Link="Rendering/SvgWriter.cs" />
   </ItemGroup>
 
 </Project>

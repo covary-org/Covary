@@ -1,0 +1,17 @@
+namespace Covary.Animate;
+
+/// <summary>A shape with straight sides, and a corner at each of its points.</summary>
+public sealed class Polygon : FilledShape
+{
+    private readonly Point[] _corners;
+
+    internal Polygon(ICanvas canvas, Point[] corners, SceneColor? fill, SceneColor? outline)
+        : base(canvas, Box.Around(corners).Center, fill, outline)
+    {
+        var middle = Box.Around(corners).Center;
+
+        _corners = [.. corners.Select(corner => corner - middle)];
+    }
+
+    private protected override IReadOnlyList<Point> OwnCorners() => _corners;
+}
