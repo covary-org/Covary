@@ -27,7 +27,8 @@ public sealed class Live : Drawable, IScriptFunction
         _draw = draw;
         _firstKind = firstKind;
         _firstPlace = firstPlace;
-        Placement.Free.StartFrom(() => OwnPlaceOf(Given) ?? Given.Placement.Center, () => Description);
+        Placement.Free.StartFrom(
+            new LiveOrigin(Stage, () => OwnPlaceOf(Given) ?? Given.Placement.Center, () => Description));
         if (!IsForOnePicture) Stage.Functions.Add(this);
     }
 

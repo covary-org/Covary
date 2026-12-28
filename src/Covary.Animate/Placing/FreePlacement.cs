@@ -12,9 +12,6 @@ namespace Covary.Animate.Placing;
 /// </summary>
 internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point center) : Placement
 {
-    // far below anything that can be seen, and far above rounding
-    private const double Tolerance = 1e-9;
-
     private readonly Track<Point> _center =
         properties.Add(nameof(Center), center, Point.Lerp, Point.CheckFlat);
 
@@ -34,9 +31,8 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
 
     private Carrier? _carrier;
 
-    // where a function puts it, which its center goes on from. Null for anything but a Live
-    private Func<Point>? _home;
-    private Func<string> _nameOfLive = () => "";
+    // null for anything but a Live
+    private LiveOrigin? _origin;
 
     // the last change that goes to a fixed place on the canvas
     private Timing? _lastFixed;
@@ -102,7 +98,7 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     public override FreePlacement Free => this;
 
     /// <summary>Its center, angle and scale without those of its group.</summary>
-    public Similarity Own => new(Home + _center.Now, _angle.Now, _scale.Now);
+    public Similarity Own => new(Origin + _center.Now, _angle.Now, _scale.Now);
 
     /// <summary>Whether it has been moved, turned, grown, pinned or put beside something since it was made.</summary>
     public bool HasChanged => (_center.Now, _angle.Now, _scale.Now, Pinned, Beside) != ((0, 0), 0, 1, false, null);
@@ -110,8 +106,8 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     /// <summary>Where it has to be on the canvas to look the same without its group.</summary>
     public Similarity Alone => Beside is null ? new Similarity(Center, Angle, Scale) : Own;
 
-    // what is beside something stands there, wherever its function puts it
-    private Point Home => Beside is null && _home is { } find ? find() : (0, 0);
+    // where its center is counted from. What is beside something stands there, wherever its function puts it
+    private Point Origin => Beside is null && _origin is { } origin ? origin.Now : (0, 0);
 
     // what is beside something goes where that goes, and not with its own group
     private Similarity CarrierMap => Beside is { } place
@@ -132,8 +128,8 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     public void SetCenter(Point center)
     {
         CheckNotKept();
-        if (properties.Changing is { } timing) KeepHomeStill(timing);
-        Set(_center, CarrierMap.MapBack(center) - Home);
+        if (properties.Changing is { } timing) _origin?.KeepStill(timing);
+        Set(_center, CarrierMap.MapBack(center) - Origin);
     }
 
     /// <summary>The angle and the scale are set as one sees them, too.</summary>
@@ -192,9 +188,7 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     /// For a Live, which is where its function puts it until something moves it. Its center then says how far it is
     /// from there.
     /// </summary>
-    /// <param name="home">Where the function puts it now.</param>
-    /// <param name="name">For messages.</param>
-    public void StartFrom(Func<Point> home, Func<string> name) => (_home, _nameOfLive) = (home, name);
+    public void StartFrom(LiveOrigin origin) => _origin = origin;
 
     /// <summary>Puts it beside something from now on. It can move away from there, and keeps that distance.</summary>
     public void KeepBeside(Beside place)
@@ -230,7 +224,7 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     /// <summary>For a copy that has just been made.</summary>
     public void StartAt(Similarity place, bool isPinned)
     {
-        _center.StartAt(place.Center - Home);
+        _center.StartAt(place.Center - Origin);
         _angle.StartAt(place.Angle);
         _scale.StartAt(place.Scale);
         _isPinned.StartAt(isPinned);
@@ -268,36 +262,14 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     private Point FixedPoint(Point point, Timing timing)
     {
         KeepCarrierStill(timing);
-        KeepHomeStill(timing);
+        _origin?.KeepStill(timing);
 
         return canvas.Stage.Clock.At(timing.Start, () =>
         {
             CheckNotKept();
 
-            return CarrierMap.MapBack(point) - Home;
+            return CarrierMap.MapBack(point) - Origin;
         });
-    }
-
-    /// <summary>
-    /// The same for the function that says where a Live is. Nobody knows beforehand what that will give, so it is
-    /// checked as soon as the change is over.
-    /// </summary>
-    private void KeepHomeStill(Timing timing)
-    {
-        if (_home is null) return;
-
-        canvas.Stage.CheckWhenReached(timing.End, () =>
-        {
-            var (before, after) = (HomeAt(timing.Start), HomeAt(timing.End));
-            if ((after - before).Length <= Tolerance) return;
-
-            throw new InvalidOperationException(
-                $"The {_nameOfLive()} goes to a fixed place {timing}, but its function takes it from ({before.X:0.##}, "
-                + $"{before.Y:0.##}) to ({after.X:0.##}, {after.Y:0.##}) meanwhile, so it would end somewhere else. "
-                + "MoveBy goes along with that");
-        });
-
-        Point HomeAt(Moment time) => canvas.Stage.Clock.At(time, () => Home);
     }
 
     /// <summary>
