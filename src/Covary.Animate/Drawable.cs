@@ -87,18 +87,15 @@ public abstract class Drawable
     /// The smallest box around it now, in units of the scene. The width of lines is left out, and so is how much of it
     /// is there while it comes or goes. Throws for a plane without limits.
     /// </summary>
-    public Box Bounds
-    {
-        get
+    public Box Bounds => Stage.Expectations.Read(
+        () =>
         {
             CheckLimits();
 
-            return Stage.Expectations.Read(
-                () => Stage.Memory.Answer(() => Box.Around([.. PiecesOnScene().SelectMany(piece => piece.Extent)])),
-                (before, after) => before.IsNear(after),
-                () => $"the box around the {Description}");
-        }
-    }
+            return Stage.Memory.Answer(() => Box.Around([.. PiecesOnScene().SelectMany(piece => piece.Extent)]));
+        },
+        (before, after) => before.IsNear(after),
+        () => $"the box around the {Description}");
 
     internal ICanvas Canvas => Surroundings.Canvas;
 

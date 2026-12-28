@@ -137,6 +137,24 @@ public class LaterChangesTests
     }
 
     [Fact]
+    public void Change_WhenItReadsTheBoxOfALive_LeavesFreeWhatOnlyColorsThat()
+    {
+        var (glow, size) = (_scene.Number(1), _scene.Number(1));
+        var live = _scene.Live(() => _scene.Circle((0, 3), size, SceneColor.Blue.WithOpacity(glow)));
+        _scene.Add(live);
+        _scene.Start(_dot.Change(d => d.Center = (live.Bounds.Right, 3)).After(1));
+        _scene.Play(glow.To(0.5));
+        _scene.Wait(1);
+        Assert.Equal((1, 3), _dot.Center);
+
+        _scene.Start(_dot.Change(d => d.Center = (live.Bounds.Right, 3)).After(1));
+        _scene.Start(size.To(2));
+
+        var error = Assert.Throws<InvalidOperationException>(() => _scene.Wait(1));
+        Assert.Contains("worked out from the box around the Live that first gave the Circle", error.Message);
+    }
+
+    [Fact]
     public void Change_WhenItReadsItsOwnBoxAfterItHasSetItsSize_HasTheNewOne()
     {
         var box = _scene.Rectangle((0, 0), 1, 1);
