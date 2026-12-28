@@ -191,14 +191,16 @@ public sealed class Scene : ICanvas
     {
         _stage.Clock.RefuseWhileDrawing(nameof(PictureAt));
         var moment = Check(time);
-        _stage.CheckBeforePicture(moment);
+        _stage.CheckAllIsPlayed();
+        _stage.CheckBeforeLooking(moment);
 
         return new Picture(_stage.Clock.At(moment, () => SceneDrawing.Draw(_stage)), this, height);
     }
 
     /// <summary>
     /// What a function gives at a time of the film, from 0 to the end. For tests, and for measuring:
-    /// <c>scene.At(1.5, () => dot.Center)</c>. Throws where PictureAt does.
+    /// <c>scene.At(1.5, () => dot.Center)</c>. Throws where PictureAt does, but an animation that has not been played
+    /// only matters for a time after Time.
     /// </summary>
     public T At<T>(double time, Func<T> read)
     {
@@ -207,7 +209,12 @@ public sealed class Scene : ICanvas
         var moment = Check(time);
 
         // a function that draws can look at another time too, and is being checked itself
-        if (!_stage.Clock.IsDrawing) _stage.CheckBeforePicture(moment);
+        if (!_stage.Clock.IsDrawing)
+        {
+            // in Play(a.FadeIn(), b.MoveTo(scene.At(0, ...))) one is still waiting, but cannot change what has been
+            if (moment > _stage.Clock.Reached) _stage.CheckAllIsPlayed();
+            _stage.CheckBeforeLooking(moment);
+        }
 
         return _stage.Clock.At(moment, read);
     }

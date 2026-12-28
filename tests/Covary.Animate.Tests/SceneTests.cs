@@ -124,6 +124,26 @@ public class SceneTests
     }
 
     [Fact]
+    public void At_WhenAnAnimationIsNotPlayedYet_ThrowsOnlyForATimeThatItCanChange()
+    {
+        var (dot, other) = (_scene.Dot((3, 0)), _scene.Dot((0, 0)));
+        _scene.Add(dot);
+
+        // both animations are made before Play is called, and At is asked in between
+        _scene.Play(other.FadeIn(), dot.MoveTo(_scene.At(0, () => dot.Center) + (2, 0)));
+        Assert.Equal((5, 0), dot.Center);
+
+        _scene.Start(other.MoveBy((0, 1)).Over(3));
+        var forgotten = dot.MoveBy((1, 0));
+        Assert.Equal((5, 0), _scene.At(1, () => dot.Center));
+        var error = Assert.Throws<InvalidOperationException>(() => _scene.At(1.5, () => dot.Center));
+        Assert.Contains("Dot.MoveBy was made and never played", error.Message);
+
+        _scene.Start(forgotten.With(Easing.Linear));
+        Assert.Equal((5.5, 0), _scene.At(1.5, () => dot.Center));
+    }
+
+    [Fact]
     public void AtAndPictureAt_WhenTheTimeIsOutsideTheFilm_Throw()
     {
         // started, and not waited for, so the film is longer than the script has got

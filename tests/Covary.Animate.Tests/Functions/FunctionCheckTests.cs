@@ -105,11 +105,6 @@ public class FunctionCheckTests
         Assert.Contains(Advice, error.Message);
         x = 1;
         Assert.Equal((1, 0), _scene.At(0.5, () => live.Center));
-
-        _dot.MoveBy((1, 0));
-        Assert.Contains(
-            "Dot.MoveBy was made and never played",
-            Assert.Throws<InvalidOperationException>(() => _scene.At(0.5, () => live.Center)).Message);
     }
 
     [Theory]

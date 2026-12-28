@@ -47,8 +47,8 @@ internal sealed class Stage
         Expectations.CheckUntil(time);
     }
 
-    /// <summary>Throws if a picture would not be what the script says.</summary>
-    public void CheckBeforePicture(Moment time)
+    /// <summary>Throws if an animation is still waiting to be played.</summary>
+    public void CheckAllIsPlayed()
     {
         if (Animator.Unplayed is [var forgotten, ..])
         {
@@ -56,7 +56,11 @@ internal sealed class Stage
                 $"{forgotten.Name} was made and never played. Hand it to Play or Start. "
                 + "Over, After and With give a new one, so play what they give");
         }
+    }
 
+    /// <summary>Throws if what is seen at a time would not be what the script says.</summary>
+    public void CheckBeforeLooking(Moment time)
+    {
         Expectations.CheckAll();
         Functions.CheckBeforePicture(time);
     }
