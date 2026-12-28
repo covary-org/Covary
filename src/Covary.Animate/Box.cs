@@ -9,4 +9,11 @@ public readonly record struct Box(double Left, double Bottom, double Right, doub
     public double Width => Right - Left;
 
     public double Height => Top - Bottom;
+
+    /// <summary>The smallest one with all of these points in it. There has to be at least one.</summary>
+    internal static Box Around(IReadOnlyCollection<Point> points) => new(
+        points.Min(p => p.X),
+        points.Min(p => p.Y),
+        points.Max(p => p.X),
+        points.Max(p => p.Y));
 }

@@ -63,4 +63,27 @@ public readonly record struct Point(double X, double Y, double Z = 0)
 
     /// <summary>The place of a complex number in the plane: x + iy is at (x, y).</summary>
     public static implicit operator Point(Complex number) => new(number.Real, number.Imaginary);
+
+    /// <summary>Part of the way from one point to another in a straight line, and exactly the second at 1.</summary>
+    internal static Point Lerp(Point from, Point to, double t) => new(
+        double.Lerp(from.X, to.X, t),
+        double.Lerp(from.Y, to.Y, t),
+        double.Lerp(from.Z, to.Z, t));
+
+    /// <summary>Rotated about (0, 0) in the plane of x and y, anticlockwise.</summary>
+    internal Point Rotated(double angle)
+    {
+        var (sin, cos) = Math.SinCos(angle);
+
+        return new Point(cos * X - sin * Y, sin * X + cos * Y, Z);
+    }
+
+    /// <summary>Throws unless it can be put on a flat canvas: with finite coordinates, and a Z of 0.</summary>
+    internal static void CheckFlat(Point point, string name)
+    {
+        if (!double.IsFinite(point.X) || !double.IsFinite(point.Y))
+            throw new ArgumentException($"{name} is ({point.X}, {point.Y}), but must be finite", name);
+        if (point.Z != 0)
+            throw new ArgumentException($"{name} has a Z of {point.Z}, but the canvas is flat, so it must be 0", name);
+    }
 }
