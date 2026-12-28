@@ -16,7 +16,7 @@ public sealed class Camera
 
     internal Camera(Stage stage, double width, double height)
     {
-        var properties = new Properties(nameof(Camera), stage.Clock);
+        var properties = new Properties(nameof(Camera), stage.Clock, stage.Memory);
 
         _stage = stage;
         _fullWidth = width;

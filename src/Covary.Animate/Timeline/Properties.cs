@@ -3,7 +3,8 @@ namespace Covary.Animate.Timeline;
 /// <summary>All properties of one thing, so that several can be changed together.</summary>
 /// <param name="owner">For messages, such as Dot.</param>
 /// <param name="clock">Says when now is.</param>
-internal sealed class Properties(string owner, Clock clock)
+/// <param name="memory">Has what has been worked out from them.</param>
+internal sealed class Properties(string owner, Clock clock, ShortMemory memory)
 {
     private readonly List<IDraftable> _tracks = [];
 
@@ -19,7 +20,7 @@ internal sealed class Properties(string owner, Clock clock)
         var fullName = $"{owner}.{name}";
         check?.Invoke(initial, fullName);
 
-        var track = new Track<T>(fullName, initial, clock, mix, check);
+        var track = new Track<T>(fullName, initial, clock, memory, mix, check);
         _tracks.Add(track);
 
         return track;

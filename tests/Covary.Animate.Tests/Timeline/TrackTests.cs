@@ -7,7 +7,7 @@ public class TrackTests
     private readonly Clock _clock = new();
     private readonly Track<double> _track;
 
-    public TrackTests() => _track = new Track<double>("Dot.Opacity", initial: 10, _clock, double.Lerp);
+    public TrackTests() => _track = MakeTrack(_clock);
 
     [Fact]
     public void At_WhenItGoesFromOneValueToAnother_IsInBetweenOnTheWay()
@@ -154,6 +154,29 @@ public class TrackTests
         Assert.Equal(20, ValueAt(1));
         Assert.Contains("NaN at 0.5", Assert.Throws<InvalidOperationException>(() => ValueAt(0.5)).Message);
     }
+
+    [Fact]
+    public void Now_WhenSetInTheFunctionThatItWasMadeIn_BeginsWithThat()
+    {
+        var made = _clock.At(Moment.FromSeconds(1), () =>
+        {
+            var track = MakeTrack(_clock);
+            track.Now = 3;
+            track.Now = 4;
+            Assert.Equal((4, 4), (track.Now, track.At(Moment.FromSeconds(0))));
+
+            // what is asked in it is another function
+            Assert.Throws<InvalidOperationException>(() => _clock.At(Moment.FromSeconds(1), () => track.Now = 5));
+
+            return track;
+        });
+
+        Assert.Throws<InvalidOperationException>(() => _clock.At(Moment.FromSeconds(1), () => made.Now = 5));
+        Assert.Equal(4, made.Now);
+    }
+
+    private static Track<double> MakeTrack(Clock clock) =>
+        new("Dot.Opacity", initial: 10, clock, new ShortMemory(clock), double.Lerp);
 
     private void MoveBy(double amount, Timing timing) =>
         _track.Change((from, fraction) => from + fraction * amount, timing);

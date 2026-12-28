@@ -17,18 +17,17 @@ internal sealed class Cast(Clock clock)
     private readonly Dictionary<Drawable, Timing> _departures = [];
 
     /// <summary>
-    /// What there is to draw now, in that order: by layer, and within a layer by when it came in. It has the members of
-    /// a group one by one, so making a group changes nothing.
+    /// Who is there now, by when each came in. It has the members of a group one by one, so making a group changes
+    /// nothing.
     /// </summary>
-    public IReadOnlyList<Drawable> Everyone =>
-    [
-        .. _everyone
-            .Select(drawable => (Drawable: drawable, Appearance: drawable.Presence.Now))
-            .Where(it => it.Appearance.IsThere)
-            .OrderBy(it => it.Drawable.Surroundings.LayerOnScene)
-            .ThenBy(it => it.Appearance.Arrival)
-            .Select(it => it.Drawable)
-    ];
+    public IEnumerable<Drawable> ByArrival => _everyone
+        .Select(drawable => (Drawable: drawable, Appearance: drawable.Presence.Now))
+        .Where(it => it.Appearance.IsThere)
+        .OrderBy(it => it.Appearance.Arrival)
+        .Select(it => it.Drawable);
+
+    /// <summary>The same from the back to the front: by layer, and within a layer by when each came in.</summary>
+    public IReadOnlyList<Drawable> Everyone => [.. ByArrival.OrderBy(drawable => drawable.Surroundings.LayerOnScene)];
 
     /// <summary>The same without what goes away with a plane that is there, and with groups for members.</summary>
     public IReadOnlyList<Drawable> Shown =>

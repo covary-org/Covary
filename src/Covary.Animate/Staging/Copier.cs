@@ -30,7 +30,7 @@ internal sealed class Copier
         }
 
         var stage = original.Stage;
-        Drawable[] there = [.. stage.Cast.Everyone.Where(copier.Copies).OrderBy(it => it.Presence.Now.Arrival)];
+        Drawable[] there = [.. stage.Cast.ByArrival.Where(copier.Copies)];
         if (there.Length > 0) stage.Clock.RefuseWhileDrawing("Copying something that is on the scene");
         if (Array.Find(there, it => !it.Presence.Now.IsInFull) is { } partial)
         {

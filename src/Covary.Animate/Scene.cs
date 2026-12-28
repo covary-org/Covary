@@ -88,7 +88,8 @@ public sealed class Scene : ICanvas
     /// </summary>
     /// <remarks>
     /// The function may depend on Numbers, on Time and on other things in the film, and on nothing else that changes.
-    /// It can make things and read values, but not change the scene. It is asked several times, also side by side.
+    /// It can read values, make things and set what it has made, but not change the scene. It is asked several times,
+    /// also side by side.
     /// </remarks>
     public Live Live(Func<Drawable> draw) => Animate.Shapes.Live.Make(_stage, draw);
 

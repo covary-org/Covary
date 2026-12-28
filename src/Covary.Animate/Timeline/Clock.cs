@@ -76,8 +76,8 @@ internal sealed class Clock
         if (IsDrawing)
         {
             throw new InvalidOperationException(
-                $"{what} is not possible here. A function that draws can only make things and read values, and one "
-                + "given to Change can only set properties of the thing that it changes");
+                $"{what} is not possible here. A function that draws can only read values, make things and set what it "
+                + "has made. One given to Change can also set the thing that it changes");
         }
     }
 

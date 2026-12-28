@@ -20,7 +20,7 @@ public sealed class Number : IFormattable
     internal Number(Stage stage, double value)
     {
         _stage = stage;
-        _value = new Properties(nameof(Number), stage.Clock)
+        _value = new Properties(nameof(Number), stage.Clock, stage.Memory)
             .Add(nameof(Value), value, double.Lerp, ValueChecks.CheckFinite);
     }
 

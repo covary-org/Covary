@@ -315,6 +315,70 @@ public class LiveTests
     }
 
     [Fact]
+    public void Live_WhenItSetsWhatItHasMade_DrawsItLikeThat()
+    {
+        var live = _scene.Live(() =>
+        {
+            var square = _scene.Rectangle((_x, 0), 2, 2);
+            square.LineWidth = 12;
+            square.Opacity = 0.5;
+            square.Angle = Math.PI / 4 * _scene.Time;
+
+            return square;
+        });
+        _scene.Add(live);
+        _scene.Play(_x.To(3), live.MoveBy((0, 1)));
+
+        // a square on its corner after 1 s
+        var area = (Area)Assert.Single(_scene.PictureAt(1).Pieces);
+        var r = Math.Sqrt(2);
+        Near.Equal([(3, 1 - r), (3 + r, 1), (3, 1 + r), (3 - r, 1)], area.Corners);
+        Assert.Equal((12, 0.5), (area.Outline!.Value.Width, area.Opacity));
+        Assert.Equal(1, live.Opacity); // its own is another one
+    }
+
+    [Fact]
+    public void Live_WhenItPutsThingsOnALayer_DrawsThemThereAmongAllOthers()
+    {
+        var between = _scene.Circle((0, 0), 1);
+        var live = _scene.Live(() =>
+        {
+            var (above, below) = (_scene.Dot((1, 0)), _scene.Dot((2, 0)));
+            (above.Layer, below.Layer) = (2, 0);
+
+            return _scene.Group(above, below);
+        });
+        _scene.Add(live, between);
+        between.Layer = 1;
+        Assert.Equal([(2, 0), (0, 0), (1, 0)], Middles());
+
+        // and that of the Live is added
+        live.Layer = 1;
+        Assert.Equal([(2, 0), (0, 0), (1, 0)], Middles());
+        live.Layer = 2;
+        Assert.Equal([(0, 0), (2, 0), (1, 0)], Middles());
+
+        IEnumerable<Point> Middles() => _scene.PictureAt(0).Pieces.Select(piece => Box.Around(piece.Extent).Center);
+    }
+
+    [Fact]
+    public void Live_WhenItMovesSomethingAfterReadingAPlace_ForgetsTheOldOne()
+    {
+        _scene.Add(_scene.Live(() =>
+        {
+            var (dot, end) = (_scene.Dot((0, 0), radius: 0), _scene.Dot((4, 0), radius: 0));
+            var line = _scene.Segment(dot, end);
+            Assert.Equal((2, 0), line.Center);
+            dot.Center = (0, 2);
+            Assert.Equal((2, 1), line.Center);
+
+            return _scene.Group<Drawable>(dot, end, line);
+        }));
+
+        Near.Equal([(0, 2), (4, 0)], LinesAt(0)[0].Points);
+    }
+
+    [Fact]
     public void Live_ForOnePicture_AsksItsFunctionOnce()
     {
         var count = 0;

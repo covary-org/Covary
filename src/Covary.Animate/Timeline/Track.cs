@@ -8,17 +8,22 @@ namespace Covary.Animate.Timeline;
 /// <param name="name">For messages, such as Dot.Center.</param>
 /// <param name="initial">The value until the first change.</param>
 /// <param name="clock">Says when now is.</param>
+/// <param name="memory">Has what has been worked out from it.</param>
 /// <param name="mix">Gives the first value at 0, exactly the second at 1, and something in between elsewhere.</param>
 /// <param name="check">Takes a value and the name, and throws an ArgumentException if the value is not allowed.</param>
 internal sealed class Track<T>(
     string name,
     T initial,
     Clock clock,
+    ShortMemory memory,
     Func<T, T, double, T> mix,
     Action<T, string>? check = null) : IDraftable
 {
     // in the order of time
     private readonly List<Step> _steps = [];
+
+    // the function that draws in which it was made, or null if the script itself made it
+    private readonly Run? _madeIn = clock.Run;
 
     private T _initial = initial;
 
@@ -35,7 +40,8 @@ internal sealed class Track<T>(
     private Draft? _draft;
 
     /// <summary>
-    /// The value now. Setting it is a change that takes no time, or goes into the draft if one is being written.
+    /// The value now. Setting it is a change that takes no time, or goes into the draft if one is being written. In the
+    /// function that draws in which it was made, it is the first value.
     /// </summary>
     public T Now
     {
@@ -52,6 +58,13 @@ internal sealed class Track<T>(
             if (_draft is not null)
             {
                 _draft = new Draft(IsSet: true, value);
+                return;
+            }
+
+            if (_madeIn is not null && _madeIn == clock.Run)
+            {
+                StartAt(value);
+                memory.Forget();
                 return;
             }
 

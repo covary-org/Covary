@@ -207,7 +207,7 @@ public class InAFunctionTests
     }
 
     [Fact]
-    public void Property_InAFunction_CanBeReadAndNotSet()
+    public void Property_OfWhatIsThere_CanBeReadInAFunctionAndNotSet()
     {
         var count = 0;
         foreach (var thing in All)
@@ -227,9 +227,64 @@ public class InAFunctionTests
 
         // the six of every drawable, for eleven of them, and those that only some have
         Assert.True(count > 6 * 11, $"{count}");
+    }
 
-        // also on something that was made there. It can be given all that when it is made
-        Assert.Throws<InvalidOperationException>(() => Run(() => _scene.Dot((0, 0)).Radius = 1));
+    [Fact]
+    public void Property_OfWhatIsMadeInAFunction_CanBeSetThere()
+    {
+        // the same kinds as those above, and other values than they begin with
+        Dictionary<string, object> others = new()
+        {
+            ["Opacity"] = 0.5, ["Center"] = new Point(3, 4), ["Angle"] = 1.0, ["Scale"] = 2.0, ["Layer"] = 5,
+            ["Pinned"] = true, ["Color"] = SceneColor.Red, ["Fill"] = SceneColor.Red, ["Outline"] = SceneColor.Blue,
+            ["LineWidth"] = 9.0, ["Radius"] = 7.0, ["Width"] = 7.0, ["Height"] = 7.0, ["Size"] = 7.0,
+            ["From"] = new Point(8, 9), ["To"] = new Point(8, 9), ["Value"] = 7.0,
+        };
+        Func<object>[] makers =
+        [
+            () => _scene.Number(1), () => _scene.Dot((1, 2)), () => _plane.Dot((1, 2)),
+            () => _scene.Segment((0, 0), (1, 1)), () => _scene.Arrow((1, 1)), () => _scene.Curve([(0, 0), (1, 1)]),
+            () => _scene.Circle((0, 0), 1), () => _scene.Rectangle((0, 0), 1, 1),
+            () => _scene.Polygon([(0, 0), (1, 1), (2, 0)]), () => _scene.Text((0, 0), "a"), () => _scene.Plane(),
+            () => _scene.Live(() => _scene.Dot((0, 0))), () => _scene.Group(_scene.Dot((0, 0))),
+        ];
+
+        foreach (var make in makers)
+        {
+            var settable = make().GetType().GetProperties().Where(property => property.SetMethod is not null);
+            foreach (var property in settable)
+            {
+                var (before, after) = At(0.5, () =>
+                {
+                    var made = make();
+                    var first = property.GetValue(made);
+                    property.SetValue(made, others[property.Name]);
+
+                    return (first, property.GetValue(made));
+                });
+
+                Assert.NotEqual(others[property.Name], before);
+                if (after is Point place) Near.Equal((Point)others[property.Name], place);
+                else Assert.Equal(others[property.Name], after);
+            }
+        }
+    }
+
+    [Fact]
+    public void Property_OfWhatAnotherFunctionMade_CannotBeSet()
+    {
+        Dot? made = null;
+        _scene.Live(() => made = _scene.Dot((7, 0)));
+
+        // that one is over, and here the outer one is still running
+        Assert.Throws<InvalidOperationException>(() => Run(() => made!.Radius = 1));
+        Assert.Throws<InvalidOperationException>(() => _scene.Live(() =>
+        {
+            var outer = _scene.Dot((0, 0));
+            var inner = _scene.Live(() => { outer.Radius = 1; return _scene.Dot((1, 1)); });
+
+            return _scene.Group(outer, inner);
+        }));
     }
 
     [Fact]

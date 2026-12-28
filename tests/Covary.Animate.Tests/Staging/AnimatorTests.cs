@@ -14,7 +14,7 @@ public class AnimatorTests
     public AnimatorTests()
     {
         _animator = MakeAnimator(_clock);
-        _x = new Track<double>("Dot.X", initial: 0, _clock, double.Lerp);
+        _x = new Track<double>("Dot.X", initial: 0, _clock, new ShortMemory(_clock), double.Lerp);
     }
 
     [Fact]

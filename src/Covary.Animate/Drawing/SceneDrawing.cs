@@ -11,16 +11,25 @@ internal static class SceneDrawing
     {
         var camera = stage.Camera.ToPicture;
 
-        return [.. stage.Cast.Everyone.SelectMany(Draw).Select(piece => piece.Map(camera)).Where(IsVisible)];
+        // by layer after a Live has been taken apart, as its function can put something on a layer of its own
+        return
+        [
+            .. stage.Cast.ByArrival
+                .SelectMany(FindParts)
+                .OrderBy(it => it.Part.Surroundings.LayerOnScene)
+                .SelectMany(it => Draw(it.Part, it.Appearance))
+                .Select(piece => piece.Map(camera))
+                .Where(IsVisible)
+        ];
     });
 
-    private static IEnumerable<Piece> Draw(Drawable drawable)
+    private static IEnumerable<(Drawable Part, Appearance Appearance)> FindParts(Drawable drawable)
     {
         var appearance = drawable.Presence.Now;
         var opacity = drawable.Surroundings.OpacityOnScene * appearance.Opacity;
         if (opacity == 0 || appearance.Drawn == 0 || appearance.Grown == 0) return [];
 
-        return drawable.Contents.Parts.SelectMany(part => Draw(part, appearance));
+        return drawable.Contents.Parts.Select(part => (part, appearance));
     }
 
     private static IEnumerable<Piece> Draw(Drawable part, Appearance appearance)

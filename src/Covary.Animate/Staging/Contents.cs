@@ -35,13 +35,11 @@ internal sealed class Contents(Drawable drawable)
     };
 
     /// <summary>
-    /// What to draw for a leaf now, from the back to the front. The labels of what a Live gives are not on the scene,
-    /// so only here do they come up.
+    /// What to draw for a leaf now, each on its own layer. The labels of what a Live gives are not on the scene, and
+    /// only come up here.
     /// </summary>
     public IEnumerable<Drawable> Parts => drawable is Live live
-        ? live.Given.Contents.WithLabels
-            .OrderBy(it => it.Surroundings.LayerOnScene)
-            .SelectMany(it => it.Contents.Parts)
+        ? live.Given.Contents.WithLabels.SelectMany(it => it.Contents.Parts)
         : [drawable];
 
     /// <summary>The thing that one sees, which is another one for a Live.</summary>
