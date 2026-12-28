@@ -29,6 +29,8 @@ public class FunctionCheckTests
         { "Text", "Live that first gave the Text \"0\" at (0, 0) gives something else at 1.5 s" },
         { "Label", "Live beside the Dot at (1, 2) that first gave the Text \"0\" gives something else at 1.5 s" },
         { "Color", "Live that first gave the Circle at (0, 0) gives something else at 1.5 s" },
+        { "LineWidth", "Live that first gave the Circle at (0, 0) gives something else at 1.5 s" },
+        { "Dashes", "Live that first gave the Segment at (1, 0) gives something else at 1.5 s" },
         { "Apply", "function given to Apply of the Plane at (0, 0) gives something else at 1.5 s" },
         { "ApplyComplex", "function given to Apply of the Plane at (0, 0) gives something else at 1.5 s" },
         { "Easing", "easing of Dot.MoveBy gives something else at 1.5 s" },
@@ -293,6 +295,12 @@ public class FunctionCheckTests
                 break;
             case "Color":
                 _scene.Add(_scene.Live(() => _scene.Circle((0, 0), 1, SceneColor.Blue.WithOpacity(1 / (1 + value())))));
+                break;
+            case "LineWidth":
+                _scene.Add(_scene.Live(() => _scene.Circle((0, 0), 1, lineWidth: 1 + value())));
+                break;
+            case "Dashes":
+                _scene.Add(_scene.Live(() => _scene.Segment((0, 0), (2, 0), dashed: value() > 0)));
                 break;
             case "Apply":
                 animation = _plane.Apply((x, y) => (x + value(), y));

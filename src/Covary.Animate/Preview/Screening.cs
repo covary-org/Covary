@@ -14,6 +14,9 @@ internal static class Screening
 
     private static Projector? _projector;
 
+    /// <summary>Opens a page in the browser. The tests put something else here, so that none of them can.</summary>
+    public static Action<string> OpenPage { get; set; } = StartBrowser;
+
     /// <summary>Shows a film, and never comes back.</summary>
     /// <param name="scene">The film.</param>
     /// <param name="scriptPath">The file that it is written in, if anybody knows.</param>
@@ -45,7 +48,7 @@ internal static class Screening
             });
     }
 
-    private static void OpenPage(string address)
+    private static void StartBrowser(string address)
     {
         try
         {

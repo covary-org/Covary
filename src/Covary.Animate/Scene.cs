@@ -234,16 +234,21 @@ public sealed class Scene : ICanvas
     [MethodImpl(MethodImplOptions.NoInlining)]
     public void Preview()
     {
-        _stage.Clock.RefuseWhileDrawing(nameof(Preview));
-
-        // finds what is wrong with the film while there is still somebody to tell
-        PictureAt(0);
+        CheckBeforePreview();
 
         var caller = new StackFrame(skipFrames: 1, needFileInfo: true);
         Screening.Show(this, caller.GetFileName());
     }
 
     Point ICanvas.FromScene(Point point) => point;
+
+    /// <summary>Finds what is wrong with the film while there is still somebody to tell.</summary>
+    internal void CheckBeforePreview()
+    {
+        _stage.Clock.RefuseWhileDrawing(nameof(Preview));
+
+        PictureAt(0);
+    }
 
     private Moment Check(double time)
     {

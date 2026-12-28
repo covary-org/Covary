@@ -216,15 +216,18 @@ public class SceneTests
     }
 
     [Fact]
-    public void Preview_WhenThereWouldBeNoPicture_ThrowsAsPictureAtDoes()
+    public void CheckBeforePreview_WhenThereWouldBeNoPicture_ThrowsAsPictureAtDoes()
     {
         var dot = _scene.Dot((0, 0));
         _scene.Add(dot);
-        dot.MoveTo((1, 0));
+        _scene.CheckBeforePreview();
+        var move = dot.MoveTo((1, 0));
 
-        var error = Assert.Throws<InvalidOperationException>(() => _scene.Preview());
-
+        var error = Assert.Throws<InvalidOperationException>(_scene.CheckBeforePreview);
         Assert.Contains("Dot.MoveTo was made and never played", error.Message);
+
+        _scene.Play(move);
+        _scene.CheckBeforePreview();
     }
 
     [Fact]

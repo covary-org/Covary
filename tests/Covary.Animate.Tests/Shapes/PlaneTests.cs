@@ -188,6 +188,23 @@ public class PlaneTests
     }
 
     [Fact]
+    public void Apply_ForALineInAGroupThatHasGrown_BendsItAsSmoothly()
+    {
+        // from -2 + i to 2 + i, but only a tenth of that to the line itself
+        var plane = _scene.Plane(x: (-5, 5), y: (-5, 5));
+        var line = plane.Segment((-0.2, 1), (0.2, 1));
+        var group = plane.Group(line);
+        _scene.Add(plane, group);
+        group.Scale = 10;
+
+        _scene.Play(plane.Apply(z => z * z));
+
+        // a hundredth of the plane is 0.1, so there are 40 steps
+        Assert.InRange(((Line)_scene.PictureAt(1).Pieces[^1]).Points.Count, 41, 42);
+        Near.Equal(new Box(-1, -4, 3, 4), line.Bounds);
+    }
+
+    [Fact]
     public void Apply_WhenAFunctionAndAMatrixFollowEachOther_WorksOnTheResult()
     {
         var plane = _scene.Plane(x: (-1, 1), y: (-1, 1));

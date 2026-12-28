@@ -90,6 +90,19 @@ public class GroupTests
     }
 
     [Fact]
+    public void RotateAndScaleBy_AfterTheGroupHasMoved_AreAboutWhereThePointIsByThen()
+    {
+        _scene.Add(_pair);
+
+        // the group takes it from (1, 1) to (1, 3), and half a turn about (1, 1) from there to (1, -1)
+        _scene.Play(_pair.MoveBy((0, 2)), _left.Rotate(Math.PI, about: (1, 1)).After(1));
+        Near.Equal((1, -1), _left.Center);
+
+        _scene.Play(_pair.MoveBy((0, 2)), _left.ScaleBy(3, about: (1, 0)).After(1));
+        Near.Equal((1, 3), _left.Center);
+    }
+
+    [Fact]
     public void MoveBy_WhileTheGroupMovesAndTurns_AddsToThat()
     {
         _scene.Add(_pair);
@@ -390,6 +403,17 @@ public class GroupTests
         _scene.Play(_pair.Pulse());
         Near.Equal([(0.8, 1), (3.2, 1)], CentersAt(1.5));
         Assert.Equal((1, 1), _scene.At(1.5, () => _left.Center));
+    }
+
+    [Fact]
+    public void Pulse_WhileSomethingGrows_SwellsWhatThereIsOfIt()
+    {
+        var arrow = _scene.Arrow((4, 0));
+
+        _scene.Play(arrow.Grow(), arrow.Pulse());
+
+        // halfway it goes from (0, 0) to (2, 0), and swells by a fifth about its middle at (2, 0)
+        Near.Equal([(-0.4, 0), (2, 0)], ((Line)_scene.PictureAt(0.5).Pieces[0]).Points);
     }
 
     [Fact]
