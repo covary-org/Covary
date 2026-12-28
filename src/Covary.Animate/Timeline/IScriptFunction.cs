@@ -1,6 +1,4 @@
-using Covary.Animate.Timeline;
-
-namespace Covary.Animate.Functions;
+namespace Covary.Animate.Timeline;
 
 /// <summary>
 /// A function that the script has given away, and that is asked again for each picture. It may only read and make

@@ -1,6 +1,4 @@
-using Covary.Animate.Timeline;
-
-namespace Covary.Animate.Functions;
+namespace Covary.Animate.Timeline;
 
 /// <summary>
 /// One call of a function that draws, or one look at another time, and the run that it was made in. What is made in a
