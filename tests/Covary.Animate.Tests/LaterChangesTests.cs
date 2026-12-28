@@ -167,6 +167,19 @@ public class LaterChangesTests
         Assert.Equal((0, 2), box.Center);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void Change_WhenItGoesToTheBoxOfWhatItMovesAndThatMovesBefore_Throws(double seconds)
+    {
+        // it would put the middle of the group on a corner that it no longer has
+        var group = _scene.Group(_dot, _other);
+        _scene.Start(group.Change(g => g.Center = (_other.Bounds.Right, 0)).Over(seconds).After(2));
+        _scene.Start(group.MoveTo((5, 5)));
+
+        Assert.Throws<InvalidOperationException>(() => _scene.Wait(3));
+    }
+
     [Fact]
     public void Change_WhenItGoesByWhatIsOnTheScene_ThrowsIfSomethingComes()
     {

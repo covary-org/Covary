@@ -36,9 +36,13 @@ internal sealed class Expectations(Clock clock, Animator animator)
     {
         if (!clock.IsHolding) return read();
 
-        // what the change itself has set is seen here, and only happens after its start
-        if (clock.Now is var time && time > clock.Reached)
-            animator.AfterPlay(() => Expect(time, clock.At(time, read), read, isSame, () => Changed(what(), time)));
+        if (clock.Now is var start && start > clock.Reached)
+        {
+            // what the change itself sets can make a difference to this. So it is compared without that: once all of it
+            // is written, and at the last moment before it happens
+            animator.AfterPlay(() => Expect(
+                start.JustBefore, clock.At(start.JustBefore, read), read, isSame, () => Changed(what(), start)));
+        }
 
         return clock.LetGo(read);
     }

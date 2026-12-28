@@ -125,7 +125,9 @@ internal sealed class Track<T>(
         clock.NoteChange();
     }
 
-    /// <summary>Notes that a change is being worked out from the value. Throws if nobody knows from which one.</summary>
+    /// <summary>
+    /// Notes that a change goes by the value now. Throws if nobody knows whether that has been set already.
+    /// </summary>
     private void NoteReader(Timing change, Run run)
     {
         if (run.Holds && run.Time > _readAt) _readAt = run.Time;

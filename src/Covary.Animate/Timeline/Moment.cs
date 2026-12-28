@@ -17,6 +17,9 @@ internal readonly record struct Moment(long Microseconds) : IComparable<Moment>
     public static Moment FromSeconds(double seconds) =>
         new(checked((long)Math.Round(seconds * MicrosecondsPerSecond)));
 
+    /// <summary>The last moment before this one, when nothing that starts here has begun.</summary>
+    public Moment JustBefore => new(Microseconds - 1);
+
     /// <summary>The seconds between two times, rounded only once.</summary>
     public double Since(Moment earlier) => new Moment(Microseconds - earlier.Microseconds).Seconds;
 
