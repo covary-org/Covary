@@ -17,6 +17,12 @@ var model = new GaussianProcess(rbf, noiseVariance: 0.001);
 Show(GaussianProcessPictures.Band(model, x, y));
 ```
 
+```fsharp hidden
+open Covary.GaussianProcesses
+open Covary.GaussianProcesses.Kernels
+open Covary.GaussianProcesses.Means
+```
+
 A Gaussian Process (GP) is a probability distribution over functions. Think of it as a bell curve (normal distribution), but for functions rather than single values. In the picture above, the line is its best guess, and the band shows how unsure it is at each point.
 
 ## Towards Gaussian Processes
@@ -335,6 +341,19 @@ Show($"{near.Mean:F2} ± {near.StandardDeviation:F2}");
 Show($"{far.Mean:F2} ± {far.StandardDeviation:F2}");
 ```
 
+```fsharp
+let kernel =
+    Linear(slopeVariance = 1.0, interceptVariance = 1.0, center = 0.0)
+let line = GaussianProcess(kernel, noiseVariance = 0.1)
+let posterior =
+    line.Fit([| -1.0; 0.5; 1.5 |], [| -0.4; 0.9; 1.1 |])
+
+let near = posterior.PredictObservation 0.5
+let far = posterior.PredictObservation 3.0
+Show $"{near.Mean:F2} ± {near.StandardDeviation:F2}"
+Show $"{far.Mean:F2} ± {far.StandardDeviation:F2}"
+```
+
 These are the same two predictions as before. `PredictObservation` includes the noise $\sigma_n^2$, and [`Predict`](https://covary.org/library/gaussian-processes/posterior/) leaves it out.
 
 The most important observation here is that $\phi$ has bamished entirely. The predictions now depend purely on kernel evaluations between data points and the new input - and nothing else. We are now free to specify $k$ directly, and we never need to constuct an explicit feature map $\phi$. 
@@ -374,6 +393,18 @@ var trend = new GaussianProcess(
 var prior = trend.Prior([0, 1, 2]);
 Show($"m = {prior.Mean}");
 Show($"K =\n{prior.Covariance}");
+```
+
+```fsharp
+let trend =
+    GaussianProcess(
+        Rbf(lengthScale = 1.0, variance = 1.0),
+        noiseVariance = 0.1,
+        mean = LinearMean(slope = 2.0, intercept = 1.0))
+
+let prior = trend.Prior [| 0.0; 1.0; 2.0 |]
+Show $"m = {prior.Mean}"
+Show $"K =\n{prior.Covariance}"
 ```
 
 See all the [kernels](https://covary.org/library/gaussian-processes/kernels/) and [mean functions](https://covary.org/library/gaussian-processes/means/), or write your own with [`Kernel`](https://covary.org/library/gaussian-processes/kernels/kernel/) and [`IMeanFunction`](https://covary.org/library/gaussian-processes/means/i-mean-function/). You can also add and multiply kernels with `+` and `*`, for example for a pattern that repeats around a trend.
