@@ -1,3 +1,4 @@
+using Covary.Animate.Shapes;
 using System.Globalization;
 using Covary.Numerics.LinearAlgebra;
 

@@ -1,8 +1,9 @@
+using Covary.Animate.Shapes;
 using System.Globalization;
 using Covary.Animate.Drawing;
 using Covary.Numerics.LinearAlgebra;
 
-namespace Covary.Animate.Tests;
+namespace Covary.Animate.Tests.Shapes;
 
 public class LiveTests
 {

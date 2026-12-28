@@ -1,10 +1,11 @@
 using Covary.Animate.Drawing;
 using Covary.Animate.Following;
 using Covary.Animate.Geometry;
+using Covary.Animate.Staging;
 using Covary.Animate.Timeline;
 using Covary.Numerics;
 
-namespace Covary.Animate;
+namespace Covary.Animate.Shapes;
 
 /// <summary>A straight line between two points.</summary>
 public sealed class Segment : Shape

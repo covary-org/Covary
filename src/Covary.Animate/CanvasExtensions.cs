@@ -1,5 +1,6 @@
 using Covary.Animate.Following;
 using Covary.Animate.Geometry;
+using Covary.Animate.Shapes;
 using Covary.Numerics;
 
 namespace Covary.Animate;
@@ -8,7 +9,7 @@ namespace Covary.Animate;
 /// Makes shapes on any canvas, in its coordinates. Nothing shows until it is added or comes in. A colour that is left
 /// out is Ink.
 /// </summary>
-public static class Shapes
+public static class CanvasExtensions
 {
     // an arrow as thin as a line looks weak beside its head
     private const double ArrowPerLineWidth = 1.5;
@@ -189,18 +190,18 @@ public static class Shapes
             SceneColor? color = null,
             double? size = null,
             Side? anchor = null) =>
-            Animate.Live.Write(canvas, at, text, color ?? SceneColor.Ink, size, anchor);
+            Animate.Shapes.Live.Write(canvas, at, text, color ?? SceneColor.Ink, size, anchor);
 
         /// <summary>
         /// Several things of this canvas that move, turn, grow, come and go as one. They may be on the scene already,
         /// and stay as they are. Throws if there are none, or if one is in another group.
         /// </summary>
         public Group Group(params IEnumerable<Drawable> members) =>
-            new(canvas, Animate.Group.Check(canvas, members));
+            new(canvas, Animate.Shapes.Group.Check(canvas, members));
 
         /// <summary>The same for things of one kind, which its Members then have.</summary>
         public Group<T> Group<T>(params IEnumerable<T> members) where T : Drawable =>
-            new(canvas, Animate.Group.Check(canvas, members));
+            new(canvas, Animate.Shapes.Group.Check(canvas, members));
     }
 
     private static Joint Join(ICanvas canvas, Drawable from, Drawable to, double gap)

@@ -1,7 +1,8 @@
 using Covary.Animate.Drawing;
 using Covary.Animate.Geometry;
+using Covary.Animate.Staging;
 
-namespace Covary.Animate;
+namespace Covary.Animate.Shapes;
 
 /// <summary>
 /// Several things of one canvas that move, turn, grow, come and go as one. It is on the scene if one of them is, and

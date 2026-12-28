@@ -1,3 +1,4 @@
+using Covary.Animate.Shapes;
 using System.Reflection;
 using Covary.Numerics.LinearAlgebra;
 using Complex = System.Numerics.Complex;
@@ -73,23 +74,23 @@ public class InAFunctionTests
         ("Drawable.Label", () => _scene.Dot((0, 0)).Label(() => "a")),
         ("DrawableExtensions.Copy", () => _hidden.Copy()),
         ("DrawableExtensions.NextTo", () => _scene.Dot((0, 0)).NextTo(_dot, Side.Left)),
-        ("Shapes.Dot", () => _plane.Dot((0, 0))),
-        ("Shapes.Segment", () => _scene.Segment((0, 0), (1, 1))),
-        ("Shapes.Segment", () => _scene.Segment(_dot, _text)),
-        ("Shapes.Arrow", () => _scene.Arrow((1, 1))),
-        ("Shapes.Arrow", () => _scene.Arrow((0, 0), (1, 1))),
-        ("Shapes.Arrow", () => _scene.Arrow(_dot, _text)),
-        ("Shapes.Circle", () => _scene.Circle((0, 0), 1)),
-        ("Shapes.Rectangle", () => _scene.Rectangle((0, 0), 1, 1)),
-        ("Shapes.Rectangle", () => _scene.Rectangle((0, 0), (1, 1))),
-        ("Shapes.Rectangle", () => _scene.Rectangle(_dot)),
-        ("Shapes.Polygon", () => _scene.Polygon([(0, 0), (1, 1), (2, 0)])),
-        ("Shapes.Curve", () => _scene.Curve([(0, 0), (1, 1)])),
-        ("Shapes.Curve", () => _scene.Curve(t => (t, t), 0, 1)),
-        ("Shapes.Text", () => _scene.Text((0, 0), "a")),
-        ("Shapes.Text", () => _scene.Text((0, 0), () => "a")),
-        ("Shapes.Group", () => _scene.Group(_scene.Dot((0, 0)))),
-        ("Shapes.Group", () => _scene.Group<Drawable>(_scene.Dot((0, 0)))),
+        ("CanvasExtensions.Dot", () => _plane.Dot((0, 0))),
+        ("CanvasExtensions.Segment", () => _scene.Segment((0, 0), (1, 1))),
+        ("CanvasExtensions.Segment", () => _scene.Segment(_dot, _text)),
+        ("CanvasExtensions.Arrow", () => _scene.Arrow((1, 1))),
+        ("CanvasExtensions.Arrow", () => _scene.Arrow((0, 0), (1, 1))),
+        ("CanvasExtensions.Arrow", () => _scene.Arrow(_dot, _text)),
+        ("CanvasExtensions.Circle", () => _scene.Circle((0, 0), 1)),
+        ("CanvasExtensions.Rectangle", () => _scene.Rectangle((0, 0), 1, 1)),
+        ("CanvasExtensions.Rectangle", () => _scene.Rectangle((0, 0), (1, 1))),
+        ("CanvasExtensions.Rectangle", () => _scene.Rectangle(_dot)),
+        ("CanvasExtensions.Polygon", () => _scene.Polygon([(0, 0), (1, 1), (2, 0)])),
+        ("CanvasExtensions.Curve", () => _scene.Curve([(0, 0), (1, 1)])),
+        ("CanvasExtensions.Curve", () => _scene.Curve(t => (t, t), 0, 1)),
+        ("CanvasExtensions.Text", () => _scene.Text((0, 0), "a")),
+        ("CanvasExtensions.Text", () => _scene.Text((0, 0), () => "a")),
+        ("CanvasExtensions.Group", () => _scene.Group(_scene.Dot((0, 0)))),
+        ("CanvasExtensions.Group", () => _scene.Group<Drawable>(_scene.Dot((0, 0)))),
     ];
 
     /// <summary>One call for each method that would change the scene.</summary>
@@ -139,8 +140,8 @@ public class InAFunctionTests
         ("DrawableExtensions.Copy", () => _dot.Copy()),
         ("DrawableExtensions.Copy", () => _hiddenLabel.Copy()),
         ("DrawableExtensions.NextTo", () => _dot.NextTo(_text, Side.Left)),
-        ("Shapes.Group", () => _scene.Group(_hidden)),
-        ("Shapes.Group", () => _scene.Group(_scene.Dot((0, 0)), _hidden)),
+        ("CanvasExtensions.Group", () => _scene.Group(_hidden)),
+        ("CanvasExtensions.Group", () => _scene.Group(_scene.Dot((0, 0)), _hidden)),
     ];
 
     [Fact]

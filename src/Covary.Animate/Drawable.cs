@@ -2,6 +2,7 @@ using Covary.Animate.Drawing;
 using Covary.Animate.Following;
 using Covary.Animate.Functions;
 using Covary.Animate.Geometry;
+using Covary.Animate.Shapes;
 using Covary.Animate.Staging;
 using Covary.Animate.Timeline;
 using Covary.Numerics;
@@ -344,7 +345,7 @@ public abstract class Drawable
             timing => Stage.Leave(this, partly, timing),
 
             // what is in it or on it may be told to go in the same Play, and then does so in its own way
-            goesLast: this is Animate.Group or ICanvas);
+            goesLast: this is Animate.Shapes.Group or ICanvas);
 
     private IEnumerable<Piece> OwnPieces(Mapping mapping) => OwnPieces().Select(piece => piece.Map(mapping));
 

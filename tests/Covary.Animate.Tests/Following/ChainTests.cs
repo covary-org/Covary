@@ -1,3 +1,5 @@
+using Covary.Animate.Shapes;
+
 namespace Covary.Animate.Tests.Following;
 
 /// <summary>

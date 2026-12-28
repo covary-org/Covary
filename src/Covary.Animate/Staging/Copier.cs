@@ -1,6 +1,7 @@
 using Covary.Animate.Geometry;
+using Covary.Animate.Shapes;
 
-namespace Covary.Animate;
+namespace Covary.Animate.Staging;
 
 /// <summary>
 /// Copies a thing with everything in it. Copies belong to each other as the originals do: an arrow between two members

@@ -1,4 +1,6 @@
-namespace Covary.Animate.Tests;
+using Covary.Animate.Shapes;
+
+namespace Covary.Animate.Tests.Shapes;
 
 /// <summary>The two ends of an arrow, which a segment has in the same way.</summary>
 public class LineTests

@@ -1,8 +1,9 @@
 using Covary.Animate.Following;
+using Covary.Animate.Staging;
 using Covary.Animate.Timeline;
 using Covary.Numerics;
 
-namespace Covary.Animate;
+namespace Covary.Animate.Shapes;
 
 /// <summary>
 /// A rectangle, placed by its middle, which stays there when the width or the height changes. One that goes round

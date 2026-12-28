@@ -1,4 +1,5 @@
 using Covary.Animate.Drawing;
+using Covary.Animate.Shapes;
 
 namespace Covary.Animate.Tests;
 

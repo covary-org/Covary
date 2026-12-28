@@ -7,7 +7,7 @@ using Covary.Numerics;
 using Covary.Numerics.LinearAlgebra;
 using Complex = System.Numerics.Complex;
 
-namespace Covary.Animate;
+namespace Covary.Animate.Shapes;
 
 /// <summary>
 /// The coordinate plane, as a grid with a line at each whole number. It is a canvas: what is made on it is measured in

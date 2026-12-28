@@ -1,8 +1,9 @@
 using Covary.Animate.Drawing;
+using Covary.Animate.Staging;
 using Covary.Animate.Timeline;
 using Covary.Numerics;
 
-namespace Covary.Animate;
+namespace Covary.Animate.Shapes;
 
 /// <summary>A small round spot that marks a point. It stays round whatever happens to its canvas.</summary>
 public sealed class Dot : Shape

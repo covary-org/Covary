@@ -1,3 +1,5 @@
+using Covary.Animate.Shapes;
+
 namespace Covary.Animate.Tests.Staging;
 
 /// <summary>Coming and going, as a script sees it.</summary>

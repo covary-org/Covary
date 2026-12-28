@@ -1,9 +1,10 @@
 using Covary.Animate.Drawing;
 using Covary.Animate.Geometry;
+using Covary.Animate.Staging;
 using Covary.Animate.Timeline;
 using Covary.Numerics;
 
-namespace Covary.Animate;
+namespace Covary.Animate.Shapes;
 
 /// <summary>A line through many points, joined in order.</summary>
 public sealed class Curve : Shape

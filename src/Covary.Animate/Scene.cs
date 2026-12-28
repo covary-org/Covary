@@ -1,5 +1,6 @@
 using Covary.Animate.Drawing;
 using Covary.Animate.Geometry;
+using Covary.Animate.Shapes;
 using Covary.Animate.Staging;
 using Covary.Animate.Timeline;
 using Covary.Numerics;
@@ -76,7 +77,7 @@ public sealed class Scene : ICanvas
     /// The function may depend on Numbers, on Time and on other things in the film, and on nothing else that changes.
     /// It can make things and read values, but not change the scene. It is asked several times, also side by side.
     /// </remarks>
-    public Live Live(Func<Drawable> draw) => Animate.Live.Make(_stage, draw);
+    public Live Live(Func<Drawable> draw) => Animate.Shapes.Live.Make(_stage, draw);
 
     /// <summary>
     /// A grid with a line at each whole number. Without limits it goes on past the picture, up to 100 units from

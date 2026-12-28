@@ -1,4 +1,5 @@
 using Covary.Animate.Following;
+using Covary.Animate.Staging;
 
 namespace Covary.Animate;
 

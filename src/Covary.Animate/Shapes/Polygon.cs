@@ -1,4 +1,6 @@
-namespace Covary.Animate;
+using Covary.Animate.Staging;
+
+namespace Covary.Animate.Shapes;
 
 /// <summary>A shape with straight sides, and a corner at each of its points.</summary>
 public sealed class Polygon : FilledShape

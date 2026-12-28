@@ -1,7 +1,8 @@
+using Covary.Animate.Staging;
 using Covary.Animate.Timeline;
 using Covary.Numerics;
 
-namespace Covary.Animate;
+namespace Covary.Animate.Shapes;
 
 /// <summary>All points at one distance from a center.</summary>
 public sealed class Circle : FilledShape

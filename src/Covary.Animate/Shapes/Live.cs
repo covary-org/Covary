@@ -5,7 +5,7 @@ using Covary.Animate.Geometry;
 using Covary.Animate.Staging;
 using Covary.Animate.Timeline;
 
-namespace Covary.Animate;
+namespace Covary.Animate.Shapes;
 
 /// <summary>
 /// Something that a function draws again for each picture, from <see cref="Scene.Live"/>. It can come, go, move and

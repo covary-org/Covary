@@ -1,4 +1,5 @@
-using System.Numerics;
+using Covary.Animate.Shapes;
+using Complex = System.Numerics.Complex;
 
 namespace Covary.Animate.Tests.Functions;
 

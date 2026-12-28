@@ -1,10 +1,11 @@
 using Covary.Animate.Drawing;
 using Covary.Animate.Geometry;
 using Covary.Animate.Lettering;
+using Covary.Animate.Staging;
 using Covary.Animate.Timeline;
 using Covary.Numerics;
 
-namespace Covary.Animate;
+namespace Covary.Animate.Shapes;
 
 /// <summary>
 /// Words, on one line or several. They are drawn as shapes, so they look the same on every computer. Their Center is

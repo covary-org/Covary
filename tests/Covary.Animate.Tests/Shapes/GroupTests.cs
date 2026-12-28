@@ -1,6 +1,7 @@
 using Covary.Animate.Drawing;
+using Covary.Animate.Shapes;
 
-namespace Covary.Animate.Tests;
+namespace Covary.Animate.Tests.Shapes;
 
 public class GroupTests
 {

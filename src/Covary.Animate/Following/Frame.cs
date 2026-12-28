@@ -1,3 +1,4 @@
+using Covary.Animate.Staging;
 using Covary.Numerics;
 
 namespace Covary.Animate.Following;

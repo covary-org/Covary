@@ -1,7 +1,7 @@
 using Covary.Animate.Following;
 using Covary.Animate.Timeline;
 
-namespace Covary.Animate;
+namespace Covary.Animate.Shapes;
 
 /// <summary>A drawable with one colour.</summary>
 public abstract class Shape : Drawable

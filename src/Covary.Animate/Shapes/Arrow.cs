@@ -1,10 +1,11 @@
 using Covary.Animate.Drawing;
 using Covary.Animate.Following;
 using Covary.Animate.Geometry;
+using Covary.Animate.Staging;
 using Covary.Animate.Timeline;
 using Covary.Numerics;
 
-namespace Covary.Animate;
+namespace Covary.Animate.Shapes;
 
 /// <summary>
 /// A straight line with a head at its end. One shorter than its head is all head, and one of no length is not drawn.

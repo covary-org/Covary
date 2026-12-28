@@ -1,5 +1,6 @@
 using Covary.Animate.Drawing;
 using Covary.Animate.Geometry;
+using Covary.Animate.Shapes;
 using Covary.Numerics.LinearAlgebra;
 
 namespace Covary.Animate.Tests.Following;
