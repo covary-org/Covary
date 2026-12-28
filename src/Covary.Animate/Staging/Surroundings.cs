@@ -43,6 +43,9 @@ internal sealed class Surroundings(Drawable drawable, ICanvas canvas)
     /// <summary>Its opacity together with that of its groups.</summary>
     public double OpacityOnCanvas => ProductOfOpacities(WithGroups);
 
+    /// <summary>Its layer together with those of everything it is in or on.</summary>
+    public int LayerOnScene => Carriers.Sum(it => it.Layer);
+
     /// <summary>Its layer together with those of its groups.</summary>
     public int LayerOnCanvas => WithGroups.Sum(it => it.Layer);
 

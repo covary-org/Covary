@@ -21,7 +21,7 @@ internal sealed class Cast(Clock clock)
         .. _everyone
             .Select(drawable => (Drawable: drawable, Appearance: drawable.Presence.Now))
             .Where(it => it.Appearance.IsThere)
-            .OrderBy(it => it.Drawable.Surroundings.LayerOnCanvas)
+            .OrderBy(it => it.Drawable.Surroundings.LayerOnScene)
             .ThenBy(it => it.Appearance.Arrival)
             .Select(it => it.Drawable)
     ];

@@ -258,6 +258,31 @@ public class PlaneTests
     }
 
     [Fact]
+    public void Layer_OfAPlaneOrItsGroup_HoldsForWhatIsOnIt()
+    {
+        var plane = _scene.Plane(x: (-1, 1), y: (-1, 1));
+        var (dot, box) = (plane.Dot((0, 0)), plane.Rectangle((0, 0), 1, 1));
+        var word = dot.Label("a");
+        var group = _scene.Group(plane, dot);
+        var circle = _scene.Circle((0, 0), 1);
+        _scene.Add(plane, dot, box, circle);
+        Assert.Equal([plane, dot, word, box, circle], _scene.Everyone());
+
+        // the box is on the plane and not in the group, and goes up with it all the same
+        group.Layer = 1;
+        Assert.Equal([circle, plane, dot, word, box], _scene.Everyone());
+
+        plane.Layer = -2;
+        Assert.Equal([plane, dot, word, box, circle], _scene.Everyone());
+        Assert.Equal((-2, 0), (plane.Layer, dot.Layer));
+
+        // each still has its own on top of that
+        dot.Layer = 1;
+        plane.Layer = 0;
+        Assert.Equal([circle, plane, box, dot, word], _scene.Everyone());
+    }
+
+    [Fact]
     public void FadeOut_OfAPlane_TakesWhatIsOnIt()
     {
         var plane = _scene.Plane();

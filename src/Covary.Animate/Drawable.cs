@@ -68,8 +68,8 @@ public abstract class Drawable
     public double Opacity { get => _opacity.Now; set => _opacity.Now = value; }
 
     /// <summary>
-    /// Higher ones are drawn on top. Within a layer, whatever came last is on top. That of a group is added to those of
-    /// its members.
+    /// Higher ones are drawn on top. Within a layer, whatever came last is on top. That of a group or a plane is added
+    /// to those of everything in it or on it.
     /// </summary>
     public int Layer { get => _layer.Now; set => _layer.Now = value; }
 

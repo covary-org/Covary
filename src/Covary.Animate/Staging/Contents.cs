@@ -40,7 +40,7 @@ internal sealed class Contents(Drawable drawable)
     /// </summary>
     public IEnumerable<Drawable> Parts => drawable is Live live
         ? live.Given.Contents.WithLabels
-            .OrderBy(it => it.Surroundings.LayerOnCanvas)
+            .OrderBy(it => it.Surroundings.LayerOnScene)
             .SelectMany(it => it.Contents.Parts)
         : [drawable];
 
