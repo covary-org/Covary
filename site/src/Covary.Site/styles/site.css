@@ -351,6 +351,24 @@ html[data-code=fsharp] [data-both] [data-language=csharp] { display: none; }
 
         pre:has(samp) { margin-top: --spacing(1.5); }
 
+        /* a picture has space of its own below it, which would part it from its sliders */
+        [data-result]:has(.plot) + .sliders { margin-top: --spacing(-4); }
+
+        /* a picture with its words on the right. On a narrow screen they go below it */
+        > .beside {
+            > * > * + *:not(.sliders) { margin-top: --spacing(4.5); }
+
+            @media (width >= 64rem) {
+                display: grid;
+                grid-template-columns: 5fr 4fr;
+                align-items: center;
+                gap: --spacing(8);
+
+                > * { min-width: 0; }
+                .plot svg { margin-block: --spacing(2); }
+            }
+        }
+
         /* a tall sign can reach out of its line, and the box that scrolls would cut it off */
         .katex-display { padding-block: --spacing(1.5); }
 

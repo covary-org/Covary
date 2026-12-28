@@ -134,8 +134,10 @@ public sealed class MarkdownFile
     public static void Replace(Block block, string html)
     {
         var parent = block.Parent!;
-        parent[parent.IndexOf(block)] = new HtmlBlock(null) { Lines = new StringLineGroup(html) };
+        parent[parent.IndexOf(block)] = Html(html);
     }
+
+    public static HtmlBlock Html(string html) => new(null) { Lines = new StringLineGroup(html) };
 
     /// <summary>Whether a reader can choose between C# and F#.</summary>
     public bool HasFSharp { get; }

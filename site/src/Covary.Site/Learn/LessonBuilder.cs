@@ -106,6 +106,8 @@ internal sealed class LessonBuilder(
         if (file.NumberOf(block) is not null && step.Html == "")
             Report(file, block, "this figure shows nothing. Its name starts with fig-, so it gets a number");
 
+        if (MarkdownRules.IsBeside(block)) PutWordsBeside(file, block);
+
         var fsharp = MarkdownRules.IsHidden(block) ? null : FSharpBelow(block);
         (string, object)[] both = fsharp is null ? [] : [(nameof(CodeStep.FSharp), fsharp)];
 
@@ -118,6 +120,32 @@ internal sealed class LessonBuilder(
             .. both,
         ]));
         fsharp?.Parent!.Remove(fsharp);
+    }
+
+    /// <summary>
+    /// Puts what the block showed in one column, and the words below it in another. They go up to the next heading,
+    /// csharp block or details.
+    /// </summary>
+    private void PutWordsBeside(MarkdownFile file, FencedCodeBlock block)
+    {
+        var parent = block.Parent!;
+        var place = parent.IndexOf(block);
+
+        // an equation is HTML by now, but only HTML that the author wrote has a parser
+        var words = parent
+            .Skip(place + 1)
+            .TakeWhile(next => next is not (HeadingBlock or FencedCodeBlock or HtmlBlock { Parser: not null }))
+            .Count();
+        if (words == 0)
+        {
+            Report(file, block, "there are no words to go beside this. Write them right below it");
+            return;
+        }
+
+        // from the last to the first, so that the places before stay as they are
+        parent.Insert(place + 1 + words, MarkdownFile.Html("</div></div>"));
+        parent.Insert(place + 1, MarkdownFile.Html("</div><div>"));
+        parent.Insert(place, MarkdownFile.Html("<div class=\"beside\"><div>"));
     }
 
     /// <summary>The same code in F#, if it is right below. RunExamples.cs checks that it shows the same.</summary>
