@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Covary.Site.Shared.Maths;
 
 namespace Covary.Site.Tests.Shared.Maths;
 
@@ -26,6 +27,52 @@ public class EquationTests
         Assert.Contains("display=\"block\"", page);
         Assert.Contains("<msup><mi>x</mi><mn>2</mn></msup>", page);
     }
+
+    [Theory]
+    [InlineData(@"\vw\T \vx", @"\mathbf{w}^\top \mathbf{x}")]
+    [InlineData(@"\vmu", @"\boldsymbol{\mu}")]
+    [InlineData(@"\dd{y}{x}", @"\frac{d\,y}{d\,x}")]
+    public void Write_WhenAnEquationUsesAShortName_DrawsWhatItStandsFor(string shorter, string longer)
+    {
+        // the annotation is the TeX as it was typed, and the only part that may differ
+        static string Draw(string tex) =>
+            Regex.Replace(new EquationWriter().Write(tex, onItsOwn: false), "<annotation.*?</annotation>", "");
+
+        Assert.Equal(Draw(longer), Draw(shorter));
+    }
+
+    [Fact]
+    public void Write_ForEveryShortName_CanDrawIt()
+    {
+        var writer = new EquationWriter();
+
+        Assert.All(EquationWriter.Macros.Keys, name => writer.Write($"x {name}{{a}}{{b}}", onItsOwn: false));
+    }
+
+    [Theory]
+    [InlineData(@"\def\vx{x}")]
+    [InlineData(@"\newcommand{\vx}{\mathbf{x}")]
+    public void ReadMacros_WhenALineIsSomethingElse_Throws(string line) =>
+        Assert.Throws<FormatException>(() => EquationWriter.ReadMacros([line]));
+
+    [Theory]
+    [InlineData("$x^2\\T$", "Double superscript")]
+    [InlineData("$\\pdd{f}{x^2}$", "Double superscript")]
+    [InlineData("$2^\\Var$", "Got function '\\operatorname")]
+    [InlineData("$$\na\nb\nc^2\\T\n$$", "Double superscript")]
+    public void Build_WhenTheMistakeIsInsideAShortName_NamesTheEquation(string equation, string message)
+    {
+        var line = equation.StartsWith("$$") ? 4 : 3;
+
+        Assert.StartsWith(
+            $"content/Learn/Probability/CoinFlips.md({line}): {message}",
+            Assert.Single(TestSite.FindMistakes($"# Coin flips\n\n{equation}")));
+    }
+
+    [Fact]
+    public void Build_WhenAnEquationWithAShortNameHasAMistakeOfItsOwn_NamesItsLine() => Assert.Equal(
+        "content/Learn/Probability/CoinFlips.md(6): Undefined control sequence: \\heads",
+        Assert.Single(TestSite.FindMistakes("# Coin flips\n\n$$\n\\vx\\T \\vw\n+ b\n+ \\heads\n$$")));
 
     [Fact]
     public void Build_WhenAnEquationHasTwoLines_KeepsTheLineBreak()

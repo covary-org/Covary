@@ -71,7 +71,7 @@
 
 @custom-variant current (&[aria-current]);
 
-/* the one left and right edge that everything on the site keeps to, apart from the inside of a lesson */
+/* the one left and right edge that the content of a page keeps to, apart from the inside of a lesson */
 @utility edge {
     padding-inline: max(--spacing(5), 50% - var(--container-page) / 2);
 }
@@ -302,7 +302,8 @@ html[data-code=fsharp] [data-both] [data-language=csharp] { display: none; }
         li:has(> p) + li,
         > details > :not(summary) + * { margin-top: --spacing(4.5); }
 
-        > p:first-child { @apply text-lead; }
+        /* a lesson has one size, as the text of the library does */
+        &:not([data-lesson]) > p:first-child { @apply text-lead; }
 
         > h2 {
             padding-bottom: --spacing(2.5);

@@ -9,12 +9,13 @@ namespace Covary.Site.Shared.Prose;
 /// <summary>The rules for writing a page. Breaking one would give a wrong page without a warning.</summary>
 internal static class MarkdownRules
 {
-    public static IEnumerable<Mistake> Check(string file, MarkdownDocument document)
+    public static IEnumerable<Mistake> Check(string file, string text, MarkdownDocument document)
     {
         IEnumerable<(MarkdownObject Place, string Message)> mistakes =
         [
             .. CheckHeadings(document),
             .. CheckBlocks(document),
+            .. CheckFences(text, document),
             .. CheckDollars(document),
             .. CheckTags(document),
             .. CheckDetails(document),
@@ -64,6 +65,25 @@ internal static class MarkdownRules
                 yield return (block, $"write csharp instead of {block.Info}, so that this code runs");
         }
     }
+
+    /// <summary>
+    /// Checks the text itself too, because Markdig drops the words after a name in braces. It does not read a name of
+    /// one letter, and leaves it in the arguments.
+    /// </summary>
+    private static IEnumerable<(MarkdownObject, string)> CheckFences(string text, MarkdownDocument document)
+    {
+        var lines = Regex.Split(text, @"\r\n|\r|\n");
+        return document
+            .Descendants<FencedCodeBlock>()
+            .Where(block => block.Info == "csharp")
+            .Where(block => !(string.IsNullOrWhiteSpace(block.Arguments) || IsHidden(block))
+                || !Regex.IsMatch(lines[block.Line], @"csharp(\s+hidden)?(\s*\{[^}]*\})?\s*$"))
+            .Select(block => ((MarkdownObject)block,
+                "only hidden, and then a name of two letters or more in {#}, can follow csharp"));
+    }
+
+    /// <summary>Whether the page leaves out the code of a csharp block, and has only what it showed.</summary>
+    public static bool IsHidden(FencedCodeBlock block) => block.Arguments?.Trim() == "hidden";
 
     /// <summary>A block without an end runs on to the end of a later one, so it holds the start of that one.</summary>
     public static bool IsClosed(FencedCodeBlock block) =>

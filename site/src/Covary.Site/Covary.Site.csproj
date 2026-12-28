@@ -32,6 +32,7 @@
       Link="assets/%(Filename)%(Extension)"
       CopyToOutputDirectory="PreserveNewest" />
     <None Include="assets/katex/katex.min.js" Link="katex.min.js" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Shared/Maths/macros.tex" Link="macros.tex" CopyToOutputDirectory="PreserveNewest" />
     <None Include="scripts/tree.js" Link="tree.js" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../guide/*.md" LinkBase="guide" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../guide/*.svg" LinkBase="assets/guide" CopyToOutputDirectory="PreserveNewest" />

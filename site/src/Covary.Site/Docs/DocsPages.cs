@@ -5,7 +5,7 @@ using Covary.Site.Shared;
 
 namespace Covary.Site.Docs;
 
-/// <summary>Every page of the docs, but for the one at / of a site without lessons.</summary>
+/// <summary>Every page of the docs, but for the one at /.</summary>
 internal static class DocsPages
 {
     /// <summary>Adds the HTML of each page, by its address.</summary>

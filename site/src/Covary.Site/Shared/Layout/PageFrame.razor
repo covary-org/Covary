@@ -40,7 +40,7 @@
 <body class="flex min-h-screen flex-col bg-ground text-body leading-body text-ink">
     <a class="absolute z-20 m-3 bg-apricot px-4 py-2 text-navy not-focus:-translate-y-[200%]"
        href="#main:text">Skip to the main text</a>
-    <header class="navy @Sides [view-transition-name:site-header] flex min-h-16 items-center justify-between border-b border-line @(HasTree ? "sticky top-0 z-10" : "")">
+    <header class="navy px-5 [view-transition-name:site-header] flex min-h-16 items-center justify-between border-b border-line @(HasTree ? "sticky top-0 z-10" : "")">
         <Wordmark />
         <nav class="print:hidden" aria-label="Main">
             <ul class="flex gap-3 max-md:text-small md:gap-7">
@@ -50,10 +50,8 @@
                         <a class="@MenuLink" href="@address" aria-current="@CurrentAt(address)">@name</a>
                     </li>
                 }
-                @if (!Setup.HasLessons)
-                {
-                    <li><a class="@MenuLink" href="@SiteSetup.Repository">GitHub</a></li>
-                }
+                @* with Learn, the smallest phones have no room for it, and the footer has it too *@
+                <li class="@(Setup.HasLessons ? "max-[22rem]:hidden" : null)"><a class="@MenuLink" href="@SiteSetup.Repository">GitHub</a></li>
                 <li>
                     @* on a narrow screen, the icon has no room for its word *@
                     <a class="@($"{MenuLink} max-md:-mx-3 max-md:min-w-11 max-md:text-center")"
@@ -67,7 +65,7 @@
     <main class="flex-1">
         @ChildContent
     </main>
-    <PageFooter Sides="@Sides" />
+    <PageFooter />
 </body>
 </html>
 
@@ -81,9 +79,6 @@
 
     private (string Name, string Address)[] Menu =>
         Setup.HasLessons ? [Addresses.LearnStep, Addresses.LibraryStep] : [Addresses.LibraryStep];
-
-    // a site of docs reaches the sides of the window, as the tree beside a page does
-    private string Sides => Setup.HasLessons ? "edge" : "px-5";
 
     /// <summary>Where the page is, such as /learn/.</summary>
     [Parameter, EditorRequired]

@@ -130,6 +130,23 @@ public class LibraryPagesTests
     }
 
     [Fact]
+    public void Build_WithLessons_OnlyAddsLearnToTheMenuOfTheHomePage()
+    {
+        var content = new ContentFolder([new MarkdownFile("Index.md", "# Learn maths")]);
+        var createLesson = TestSite.Compile([("Index.md", "# Learn maths")]);
+        string BuildHome(bool withLessons) => TestSite.ReadPage(
+            SiteBuilder.Build(
+                content, createLesson, [TestSite.Package], TestSite.Accuracy, withDrafts: false, withLessons),
+            "/");
+
+        const string learn = """<li><a href="/learn/">Learn</a></li>""";
+        var home = BuildHome(withLessons: true);
+
+        Assert.Contains(learn, home);
+        Assert.Equal(BuildHome(withLessons: false), home.Replace(learn, ""));
+    }
+
+    [Fact]
     public void Build_WhenAPageExists_SaysItsAddressOnTheWeb()
     {
         Assert.Contains(
