@@ -1,5 +1,4 @@
 using Covary.Animate.Drawing;
-using Covary.Animate.Geometry;
 
 namespace Covary.Animate.Functions;
 
@@ -25,11 +24,12 @@ internal struct Fingerprint
         Add(point.Y);
     }
 
-    /// <summary>All that one can see of a piece in a theme.</summary>
+    /// <summary>
+    /// All that one can see of a piece in a theme. Its opacity as a whole is always 1 before it is drawn.
+    /// </summary>
     public void Add(Piece piece, Theme theme)
     {
         _hash.Add(piece.GetType());
-        Add(piece.Opacity);
         switch (piece)
         {
             case Line line:
