@@ -32,9 +32,9 @@ internal sealed class Beside
         if (side is { } given && !Enum.IsDefined(given))
             throw new ArgumentOutOfRangeException(nameof(side), side, "There is no such side");
         ValueChecks.CheckNotNegative(gap, nameof(gap));
-        thing.CheckCanBeFollowed(target.Stage);
+        thing.Followers.CheckCanHave(target.Stage);
         FollowingOrder.CheckCanFollow(thing, target);
-        target.StartToBeFollowed(thing.Stage);
+        target.Followers.Add(thing.Stage);
 
         _thing = thing;
         Target = target;

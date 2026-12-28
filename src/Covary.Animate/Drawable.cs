@@ -29,6 +29,7 @@ public abstract class Drawable
     {
         Surroundings = new Surroundings(this, canvas);
         Contents = new Contents(this);
+        Followers = new Followers(this);
         Properties = new Properties(Name, Stage.Clock);
         Placement = follows is null
             ? new FreePlacement(canvas, Properties, center)
@@ -117,11 +118,6 @@ public abstract class Drawable
     /// </summary>
     internal bool IsFromHere => _madeIn == Stage.Clock.Run;
 
-    /// <summary>
-    /// Whether a shape goes by where this is, or something in it or on it. That can be seen even if this cannot.
-    /// </summary>
-    internal bool IsFollowed { get; private set; }
-
     internal Placement Placement { get; }
 
     internal Presence Presence { get; }
@@ -131,6 +127,8 @@ public abstract class Drawable
 
     /// <summary>What is in it.</summary>
     internal Contents Contents { get; }
+
+    internal Followers Followers { get; }
 
     /// <summary>How many times larger a Pulse makes it now. Everybody else sees the same Scale all the time.</summary>
     internal double Swelling => _swelling.Now;
@@ -269,21 +267,13 @@ public abstract class Drawable
     /// <summary>Changes over time whatever a function sets on it.</summary>
     internal Animation Change(Action set) => MakeChange(nameof(Change), timing => Properties.Change(set, timing));
 
-    /// <summary>Throws unless a shape or the camera of this scene can go by where it is.</summary>
-    internal void CheckCanBeFollowed(Stage stage)
+    /// <summary>Throws if there is no box around it.</summary>
+    internal void CheckLimits()
     {
-        if (Stage != stage) throw new ArgumentException($"The {Description} belongs to another scene");
-        CheckLimits();
-    }
+        if (HasLimits) return;
 
-    /// <summary>Notes that a shape goes by where it is from now on. Throws if that cannot be.</summary>
-    internal void StartToBeFollowed(Stage stage)
-    {
-        CheckCanBeFollowed(stage);
-
-        // one that a function makes is gone after the picture
-        if (Stage.Clock.IsDrawing) return;
-        foreach (var it in Contents.Leaves.SelectMany(leaf => leaf.Surroundings.Carriers)) it.IsFollowed = true;
+        throw new InvalidOperationException(
+            $"The {Description} has no limits, so there is no box around it. Give it some, such as x: (-5, 5)");
     }
 
     /// <summary>
@@ -309,14 +299,6 @@ public abstract class Drawable
             change(timing);
             Stage.Animator.AfterPlay(() => Stage.Cast.CheckThere(this, timing.Start, "change"));
         });
-
-    private void CheckLimits()
-    {
-        if (HasLimits) return;
-
-        throw new InvalidOperationException(
-            $"The {Description} has no limits, so there is no box around it. Give it some, such as x: (-5, 5)");
-    }
 
     private Animation Enter(string name, Func<Appearance, double, Appearance> partly) =>
         Stage.Animator.Make($"{Name}.{name}", timing =>

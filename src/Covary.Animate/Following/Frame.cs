@@ -11,7 +11,7 @@ internal sealed class Frame : IFollowedPlace
 
     public Frame(ICanvas canvas, Drawable inside, double margin)
     {
-        inside.StartToBeFollowed(canvas.Stage);
+        inside.Followers.Add(canvas.Stage);
         ValueChecks.CheckNotNegative(margin, nameof(margin));
 
         _inside = inside;

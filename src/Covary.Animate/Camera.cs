@@ -74,7 +74,7 @@ public sealed class Camera
     {
         ArgumentNullException.ThrowIfNull(drawable);
         ValueChecks.CheckNotNegative(margin, nameof(margin));
-        drawable.CheckCanBeFollowed(_stage);
+        drawable.Followers.CheckCanHave(_stage);
 
         return _stage.Animator.Make("Camera.ZoomTo", timing => _stage.Animator.AfterPlay(() =>
         {
