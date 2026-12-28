@@ -77,6 +77,71 @@ public class CameraTests
     }
 
     [Fact]
+    public void ZoomTo_WhenTheThingIsToldToMoveAfterwards_ThrowsOnceTheCameraIsThere()
+    {
+        var dot = _scene.Dot((0, 0));
+        _scene.Add(dot);
+        _scene.Start(_scene.Camera.ZoomTo(dot, 1).Over(2));
+        _scene.Play(dot.MoveBy((3, 0)));
+
+        var error = Assert.Throws<InvalidOperationException>(() => _scene.Wait(1));
+
+        Assert.Contains("The Dot at (3, 0) is not where the camera goes, which was worked out for 2 s", error.Message);
+    }
+
+    [Fact]
+    public void ZoomTo_WhenTheThingMovesBeforeTheZoomStarts_ThrowsBeforeAPictureToo()
+    {
+        var dot = _scene.Dot((0, 0));
+        _scene.Add(dot);
+        _scene.Start(_scene.Camera.ZoomTo(dot, 1).After(1));
+        _scene.Play(dot.ScaleBy(2));
+
+        Assert.Throws<InvalidOperationException>(() => _scene.PictureAt(0.5));
+    }
+
+    [Fact]
+    public void ZoomTo_WhenTheThingChangesInOtherWaysOrLater_GoesThere()
+    {
+        // turned by 1, no corner of the circle is at its side, and close by it has more of them
+        var circle = _scene.Circle((3, 0), 1, SceneColor.Blue);
+        _scene.Add(circle);
+        _scene.Start(circle.Rotate(1));
+        _scene.Start(_scene.Camera.ZoomTo(circle).Over(2));
+        _scene.Play(circle.Change(c => { c.Fill = SceneColor.Red; c.LineWidth = 2; }));
+        _scene.Play(circle.FadeTo(0.5), circle.Pulse(), circle.MoveBy((0, 1)).After(1));
+
+        Assert.Equal(0, _scene.At(2, () => _scene.Camera.Center).Y, 1e-3);
+        Near.Equal((3, 1), circle.Center);
+    }
+
+    [Fact]
+    public void ZoomTo_WhenItTakesNoTime_LeavesTheThingFreeAfterThat()
+    {
+        var dot = _scene.Dot((3, 0));
+        _scene.Add(dot);
+        _scene.Play(_scene.Camera.ZoomTo(dot).Over(0));
+
+        dot.Center = (4, 0);
+        _scene.Play(dot.MoveBy((1, 0)));
+
+        Near.Equal((3, 0), _scene.Camera.Center);
+    }
+
+    [Fact]
+    public void ZoomTo_WhenSomethingInTheGroupIsPinned_NamesIt()
+    {
+        var title = _scene.Dot((0, 4));
+        title.Pinned = true;
+        var group = _scene.Group(title, _scene.Dot((3, 0)));
+        _scene.Add(group);
+
+        var error = Assert.Throws<InvalidOperationException>(() => _scene.Play(_scene.Camera.ZoomTo(group)));
+
+        Assert.Contains("The Dot at (0, 4) is pinned", error.Message);
+    }
+
+    [Fact]
     public void ZoomTo_WhenTwoRunTogether_Throws() => Assert.Contains(
         "Camera.Center already changes",
         Assert.Throws<InvalidOperationException>(

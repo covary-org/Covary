@@ -68,7 +68,8 @@ public sealed class Camera
 
     /// <summary>
     /// Goes to where a thing fills the picture, with at least this much room on each side, in units of the scene. If
-    /// the thing moves in the same Play, that is where it will be at the end. Throws if it is pinned.
+    /// the thing moves in the same Play, that is where it will be at the end. Throws if it is pinned, or if something
+    /// written later takes it elsewhere before the camera is there.
     /// </summary>
     public Animation ZoomTo(Drawable drawable, double margin = 0.5)
     {
@@ -81,6 +82,7 @@ public sealed class Camera
             var box = _stage.Clock.At(timing.End, () => FindBox(drawable));
             var (width, height) = (box.Width + 2 * margin, box.Height + 2 * margin);
             GoTo(box.Center, Math.Max(width, height / _heightPerWidth), timing);
+            KeepInPlace(drawable, timing.End);
         }));
     }
 
@@ -94,8 +96,21 @@ public sealed class Camera
         _width.ChangeTo(width, timing);
     }
 
-    private static Box FindBox(Drawable drawable) => drawable.Placement.IsPinned
-        ? throw new InvalidOperationException(
-            $"The {drawable.Description} is pinned to the picture, so the camera cannot get any closer to it")
-        : drawable.Bounds;
+    /// <summary>Throws, once the script is there, if a thing is not where the camera goes any more.</summary>
+    private void KeepInPlace(Drawable drawable, Moment time) => _stage.Expectations.Expect(
+        time,
+
+        // measured from close by, where a circle has more corners
+        _stage.Clock.At(time, () => drawable.Bounds),
+        () => drawable.Bounds,
+        (before, after) => before.IsNear(after),
+        () => new InvalidOperationException(
+            $"The {drawable.Description} is not where the camera goes, which was worked out for {time} when the zoom "
+            + "was played. Write what moves it in the same Play or before"));
+
+    private static Box FindBox(Drawable drawable) =>
+        drawable.Contents.Shapes.FirstOrDefault(it => it.Placement.IsPinned) is { } pinned
+            ? throw new InvalidOperationException(
+                $"The {pinned.Description} is pinned to the picture, so the camera cannot get any closer to it")
+            : drawable.Bounds;
 }

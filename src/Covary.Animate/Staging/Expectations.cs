@@ -38,11 +38,16 @@ internal sealed class Expectations(Clock clock, Animator animator)
         T expected,
         Func<T> read,
         Func<T, T, bool> isSame,
-        Func<InvalidOperationException> error) =>
+        Func<InvalidOperationException> error)
+    {
+        // nothing can come before it any more, and what is set at this moment is written after it
+        if (time <= clock.Reached) return;
+
         CheckWhenReached(time, () =>
         {
             if (!isSame(expected, clock.At(time, read))) throw error();
         });
+    }
 
     /// <summary>Checks what has been waiting for a time or for an earlier one.</summary>
     public void CheckUntil(Moment time)
