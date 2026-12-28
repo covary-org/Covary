@@ -41,18 +41,58 @@ internal static class GaussianProcessPictures
     /// <summary>Lines that are still likely after three points.</summary>
     public static Plot LinesAfterData()
     {
-        double[] x = [-1, 0.5, 1.5];
-        double[] y = [-0.4, 0.9, 1.1];
-
         var plot = NewLinePlot("Random lines, after three points");
-        DrawLines(plot, Lines.Fit(x, y).PredictJoint(Ends));
-        plot.Scatter(x, y, color: PlotColor.Ink);
+        DrawLines(plot, Lines.Fit(ThreeX, ThreeY).PredictJoint(Ends));
+        plot.Scatter(ThreeX, ThreeY, color: PlotColor.Ink);
         return plot;
     }
 
+    /// <summary>What a new observation would be after the three points, with the two predictions of the text.</summary>
+    public static Plot PredictionsAfterData()
+    {
+        var posterior = Lines.Fit(ThreeX, ThreeY);
+
+        // one standard deviation of a new observation, which has the noise in it too
+        (double Low, double Mean, double High) At(double x)
+        {
+            var prediction = posterior.Predict(x);
+            var deviation = Math.Sqrt(Math.Pow(prediction.StandardDeviation, 2) + NoiseVariance);
+            return (prediction.Mean - deviation, prediction.Mean, prediction.Mean + deviation);
+        }
+
+        double[] x = [.. Enumerable.Range(0, 66).Select(i => -3 + i / 10.0)];
+        var band = x.Select(At).ToArray();
+
+        var plot = new Plot { XLabel = "x", YLabel = "y" };
+        plot.FillBetween(
+            x,
+            [.. band.Select(at => at.Low)],
+            [.. band.Select(at => at.High)],
+            label: "One standard deviation",
+            PlotColor.Blue);
+        plot.Line(x, [.. band.Select(at => at.Mean)], color: PlotColor.Blue);
+
+        plot.Scatter(ThreeX, ThreeY, label: "Data", PlotColor.Ink);
+
+        // on top of the data, because the first is close to a point
+        double[] marked = [0.5, 3];
+        foreach (var place in marked)
+        {
+            var (low, _, high) = At(place);
+            plot.Line([place, place], [low, high], color: PlotColor.Rust);
+        }
+        plot.Scatter(marked, [.. marked.Select(place => At(place).Mean)], label: "Predictions", PlotColor.Rust);
+        return plot;
+    }
+
+    // the three points that the text uses all the way through
+    private static readonly double[] ThreeX = [-1, 0.5, 1.5];
+    private static readonly double[] ThreeY = [-0.4, 0.9, 1.1];
+    private const double NoiseVariance = 0.1;
+
     // a Gaussian process with this kernel is the linear regression of the text, with a prior on its slope and height
     private static readonly GaussianProcess Lines =
-        new(new Linear(slopeVariance: 1, interceptVariance: 1, center: 0), noiseVariance: 0.1);
+        new(new Linear(slopeVariance: 1, interceptVariance: 1, center: 0), NoiseVariance);
 
     // two points are enough to draw a line
     private static readonly double[] Ends = [-3, 3];

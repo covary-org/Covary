@@ -7,6 +7,7 @@ should not be trusted, is often more useful than one that cannot. This is especi
 ```csharp hidden
 using Covary.GaussianProcesses;
 using Covary.GaussianProcesses.Kernels;
+using Covary.GaussianProcesses.Means;
 
 double[] x = [1, 2, 3.5, 7, 8];
 double[] y = [0.8, 0.9, -0.4, 0.6, 1.0];
@@ -149,13 +150,13 @@ $$
 
 Multiply out the brackets, and put everything without a $\mathbf{w}$ into the constant:
 
-$$ {#eq-quadratic-expansion}
+$$
 \log p(\mathbf{w} \mid \Phi, \mathbf{y}) = -\frac{1}{2} \mathbf{w}^\top \left( \frac{1}{\sigma_n^2} \Phi^\top \Phi + \Sigma_p^{-1} \right) \mathbf{w} + \mathbf{w}^\top \left( \frac{1}{\sigma_n^2} \Phi^\top \mathbf{y} \right) + \text{const}
 $$
 
 Now do the same with the log of the Gaussian we are looking for, $\mathcal{N}(\mathbf{w} \mid \bar{\mathbf{w}}, \Sigma_{post})$:
 
-$$ {#eq-completed-square-expansion}
+$$
 \log \mathcal{N}(\mathbf{w} \mid \bar{\mathbf{w}}, \Sigma_{post}) = -\frac{1}{2} \mathbf{w}^\top \Sigma_{post}^{-1} \mathbf{w} + \mathbf{w}^\top \Sigma_{post}^{-1} \bar{\mathbf{w}} + \text{const}
 $$
 
@@ -195,7 +196,7 @@ $$
 
 The integral below does the same with every possible line. $p(\mathbf{w} \mid \Phi, \mathbf{y})$ is how likely each line is, $p(y_* \mid \mathbf{x}_*, \mathbf{w})$ is what that line predicts, and the integral adds them all up. It averages the whole distribution of $y_*$, and not only one number.
 
-The answer does not depend on $\mathbf{w}$ any more. What is left is the distribution of $y_*$ on its own, which is called the *marginal* distribution.
+The answer does not depend on $\mathbf{w}$ anymore. What is left is the distribution of $y_*$ on its own, which is called the *marginal* distribution.
 
 </details>
 
@@ -214,6 +215,10 @@ $$
 The variance has two parts. The first is our uncertainty about the weights, which gets smaller with more data. The second is the noise, which never goes away.
 
 With our three points, $\omega^2 = 1$ and $\sigma_n^2 = 0.1$, the prediction at $x = 0.5$, in the middle of the data, is $0.62 \pm 0.36$. At $x = 3$, away from the data, it is $2.14 \pm 0.59$ (each $\pm$ is one standard deviation). So the model is less sure where it has seen less, which is what we wanted at the start.
+
+```csharp hidden
+Show(GaussianProcessPictures.PredictionsAfterData(), "The mean line through three points, in a band that is narrow near them and wider away from them");
+```
 
 <details>
 <summary>Why predict the noisy observation, and not the function?</summary>
@@ -316,6 +321,22 @@ $$ {#eq-predictive-distribution-kernel}
 p(y_* \mid \mathbf{x}_*, \mathbf{X}, \mathbf{y}) = \mathcal{N}(y_* \mid \mathbf{k}_*^\top (K + \sigma_n^2 I)^{-1} \mathbf{y}, k(\mathbf{x}_*, \mathbf{x}_*) - \mathbf{k}_*^\top (K + \sigma_n^2 I)^{-1} \mathbf{k}_* + \sigma_n^2)
 $$
 
+This is also what Covary works out. With $\phi(x) = [1, x]^\top$ and $\Sigma_p = I$ the kernel is $k(x, x') = 1 + x x'$, which is the [`Linear`](https://covary.org/library/gaussian-processes/kernels/linear/) kernel in Covary. Here are our three points again, without any weights this time:
+
+```csharp
+var kernel = new Linear(
+    slopeVariance: 1, interceptVariance: 1, center: 0);
+var line = new GaussianProcess(kernel, noiseVariance: 0.1);
+var posterior = line.Fit([-1, 0.5, 1.5], [-0.4, 0.9, 1.1]);
+
+var near = posterior.PredictObservation(0.5);
+var far = posterior.PredictObservation(3);
+Show($"{near.Mean:F2} ± {near.StandardDeviation:F2}");
+Show($"{far.Mean:F2} ± {far.StandardDeviation:F2}");
+```
+
+These are the same two predictions as before. `PredictObservation` includes the noise $\sigma_n^2$, and [`Predict`](https://covary.org/library/gaussian-processes/posterior/) leaves it out.
+
 The most important observation here is that $\phi$ has bamished entirely. The predictions now depend purely on kernel evaluations between data points and the new input - and nothing else. We are now free to specify $k$ directly, and we never need to constuct an explicit feature map $\phi$. 
 
 If we now go one step futher, and now we dont have to specify a finite set of basis functions, if we allow $M \rightarrow \infty$ many basis functions, and we define $k$ to be the coresponding inner product of this limit, then the model becomes *non-parametric*. The functions complexity now grows with the data, rather than being fixed in advance ([Williams 1996](#williams-1996); [MacKay 1998](#mackay-1998)).
@@ -333,6 +354,29 @@ $$
 We write this as $f(\mathbf{x}) \sim \mathcal{GP}(m(\mathbf{x}), k(\mathbf{x}, \mathbf{x}'))$ to denote that $f$ is a random function drawn from a GP with mean $m$ and kernel $k$. The GP provides a prior directly over functions, rather than over a finite parameter vector as in the weight-space view from earlier.
 
 ## The GP Prior
+
+Placing a GP prior on $f$ gives a "prior over functions". Evaluating $f$ at any finite cllection of inputs $\mathbf{X} = \{\mathbf{x}_1, \ldots, \mathbf{x}_n\}$ gives a joint Gaussian distribution over the corresponding function values $\mathbf{f} = [f(\mathbf{x}_1), \ldots, f(\mathbf{x}_n)]^\top$,
+
+$$
+\mathbf{f} \sim \mathcal{N}(\mathbf{m}, K)
+$$
+
+where $[\mathbf{m}]_i = m(\mathbf{x}_i)$ and $K_{ij} = k(\mathbf{x}_i, \mathbf{x}_j)$. In regression, it is often standard practice to take $m(\mathbf{x}) = 0$: the training targets can then just be centred by subtracting their mean, and any residual structure is then what can be captured by the kernel. However, non-zero mean functions can be useful for encoding strong prior beliefs about the function shape, such as a linear or polynomial trend.
+
+In Covary, a [`GaussianProcess`](https://covary.org/library/gaussian-processes/gaussian-process/) takes the kernel $k$ and the mean $m$, which is 0 if you leave it out. `Prior` then gives the joint Gaussian above, at any inputs you like:
+
+```csharp
+var trend = new GaussianProcess(
+    new Rbf(lengthScale: 1, variance: 1),
+    noiseVariance: 0.1,
+    new LinearMean(slope: 2, intercept: 1));
+
+var prior = trend.Prior([0, 1, 2]);
+Show($"m = {prior.Mean}");
+Show($"K =\n{prior.Covariance}");
+```
+
+See all the [kernels](https://covary.org/library/gaussian-processes/kernels/) and [mean functions](https://covary.org/library/gaussian-processes/means/), or write your own with [`Kernel`](https://covary.org/library/gaussian-processes/kernels/kernel/) and [`IMeanFunction`](https://covary.org/library/gaussian-processes/means/i-mean-function/). You can also add and multiply kernels with `+` and `*`, for example for a pattern that repeats around a trend.
 
 
 
