@@ -23,8 +23,10 @@ public sealed class Rectangle : FilledShape
         double height,
         SceneColor? fill,
         SceneColor? outline,
+        double? lineWidth = null,
+        bool dashed = false,
         Frame? frame = null)
-        : base(canvas, center, fill, outline, frame)
+        : base(canvas, center, fill, outline, lineWidth, dashed, frame)
     {
         _frame = frame;
         _width = Properties.Add(nameof(Width), width, double.Lerp, ValueChecks.CheckNotNegative);
@@ -48,7 +50,7 @@ public sealed class Rectangle : FilledShape
     }
 
     private protected override FilledShape CopyOutline(Copier copier) => new Rectangle(
-        copier.CopyOrSame(Canvas), (0, 0), Width, Height, Fill, Outline, _frame?.Copy(copier));
+        copier.CopyOrSame(Canvas), (0, 0), Width, Height, Fill, Outline, frame: _frame?.Copy(copier));
 
     private void SetSize(Track<double> size, double value)
     {

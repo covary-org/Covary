@@ -65,13 +65,15 @@ scene.Play(plane.Apply(Matrix<double>.From([[1, 1], [0, 1]])).Over(3));
 scene.Preview();
 ```
 
+To write the name of a shape, as in `List<Rectangle>` or a method that gives a `Group`, add `using Covary.Animate.Shapes`. Making shapes works without it.
+
 A `Mark` gives a moment a name, and shows up on the bar. For something longer, see [half a minute about determinants](https://github.com/covary-org/Covary/blob/main/examples/Determinant/Program.cs).
 
 | To | Use |
 | --- | --- |
 | Make shapes | `Dot`, `Segment`, `Arrow`, `Circle`, `Rectangle`, `Polygon`, `Curve` |
 | Write words | `Text`, `Label` |
-| Put things together | `Group`, `NextTo`, `Plane` |
+| Put things together | `Group`, `NextTo`, `Plane`, and `Rectangle` round one or several things |
 | Bring them in, and take them away | `Draw`, `Grow`, `FadeIn`, `FadeOut`, `Erase`, or `Add` and `Remove` at once |
 | Move and change them | `MoveTo`, `MoveBy`, `Rotate`, `ScaleBy`, `FadeTo`, `Recolor`, `Pulse`, `Change` |
 | Follow a value | `Number`, `Live` |

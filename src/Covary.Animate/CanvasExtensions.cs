@@ -79,9 +79,18 @@ public static class CanvasExtensions
             lineWidth ?? ArrowPerLineWidth * canvas.Stage.Theme.LineWidth,
             new Joint(canvas, from, to, gap));
 
-        /// <summary>A circle. With no fill and no outline it is outlined in Ink, and so are the shapes below.</summary>
-        public Circle Circle(Point center, double radius, SceneColor? fill = null, SceneColor? outline = null) =>
-            new(canvas, center, radius, fill, outline);
+        /// <summary>
+        /// A circle. With no fill and no outline it is outlined in Ink, and so are the shapes below. The line width and
+        /// the dashes are those of the outline, and throw if there is only a fill.
+        /// </summary>
+        public Circle Circle(
+            Point center,
+            double radius,
+            SceneColor? fill = null,
+            SceneColor? outline = null,
+            double? lineWidth = null,
+            bool dashed = false) =>
+            new(canvas, center, radius, fill, outline, lineWidth, dashed);
 
         /// <summary>A rectangle around its middle.</summary>
         public Rectangle Rectangle(
@@ -89,19 +98,23 @@ public static class CanvasExtensions
             double width,
             double height,
             SceneColor? fill = null,
-            SceneColor? outline = null) =>
-            new(canvas, center, width, height, fill, outline);
+            SceneColor? outline = null,
+            double? lineWidth = null,
+            bool dashed = false) =>
+            new(canvas, center, width, height, fill, outline, lineWidth, dashed);
 
         /// <summary>A rectangle between two opposite corners.</summary>
         public Rectangle Rectangle(
             Point corner,
             Point opposite,
             SceneColor? fill = null,
-            SceneColor? outline = null)
+            SceneColor? outline = null,
+            double? lineWidth = null,
+            bool dashed = false)
         {
             var box = Box.Around(Polyline.Check([corner, opposite], atLeast: 2, "corners"));
 
-            return new Rectangle(canvas, box.Center, box.Width, box.Height, fill, outline);
+            return canvas.Rectangle(box.Center, box.Width, box.Height, fill, outline, lineWidth, dashed);
         }
 
         /// <summary>
@@ -112,16 +125,40 @@ public static class CanvasExtensions
             Drawable around,
             double margin = 0.15,
             SceneColor? fill = null,
-            SceneColor? outline = null)
+            SceneColor? outline = null,
+            double? lineWidth = null,
+            bool dashed = false)
         {
             ArgumentNullException.ThrowIfNull(around);
 
-            return new Rectangle(canvas, (0, 0), 0, 0, fill, outline, new Frame(canvas, around, margin));
+            return canvas.Rectangle([around], margin, fill, outline, lineWidth, dashed);
+        }
+
+        /// <summary>
+        /// The same round several things, which stay as they are and need not be in a group. Throws if there are none.
+        /// </summary>
+        public Rectangle Rectangle(
+            IEnumerable<Drawable> around,
+            double margin = 0.15,
+            SceneColor? fill = null,
+            SceneColor? outline = null,
+            double? lineWidth = null,
+            bool dashed = false)
+        {
+            ArgumentNullException.ThrowIfNull(around);
+            var frame = new Frame(canvas, [.. around], margin);
+
+            return new Rectangle(canvas, (0, 0), 0, 0, fill, outline, lineWidth, dashed, frame);
         }
 
         /// <summary>A shape with these corners. Throws if there are fewer than three.</summary>
-        public Polygon Polygon(IEnumerable<Point> corners, SceneColor? fill = null, SceneColor? outline = null) =>
-            new(canvas, Polyline.Check(corners, atLeast: 3, nameof(corners)), fill, outline);
+        public Polygon Polygon(
+            IEnumerable<Point> corners,
+            SceneColor? fill = null,
+            SceneColor? outline = null,
+            double? lineWidth = null,
+            bool dashed = false) =>
+            new(canvas, Polyline.Check(corners, atLeast: 3, nameof(corners)), fill, outline, lineWidth, dashed);
 
         /// <summary>
         /// Joins points in order, perhaps with an arrowhead at the last. Throws if there are fewer than two.
@@ -194,7 +231,7 @@ public static class CanvasExtensions
 
         /// <summary>
         /// Several things of this canvas that move, turn, grow, come and go as one. They may be on the scene already,
-        /// and stay as they are. Throws if there are none, or if one is in another group.
+        /// and stay as they are. Throws if there are none, or if one is in a group already, as it never leaves that.
         /// </summary>
         public Group Group(params IEnumerable<Drawable> members) =>
             new(canvas, Animate.Shapes.Group.Check(canvas, members));

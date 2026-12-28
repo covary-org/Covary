@@ -51,6 +51,14 @@ public class SvgPictureTests
     }
 
     [Fact]
+    public void ToSvg_WhenAnOutlineIsDashed_ScalesTheDashesInTheSameWay()
+    {
+        _scene.Add(_scene.Rectangle((0, 0), 1, 1, SceneColor.Blue, SceneColor.Ink, lineWidth: 8, dashed: true));
+
+        AssertHas(Drawn("path"), ("stroke-dasharray", "28 20"), ("stroke-width", "8"));
+    }
+
+    [Fact]
     public void ToSvg_WhenAShapeIsFilledAndOutlined_KeepsTheirOpacitiesApart()
     {
         var square = _scene.Rectangle((0, 0), (1, 1), SceneColor.Apricot.WithOpacity(0.25), SceneColor.Rust);

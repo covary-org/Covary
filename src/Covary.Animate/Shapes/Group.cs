@@ -66,7 +66,8 @@ public class Group : Drawable
             if (member.Surroundings.Container is not null)
             {
                 throw new ArgumentException(
-                    $"The {member.Description} is in another group already. Put that group in this one instead",
+                    $"The {member.Description} is in a group already, and stays in that. Put the whole group in this "
+                    + "one instead",
                     nameof(members));
             }
 

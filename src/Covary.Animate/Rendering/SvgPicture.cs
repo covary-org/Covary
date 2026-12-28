@@ -98,6 +98,7 @@ internal sealed class SvgPicture
                 .. Paint("stroke", area.Outline?.Color),
                 ("stroke-width", Number(ToPixels(area.Outline?.Width ?? 0))),
                 ("stroke-linejoin", "round"),
+                .. area.Outline is { IsDashed: true } outline ? [Dashes(outline)] : Array.Empty<(string, string)>(),
                 .. Opacity("opacity", area.Opacity),
             ]);
     }

@@ -24,7 +24,7 @@ public class CopyTests
         [
             _scene.Circle((1, 2), 0.7, SceneColor.Blue),
             _scene.Rectangle((1, 2), 3, 1, outline: SceneColor.Red),
-            _scene.Polygon([(0, 0), (1, 3), (5, 2)], SceneColor.Blue, SceneColor.Red),
+            _scene.Polygon([(0, 0), (1, 3), (5, 2)], SceneColor.Blue, SceneColor.Red, dashed: true),
         ];
         var plane = _scene.Plane(x: (0, 3), y: (0, 1), color: SceneColor.Blue, center: (1, 1), unit: 2);
         foreach (var shape in shapes) shape.LineWidth = 9;

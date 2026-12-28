@@ -7,8 +7,14 @@ public sealed class Polygon : FilledShape
 {
     private readonly Point[] _corners;
 
-    internal Polygon(ICanvas canvas, Point[] corners, SceneColor? fill, SceneColor? outline)
-        : base(canvas, Box.Around(corners).Center, fill, outline)
+    internal Polygon(
+        ICanvas canvas,
+        Point[] corners,
+        SceneColor? fill,
+        SceneColor? outline,
+        double? lineWidth = null,
+        bool dashed = false)
+        : base(canvas, Box.Around(corners).Center, fill, outline, lineWidth, dashed)
     {
         var middle = Box.Around(corners).Center;
 

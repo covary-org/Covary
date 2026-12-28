@@ -16,8 +16,15 @@ public sealed class Circle : FilledShape
 
     private readonly Track<double> _radius;
 
-    internal Circle(ICanvas canvas, Point center, double radius, SceneColor? fill, SceneColor? outline)
-        : base(canvas, center, fill, outline) =>
+    internal Circle(
+        ICanvas canvas,
+        Point center,
+        double radius,
+        SceneColor? fill,
+        SceneColor? outline,
+        double? lineWidth = null,
+        bool dashed = false)
+        : base(canvas, center, fill, outline, lineWidth, dashed) =>
         _radius = Properties.Add(nameof(Radius), radius, double.Lerp, ValueChecks.CheckNotNegative);
 
     /// <summary>In the units of its canvas, before Scale makes it larger. Throws if it is below 0.</summary>

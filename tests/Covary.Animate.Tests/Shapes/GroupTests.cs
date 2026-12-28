@@ -414,7 +414,7 @@ public class GroupTests
 
         AssertRefused("at least one member", []);
         AssertRefused("members[1] is null", [_scene.Dot((0, 0)), null!]);
-        AssertRefused("The Dot at (1, 1) is in another group already", [_left]);
+        AssertRefused("The Dot at (1, 1) is in a group already, and stays in that", [_left]);
         AssertRefused("The Dot at (7, 7) is on another canvas", [stranger]);
         AssertRefused("The Dot at (4, 4) is on another canvas", [plane.Dot((4, 4))]);
         var twice = _scene.Dot((5, 5));

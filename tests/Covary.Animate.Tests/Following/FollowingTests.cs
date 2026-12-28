@@ -143,6 +143,26 @@ public class FollowingTests
     }
 
     [Fact]
+    public void Rectangle_RoundSeveralThings_FollowsAllOfThem()
+    {
+        // from (-4, -1) to (-2, 1), and from (2, -0.5) to (4, 0.5)
+        var frame = _scene.Rectangle([_circle, _box], margin: 0.5);
+        _scene.Add(_circle, _box, frame);
+        Near.Equal(new Box(-4.5, -1.5, 4.5, 1.5), frame.Bounds);
+
+        _scene.Play(_box.MoveBy((0, 3)), _circle.MoveBy((1, 0)));
+        Near.Equal(new Box(-3.5, -1.5, 4.5, 4), frame.Bounds);
+
+        // they can be in groups, or framed again
+        _scene.Group(_circle, _box).Center += (1, 0);
+        Near.Equal(new Box(-2.5, -1.5, 5.5, 4), frame.Bounds);
+        Near.Equal(new Box(-3, -2, 6, 4.5), _scene.Rectangle([_circle, frame], margin: 0.5).Bounds);
+        Assert.Contains(
+            "around 2 things from the Circle at (-1, 0) to the Rectangle at (4, 3)",
+            Assert.Throws<InvalidOperationException>(() => frame.MoveBy((1, 0))).Message);
+    }
+
+    [Fact]
     public void Arrow_FromSomethingPinned_GoesToItWhereverTheCameraIs()
     {
         _circle.Pinned = true;
@@ -200,6 +220,10 @@ public class FollowingTests
         Assert.Contains(
             "another scene", Assert.Throws<ArgumentException>(() => _scene.Segment(_box, stranger)).Message);
         Assert.Throws<ArgumentException>(() => _scene.Rectangle(stranger));
+        Assert.Throws<ArgumentException>(() => _scene.Rectangle([_box, stranger]));
+        Assert.Throws<ArgumentException>(() => _scene.Rectangle([]));
+        Assert.Contains(
+            "around[1] is null", Assert.Throws<ArgumentException>(() => _scene.Rectangle([_box, null!])).Message);
         Assert.Throws<InvalidOperationException>(() => _scene.Rectangle(_scene.Plane()));
         Assert.Throws<ArgumentOutOfRangeException>(() => _scene.Arrow(_circle, _box, gap: -0.1));
         Assert.Throws<ArgumentOutOfRangeException>(() => _scene.Rectangle(_box, margin: -0.1));

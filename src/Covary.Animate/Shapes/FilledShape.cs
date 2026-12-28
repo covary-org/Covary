@@ -12,22 +12,33 @@ public abstract class FilledShape : Drawable
     private readonly Track<SceneColor?> _fill;
     private readonly Track<SceneColor?> _outline;
     private readonly Track<double> _lineWidth;
+    private bool _isDashed;
 
     private protected FilledShape(
         ICanvas canvas,
         Point center,
         SceneColor? fill,
         SceneColor? outline,
+        double? lineWidth = null,
+        bool dashed = false,
         IFollowedPlace? follows = null)
         : base(canvas, center, follows)
     {
+        if (fill is not null && outline is null && (lineWidth is not null || dashed))
+        {
+            throw new ArgumentException(
+                "The line width and the dashes are for the outline, and there is only a fill. Give an outline too",
+                nameof(outline));
+        }
+
         // with neither there would be nothing to see
         var line = fill is null ? outline ?? SceneColor.Ink : outline;
 
         _fill = Properties.Add(nameof(Fill), fill, SceneColor.Lerp);
         _outline = Properties.Add(nameof(Outline), line, SceneColor.Lerp);
         _lineWidth = Properties.Add(
-            nameof(LineWidth), Stage.Theme.LineWidth, double.Lerp, ValueChecks.CheckPositive);
+            nameof(LineWidth), lineWidth ?? Stage.Theme.LineWidth, double.Lerp, ValueChecks.CheckPositive);
+        _isDashed = dashed;
     }
 
     /// <summary>The colour of its inside, or null if one can see through it.</summary>
@@ -42,13 +53,14 @@ public abstract class FilledShape : Drawable
     internal override SceneColor ColorOfLabel => Outline ?? Fill ?? SceneColor.Ink;
 
     internal sealed override IReadOnlyList<Piece> OwnPieces() =>
-        [new Area(OwnCorners(), Fill, Outline is { } color ? new Stroke(color, LineWidth) : null)];
+        [new Area(OwnCorners(), Fill, Outline is { } color ? new Stroke(color, LineWidth, _isDashed) : null)];
 
     internal sealed override Drawable CopyShape(Copier copier)
     {
         var copy = CopyOutline(copier);
         copy._outline.StartAt(Outline); // both may have been taken away
         copy._lineWidth.StartAt(LineWidth);
+        copy._isDashed = _isDashed;
 
         return copy;
     }

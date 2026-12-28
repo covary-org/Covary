@@ -72,6 +72,45 @@ public class ShapesTests
         }
     }
 
+    [Fact]
+    public void FilledShapes_WhenGivenALineWidthAndDashes_HaveAnOutlineLikeThat()
+    {
+        var around = _scene.Dot((3, 3));
+        FilledShape[] shapes =
+        [
+            _scene.Circle((0, 0), 1, lineWidth: 2, dashed: true),
+            _scene.Rectangle((0, 0), 1, 1, lineWidth: 2, dashed: true),
+            _scene.Rectangle((0, 0), (1, 1), lineWidth: 2, dashed: true),
+            _scene.Rectangle(around, lineWidth: 2, dashed: true),
+            _scene.Rectangle([around], lineWidth: 2, dashed: true),
+            _scene.Polygon([(0, 0), (1, 0), (0, 1)], lineWidth: 2, dashed: true),
+        ];
+        foreach (var shape in shapes)
+        {
+            Assert.Equal(new Stroke(SceneColor.Ink, 2, IsDashed: true), ((Area)shape.OwnPieces()[0]).Outline);
+            shape.LineWidth = 3;
+            Assert.Equal(3, shape.LineWidth);
+        }
+    }
+
+    [Fact]
+    public void FilledShapes_WhenThereIsOnlyAFill_RefuseALineWidthAndDashes()
+    {
+        var error = Assert.Throws<ArgumentException>(
+            () => _scene.Circle((0, 0), 1, SceneColor.Blue, lineWidth: 2));
+        Assert.Contains("there is only a fill. Give an outline too", error.Message);
+        Assert.Throws<ArgumentException>(() => _scene.Rectangle((0, 0), 1, 1, SceneColor.Blue, dashed: true));
+
+        _scene.Circle((0, 0), 1, SceneColor.Blue, SceneColor.Ink, lineWidth: 2);
+
+        // an outline that comes later is allowed, and one that is there can be taken away
+        var circle = _scene.Circle((0, 0), 1, SceneColor.Blue);
+        circle.LineWidth = 2;
+        circle.Outline = SceneColor.Ink;
+        circle.Outline = null;
+        circle.Copy();
+    }
+
     [Theory]
     [InlineData(1, 1, 4, 3)]
     [InlineData(4, 1, 1, 3)]
@@ -135,6 +174,7 @@ public class ShapesTests
             () => _scene.Circle((0, 0), radius: double.NaN),
             () => _scene.Rectangle((0, 0), width: 1, height: -1),
             () => _scene.Rectangle((0, 0), bad),
+            () => _scene.Rectangle((0, 0), 1, 1, lineWidth: 0),
             () => _scene.Polygon([(0, 0), (1, 1)]),
             () => _scene.Polygon([(0, 0), (1, 1), bad]),
             () => _scene.Curve([(0, 0)]),
