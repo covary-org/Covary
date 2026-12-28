@@ -26,6 +26,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Lettering/letters.txt" LogicalName="letters.txt" />
     <EmbeddedResource Include="Lettering/kerning.txt" LogicalName="kerning.txt" />
+    <EmbeddedResource Include="Preview/preview.html" LogicalName="preview.html" />
     <None Update="Lettering/Inter.OFL.txt" Pack="true" PackagePath="/" />
   </ItemGroup>
 

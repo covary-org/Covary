@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Preview</title>
+<link rel="icon" href="data:,">
+<style>
+  /* the colours of Theme.Night, until the film says which ones it has */
+  :root {
+    --background: #141b30;
+    --ink: #e8e5dc;
+    --quiet: #b7c0d5;
+    --faint: #3c4a68;
+    --blue: #a9caff;
+    --red: #ff8088;
+    --shape: calc(16 / 9);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    margin: 0;
+    padding: 16px;
+    gap: 12px;
+    background: var(--background);
+    color: var(--quiet);
+    font: 15px/1.4 system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* the picture is as large as the window allows. It has to have its own shape, or things beyond its edges are seen */
+  main { flex: 1; min-height: 0; container-type: size; display: grid; place-items: center; }
+  #picture { width: min(100cqw, 100cqh * var(--shape)); aspect-ratio: var(--shape); outline: 1px solid var(--faint); }
+  #picture svg { display: block; width: 100%; height: 100%; }
+
+  #controls { display: flex; align-items: center; gap: 16px; }
+
+  button { border: 0; padding: 0; background: none; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 2px; }
+
+  #play { width: 28px; height: 28px; color: var(--ink); }
+  #play svg { display: block; fill: currentColor; }
+
+  /* the handle is 16 pixels wide and never leaves the bar, so its middle goes from 8 pixels to 8 before the end */
+  #timeline { position: relative; flex: 1; height: 28px; }
+  #bar {
+    --played: 0%;
+    appearance: none;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    background: linear-gradient(to right, var(--blue) var(--played), var(--faint) var(--played))
+      8px 50% / calc(100% - 16px) 4px no-repeat;
+    cursor: pointer;
+  }
+  #bar::-webkit-slider-thumb {
+    appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--ink);
+  }
+  #bar::-moz-range-thumb { border: 0; width: 16px; height: 16px; border-radius: 50%; background: var(--ink); }
+
+  .mark { position: absolute; top: -8px; width: 12px; height: 16px; transform: translateX(-50%); }
+  .mark::before { content: ""; display: block; width: 3px; height: 10px; margin: auto; background: var(--quiet); }
+  .mark:hover::before { background: var(--ink); }
+
+  #clock { color: var(--ink); white-space: nowrap; }
+  #mouse { min-width: 9em; text-align: right; white-space: nowrap; }
+
+  /* two lines high whatever is in it, so that the picture stays where it is */
+  #words { min-height: 2.8em; margin: 0; }
+  #words b { margin-right: 0.8em; color: var(--ink); font-weight: 600; }
+  #words.trouble { color: var(--red); }
+</style>
+</head>
+<body>
+<main><div id="picture"></div></main>
+<div id="controls">
+  <button id="play" aria-label="Play"><svg viewBox="0 0 28 28"><path/></svg></button>
+  <div id="timeline">
+    <input id="bar" type="range" min="0" max="0" step="any" value="0" aria-label="Time in seconds">
+  </div>
+  <span id="clock"></span>
+  <span id="mouse"></span>
+</div>
+<p id="words" role="status"></p>
+
+<script>
+"use strict";
+
+const picturesPerSecond = 60;
+
+// a browser has at most six connections to one address, and one of them is for news of the film
+const maxRequests = 5;
+
+// pictures are asked for up to half a second before they are due
+const maxAhead = 30;
+
+const find = id => document.getElementById(id);
+const [picture, play, timeline, bar, clock, mouse, words] =
+  ["picture", "play", "timeline", "bar", "clock", "mouse", "words"].map(find);
+
+let film = null;          // what the server says about the film
+let time = 0;             // the second of the film that the page is at
+let started = null;       // while it plays: when it was at second 0, on the clock of the browser
+let goesOn = false;       // whether it plays again once the bar is let go, or the script is back
+
+// ----- pictures -----
+
+let requests = 0;         // how many are being worked out now
+let latest = null;        // the time that was asked for last
+let count = 0;            // how many have been asked for so far
+let outdated = 0;         // answers up to this number are of no use any more
+let ready = [];           // while it plays: those that have come and are not due yet
+let shown = null;
+let playedTo = -1;        // the time of the last one that was shown while it plays
+let delay = 50;           // how long one takes, in milliseconds, on average over the last few
+
+/** Asks for the pictures that are needed now. Called whenever that may have changed. */
+function askForPictures() {
+  while (film && requests < maxRequests) {
+    const next = started === null ? time : nextToPlay();
+    if (next === null || next === latest) return;
+    latest = next;
+    load(next);
+  }
+}
+
+/** The time of the next picture while the film plays, or null if there are enough. */
+function nextToPlay() {
+  // one that would come too late is left out, and so are some in between if the server cannot keep up
+  const first = Math.ceil((time + delay / 1000) * picturesPerSecond);
+  const step = Math.ceil(delay / 1000 * picturesPerSecond / maxRequests);
+  const next = latest === null ? first : Math.max(first, Math.round(latest * picturesPerSecond) + step);
+
+  return next > first + maxAhead ? null : Math.min(next / picturesPerSecond, film.end);
+}
+
+async function load(when) {
+  const number = ++count;
+  const begin = performance.now();
+  requests++;
+  const answer = await fetchPicture(when);
+  requests--;
+  delay += (performance.now() - begin - delay) / 8;
+
+  if (number > outdated && answer !== null) {
+    if (started === null) {
+      outdated = number;
+      show(answer);
+    } else {
+      ready.push(answer);
+    }
+  }
+  askForPictures();
+}
+
+/** A picture, or what is wrong with it. Null if there is another film by now, or no server. */
+async function fetchPicture(when) {
+  try {
+    const answer = await fetch(`/picture/${film.id}/${when}`);
+    const text = await answer.text();
+    if (answer.status === 410) return null;
+    if (!answer.ok) return { time: when, svg: "", trouble: `There is no picture at ${when.toFixed(2)} s. ${text}` };
+    const [x, y, width] = answer.headers.get("Camera").split(" ").map(Number);
+
+    return { time: when, svg: text, trouble: null, camera: { x, y, width } };
+  } catch {
+    return null;
+  }
+}
+
+function show(next) {
+  shown = next;
+  picture.innerHTML = next.svg;
+  showMouse();
+  showWords();
+}
+
+/** Forgets what has been asked for, because the film goes on somewhere else. */
+function startAnew() {
+  outdated = count;
+  latest = null;
+  ready = [];
+  playedTo = -1;
+}
+
+// ----- playing -----
+
+function start() {
+  if (!film || started !== null) return;
+  if (time >= film.end) time = 0;
+  started = performance.now() - 1000 * time;
+  startAnew();
+  showControls();
+  requestAnimationFrame(goOn);
+}
+
+function stop() {
+  if (started === null) return;
+  started = null;
+  startAnew();
+  showControls();
+  askForPictures();
+}
+
+/** The next moment of a film that plays. The browser calls it each time before it draws the page. */
+function goOn(now) {
+  if (started === null) return;
+  time = Math.min(Math.max(time, (now - started) / 1000), film.end);
+  if (time === film.end) return stop();
+
+  // the last one that is due. Older ones are left out, also if they come later
+  const due = ready.filter(next => next.time <= time).sort((a, b) => a.time - b.time).at(-1);
+  ready = ready.filter(next => next.time > time);
+  if (due?.time > playedTo) {
+    playedTo = due.time;
+    show(due);
+  }
+
+  askForPictures();
+  showControls();
+  requestAnimationFrame(goOn);
+}
+
+/** Goes to a time and stays there. While the bar is dragged, only the newest picture is ever asked for. */
+function goTo(next) {
+  stop();
+  time = Math.min(Math.max(next, 0), film?.end ?? 0);
+  showControls();
+  askForPictures();
+}
+
+/** The same, and remembers whether it was playing. */
+function jumpTo(next) {
+  goesOn ||= started !== null;
+  goTo(next);
+}
+
+function goOnAgain() {
+  if (goesOn) start();
+  goesOn = false;
+}
+
+// ----- news of the film -----
+
+let waiting = null;       // why the film is not the newest
+let waitingSince = 0;
+let isLooking = false;
+
+async function lookForNews() {
+  if (isLooking) return;
+  isLooking = true;
+  try {
+    const news = await (await fetch("/film")).json();
+    if (news.id !== film?.id) take(news);
+    wait(news.waiting);
+  } catch {
+    if (started !== null) {
+      goesOn = true;
+      stop();
+    }
+    wait("It is not running. If it should be, the terminal says why");
+  }
+  isLooking = false;
+}
+
+/** Shows a new film at the second where the old one was. */
+function take(news) {
+  film = news;
+  document.title = `${film.program} - preview`;
+  for (const [name, color] of Object.entries(film.colors))
+    document.documentElement.style.setProperty(`--${name}`, color);
+  document.documentElement.style.setProperty("--shape", film.width / film.height);
+  bar.max = film.end;
+  placeMarks();
+
+  time = Math.min(time, film.end);
+  startAnew();
+  showControls();
+  goOnAgain();
+  askForPictures();
+}
+
+function wait(reason) {
+  if (reason !== waiting) waitingSince = performance.now();
+  waiting = reason;
+  showWords();
+}
+
+// ----- what is written on the page -----
+
+function showControls() {
+  play.ariaLabel = started === null ? "Play" : "Pause";
+  play.querySelector("path").setAttribute("d", started === null ? "M7 4v20l17-10z" : "M6 4h6v20h-6zM16 4h6v20h-6z");
+  if (!film) return;
+
+  bar.value = time;
+  bar.style.setProperty("--played", `${film.end > 0 ? 100 * time / film.end : 0}%`);
+
+  // spaces as wide as a digit keep the bar from getting shorter when the time gets longer
+  const end = film.end.toFixed(2);
+  clock.textContent = `${time.toFixed(2).padStart(end.length, "\u2007")} / ${end} s`;
+  showWords();
+}
+
+/** Under the bar is what is wrong or, if all is well, the mark that the film is at and what is said there. */
+function showWords() {
+  // between saving a script and the new film there is always a moment, and nobody needs to hear of that
+  const isWaiting = waiting && performance.now() - waitingSince > 800;
+  const trouble = isWaiting ? `Waiting for the script. ${waiting}` : shown?.trouble;
+  const mark = film?.marks.findLast(mark => mark.time <= time);
+  const text = trouble ?? (mark ? `${mark.name}\n${mark.narration ?? ""}` : "");
+  if (words.dataset.text === text) return;
+
+  words.dataset.text = text;
+  words.className = trouble ? "trouble" : "";
+  words.textContent = trouble ?? mark?.narration ?? "";
+  if (trouble || !mark) return;
+  const name = document.createElement("b");
+  name.textContent = mark.name;
+  words.prepend(name);
+}
+
+function placeMarks() {
+  timeline.querySelectorAll(".mark").forEach(mark => mark.remove());
+  for (const mark of film.marks) {
+    const button = document.createElement("button");
+    const share = film.end > 0 ? mark.time / film.end : 0;
+    button.className = "mark";
+    button.title = `${mark.name}, ${mark.time.toFixed(2)} s`;
+    button.style.left = `calc(8px + (100% - 16px) * ${share})`;
+    button.onclick = () => { jumpTo(mark.time); goOnAgain(); };
+    timeline.append(button);
+  }
+}
+
+// ----- the mouse and the keys -----
+
+let pointer = null;
+
+/** Where the mouse is, in units of the scene, as the camera sees it in this picture. */
+function showMouse() {
+  mouse.textContent = "";
+  if (!pointer || !shown?.camera) return;
+
+  const box = picture.getBoundingClientRect();
+  const unitsPerPixel = shown.camera.width / box.width;
+  const x = shown.camera.x + (pointer.x - box.left - box.width / 2) * unitsPerPixel;
+  const y = shown.camera.y - (pointer.y - box.top - box.height / 2) * unitsPerPixel;
+  mouse.textContent = `(${withTwoDigits(x)}, ${withTwoDigits(y)})`;
+}
+
+// adding 0 makes 0 of -0, which would be written as -0.00
+const withTwoDigits = value => (Math.round(100 * value) / 100 + 0).toFixed(2);
+
+picture.onpointermove = event => { pointer = { x: event.clientX, y: event.clientY }; showMouse(); };
+picture.onpointerleave = () => { pointer = null; showMouse(); };
+
+const playOrStop = () => started === null ? start() : stop();
+play.onclick = playOrStop;
+
+bar.oninput = () => jumpTo(bar.valueAsNumber);
+bar.onchange = bar.onpointerup = goOnAgain;
+
+document.addEventListener("keydown", event => {
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+  // a button that has the focus takes the space bar for itself
+  if (event.key === " " && !event.target.closest("button")) playOrStop();
+  else if (event.key === "ArrowRight") goTo((Math.floor(time * picturesPerSecond + 1e-6) + 1) / picturesPerSecond);
+  else if (event.key === "ArrowLeft") goTo((Math.ceil(time * picturesPerSecond - 1e-6) - 1) / picturesPerSecond);
+  else return;
+  event.preventDefault();
+});
+
+// once clicked, a button gives the focus back, or the space bar would click it again. With the keyboard it stays
+document.addEventListener("click", event => {
+  if (event.detail > 0) event.target.closest("button")?.blur();
+});
+
+showControls();
+lookForNews();
+
+// four times a second. In a page that cannot be seen, timers of its own may run only once a minute, and a new film
+// would find nobody there and open a second page. Those of a worker go on
+const ticks = "setInterval(() => postMessage(null), 250)";
+new Worker(URL.createObjectURL(new Blob([ticks]))).onmessage = lookForNews;
+</script>
+</body>
+</html>
