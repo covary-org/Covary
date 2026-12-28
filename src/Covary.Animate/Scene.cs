@@ -57,6 +57,9 @@ public sealed class Scene : ICanvas
 
     Mapping ICanvas.OnScene => Mapping.Identity;
 
+    /// <summary>A number that can change during the film. Throws unless it is finite.</summary>
+    public Number Number(double value) => new(_stage, value);
+
     /// <summary>
     /// A grid with a line at each whole number. Without limits it goes on past the picture, up to 100 units from
     /// (0, 0). The center is where the middle of it is on the scene, and the unit is how long 1 is there.

@@ -103,6 +103,14 @@ namespace Covary.Animate
         public new System.Collections.Generic.IReadOnlyList<T> Members { get; }
     }
     public interface ICanvas { }
+    public sealed class Number : System.IFormattable
+    {
+        public double Value { get; set; }
+        public Covary.Animate.Animation To(double value) { }
+        public override string ToString() { }
+        public string ToString(string? format, System.IFormatProvider? provider) { }
+        public static double op_Implicit(Covary.Animate.Number number) { }
+    }
     public sealed class Picture
     {
         public int Height { get; }
@@ -162,6 +170,7 @@ namespace Covary.Animate
         public double Width { get; }
         public void Add([System.Runtime.CompilerServices.ParamCollection] System.Collections.Generic.IEnumerable<Covary.Animate.Drawable> drawables) { }
         public T At<T>(double time, System.Func<T> read) { }
+        public Covary.Animate.Number Number(double value) { }
         public Covary.Animate.Picture PictureAt(double time, int height = 1080) { }
         public Covary.Animate.Plane Plane([System.Runtime.CompilerServices.TupleElementNames(new string[] {
                 "Min",
