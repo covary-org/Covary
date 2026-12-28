@@ -9,17 +9,35 @@ namespace Covary.Animate.Timeline;
 /// <param name="initial">The value until the first change.</param>
 /// <param name="clock">Says when now is.</param>
 /// <param name="mix">Gives the first value at 0, exactly the second at 1, and something in between elsewhere.</param>
-internal sealed class Track<T>(string name, T initial, Clock clock, Func<T, T, double, T> mix)
+/// <param name="check">Takes a value and the name, and throws an ArgumentException if the value is not allowed.</param>
+internal sealed class Track<T>(
+    string name,
+    T initial,
+    Clock clock,
+    Func<T, T, double, T> mix,
+    Action<T, string>? check = null) : IDraftable
 {
     // in the order of time
     private readonly List<Step> _steps = [];
 
-    /// <summary>The value now. Setting it is a change that takes no time.</summary>
+    // what has been set while a draft is being written, and null at any other time
+    private Draft? _draft;
+
+    /// <summary>
+    /// The value now. Setting it is a change that takes no time, or goes into the draft if one is being written.
+    /// </summary>
     public T Now
     {
-        get => At(clock.Now);
+        get => _draft is { IsSet: true } draft ? draft.Value : At(clock.Now);
         set
         {
+            check?.Invoke(value, name);
+            if (_draft is not null)
+            {
+                _draft = new Draft(IsSet: true, value);
+                return;
+            }
+
             clock.RefuseWhileDrawing($"Setting {name}");
             ChangeTo(value, Timing.Jump(clock.Now));
         }
@@ -29,7 +47,17 @@ internal sealed class Track<T>(string name, T initial, Clock clock, Func<T, T, d
     {
         var last = _steps.FindLastIndex(step => step.Timing.Start <= time);
 
-        return last < 0 ? initial : _steps[last].At(time);
+        return last < 0 ? initial : InRange(_steps[last].At(time), time);
+    }
+
+    public void StartDraft() => _draft = new Draft(IsSet: false, initial);
+
+    public Action<Timing>? EndDraft()
+    {
+        var draft = _draft;
+        _draft = null;
+
+        return draft is { IsSet: true } set ? timing => ChangeTo(set.Value, timing) : null;
     }
 
     /// <summary>Goes to a value, through those in between.</summary>
@@ -56,8 +84,26 @@ internal sealed class Track<T>(string name, T initial, Clock clock, Func<T, T, d
             _steps[i] = _steps[i] with { From = i == 0 ? initial : _steps[i - 1].Last };
     }
 
+    // the values at both ends were checked when they were given, so only an easing can go outside of the range
+    private T InRange(T value, Moment time)
+    {
+        try
+        {
+            check?.Invoke(value, name);
+
+            return value;
+        }
+        catch (ArgumentException error)
+        {
+            throw new InvalidOperationException(
+                $"The easing takes {name} out of its range at {time}. {error.Message}", error);
+        }
+    }
+
     private InvalidOperationException Overlap(Timing existing, Timing added) =>
         new($"{name} already changes {existing}, so it cannot also change {added}");
+
+    private readonly record struct Draft(bool IsSet, T Value);
 
     private sealed record Step(T From, Func<T, double, T> Change, Timing Timing)
     {

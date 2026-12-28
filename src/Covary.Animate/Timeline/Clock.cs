@@ -45,7 +45,8 @@ internal sealed class Clock
         if (_picture.Value is not null)
         {
             throw new InvalidOperationException(
-                $"{what} is not possible inside a function that draws, which can only make things and read values");
+                $"{what} is not possible here. A function that draws can only make things and read values, and one "
+                + "given to Change can only set properties of the thing that it changes");
         }
     }
 }
