@@ -66,16 +66,20 @@ internal static class MarkdownRules
         }
     }
 
-    /// <summary>Checks the text itself, because Markdig drops the words after a name in braces.</summary>
+    /// <summary>
+    /// Checks the text itself too, because Markdig drops the words after a name in braces. It does not read a name of
+    /// one letter, and leaves it in the arguments.
+    /// </summary>
     private static IEnumerable<(MarkdownObject, string)> CheckFences(string text, MarkdownDocument document)
     {
-        var lines = text.Split('\n');
+        var lines = Regex.Split(text, @"\r\n|\r|\n");
         return document
             .Descendants<FencedCodeBlock>()
             .Where(block => block.Info == "csharp")
-            .Where(block => !Regex.IsMatch(lines[block.Line], @"csharp(\s+hidden)?(\s*\{[^}]*\})?\s*$"))
+            .Where(block => !(string.IsNullOrWhiteSpace(block.Arguments) || IsHidden(block))
+                || !Regex.IsMatch(lines[block.Line], @"csharp(\s+hidden)?(\s*\{[^}]*\})?\s*$"))
             .Select(block => ((MarkdownObject)block,
-                "only hidden, and then a name such as {#flips}, can follow csharp"));
+                "only hidden, and then a name of two letters or more in {#}, can follow csharp"));
     }
 
     /// <summary>Whether the page leaves out the code of a csharp block, and has only what it showed.</summary>
