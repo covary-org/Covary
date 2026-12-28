@@ -93,6 +93,18 @@ jobs:
           rm houses.txt houses.svg
           dotnet run --configuration Release --no-build > houses.txt
           git diff --exit-code houses.txt houses.svg
+      - name: Check that the example of a film still ends flat. It runs until it is stopped, which is after a minute at most
+        if: env.LIBRARY == 'true'
+        working-directory: examples/Determinant
+        run: |
+          timeout 60 dotnet bin/Release/net10.0/Determinant.dll > preview.txt &
+          for attempt in {1..100}; do
+            if address=$(grep --only-matching 'http://[0-9.:]*/' preview.txt); then break; fi
+            sleep 0.1
+          done
+          film=$(curl --silent --fail "${address}film" | jq --raw-output .id)
+          curl --silent --fail "${address}picture/$film/29.8" | grep --count 'area × 0.00'
+          kill %1
       - name: Check that the examples in the READMEs run, and print what they say
         if: env.LIBRARY == 'true'
         run: dotnet run examples/RunReadmes.cs

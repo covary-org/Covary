@@ -6,6 +6,7 @@
   </Folder>
   <Folder Name="/examples/">
     <Project Path="examples/Co2/Co2.csproj" />
+    <Project Path="examples/Determinant/Determinant.csproj" />
     <Project Path="examples/Houses/Houses.csproj" />
     <Project Path="examples/Throw/Throw.csproj" />
     <Project Path="examples/Tide/Tide.csproj" />
