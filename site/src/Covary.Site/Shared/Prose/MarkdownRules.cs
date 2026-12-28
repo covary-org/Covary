@@ -16,6 +16,7 @@ internal static class MarkdownRules
             .. CheckHeadings(document),
             .. CheckBlocks(document),
             .. CheckFences(text, document),
+            .. CheckFSharp(text, document),
             .. CheckDollars(document),
             .. CheckTags(document),
             .. CheckDetails(document),
@@ -63,6 +64,8 @@ internal static class MarkdownRules
 
             if (block.Info != "csharp" && block.Info?.ToLowerInvariant() is "cs" or "c#" or "csharp")
                 yield return (block, $"write csharp instead of {block.Info}, so that this code runs");
+            if (block.Info != "fsharp" && block.Info?.ToLowerInvariant() is "fs" or "f#" or "fsharp")
+                yield return (block, $"write fsharp instead of {block.Info}");
         }
     }
 
@@ -82,7 +85,34 @@ internal static class MarkdownRules
                 "only hidden, and then a name of two letters or more in {#}, can follow csharp"));
     }
 
-    /// <summary>Whether the page leaves out the code of a csharp block, and has only what it showed.</summary>
+    /// <summary>
+    /// RunExamples.cs finds the code of a page that has F# by its text, and not with Markdig. Whatever it would miss is
+    /// a mistake, because the page would show F# that nobody has run.
+    /// </summary>
+    private static IEnumerable<(MarkdownObject, string)> CheckFSharp(string text, MarkdownDocument document)
+    {
+        var lines = Regex.Split(text, @"\r\n|\r|\n");
+        var blocks = document
+            .Descendants<FencedCodeBlock>()
+            .Where(block => block.Info is "csharp" or "fsharp" && IsClosed(block))
+            .ToList();
+        if (blocks.All(block => block.Info == "csharp")) yield break;
+
+        foreach (var block in blocks)
+        {
+            var first = lines[block.Line];
+            var last = lines[block.Line + block.Lines.Count + 1];
+            if (!first.StartsWith($"```{block.Info}") || !Regex.IsMatch(last, "^``` *$"))
+                yield return (block,
+                    $"start this with ```{block.Info} at the left edge and end it with ```, to check its F#");
+            else if (block.Info == "fsharp" && !Regex.IsMatch(first, @"^```fsharp(\s+hidden)?\s*$"))
+                yield return (block, "only hidden can follow fsharp. A name goes on the csharp block above it");
+        }
+    }
+
+    /// <summary>
+    /// Whether the page leaves out the code. It still has what a csharp block showed, and nothing of an fsharp block.
+    /// </summary>
     public static bool IsHidden(FencedCodeBlock block) => block.Arguments?.Trim() == "hidden";
 
     /// <summary>A block without an end runs on to the end of a later one, so it holds the start of that one.</summary>

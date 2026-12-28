@@ -68,6 +68,7 @@ public sealed class MarkdownFile
         Document = Markdown.Parse(text, Pipeline);
 
         _numbering = new Numbering(Document);
+        HasFSharp = Document.Descendants<FencedCodeBlock>().Any(block => block.Info == "fsharp");
         Mistakes =
         [
             .. MarkdownRules.Check(name, text, Document),
@@ -135,6 +136,9 @@ public sealed class MarkdownFile
         var parent = block.Parent!;
         parent[parent.IndexOf(block)] = new HtmlBlock(null) { Lines = new StringLineGroup(html) };
     }
+
+    /// <summary>Whether a reader can choose between C# and F#.</summary>
+    public bool HasFSharp { get; }
 
     public string ToHtml() => ToHtml(Document);
 

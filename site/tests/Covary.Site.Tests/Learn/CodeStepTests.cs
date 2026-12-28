@@ -26,7 +26,7 @@ public class CodeStepTests
 
         // 3 * 0.6^2 * 0.4 = 0.432
         Assert.Contains("<pre><samp>0.432</samp></pre>", page);
-        Assert.Contains("""<pre id="two-heads"><code>""", page);
+        Assert.Contains("""<div id="two-heads"><div>""", page);
         Assert.Contains("""<a href="/probability/coin-flips/#two-heads">two heads</a>""", page);
     }
 
@@ -53,6 +53,97 @@ public class CodeStepTests
         Assert.Contains("<pre><samp>3 flips</samp></pre>", page);
         Assert.Contains("<pre><samp>4 coins</samp></pre>", page);
         Assert.Contains("<div id=\"flips\"></div>", page);
+    }
+
+    [Fact]
+    public void Build_WhenTheSameCodeInFSharpIsBelow_PutsBothInOneBox()
+    {
+        var page = TestSite.BuildLesson("""
+            # Coin flips
+
+            ```fsharp hidden
+            open Covary.Plots
+            ```
+
+            ```csharp
+            var flips = 3;
+            Show($"{flips} flips");
+            ```
+
+            ```fsharp
+            let flips = 3
+            Show $"{flips} flips"
+            ```
+
+            ```csharp
+            Show("heads");
+            ```
+            """);
+
+        // without it, the page would show both languages at once
+        Assert.Contains("document.documentElement.dataset.code = ", page);
+        Assert.DoesNotContain("Covary.Plots", page);
+        Assert.Single(Regex.Matches(page, "data-language=\"fsharp\""));
+        Assert.Equal(2, Regex.Count(page, "data-language=\"csharp\""));
+        Assert.Matches("(?s)data-language=\"csharp\".*data-language=\"fsharp\".*<samp>3 flips.*<samp>heads", page);
+    }
+
+    [Theory]
+    [InlineData("```fsharp\nlet x = 1\n```", 3, "put this right below the csharp block")]
+    [InlineData("```csharp hidden\nvar x = 1;\n```\n\n```fsharp\nlet x = 1\n```", 7, "put this right below")]
+    [InlineData("```csharp\nvar x = 1;\n```\n\nWords.\n\n```fsharp\nlet x = 1\n```", 9, "put this right below")]
+    [InlineData("```csharp\nvar x = 1;\n```\n\n```F#\nlet x = 1\n```", 7, "write fsharp instead of F#")]
+    [InlineData("```csharp\nvar x = 1;\n```\n\n```fsharp {#name}\nlet x = 1\n```", 7, "only hidden can follow fsharp")]
+    [InlineData("```csharp\nvar x = 1;\n```\n\n```fsharp {caption=\"A\"}\nlet x = 1\n```", 7, "only hidden can follow")]
+    [InlineData("```csharp\nvar x = 1;\n```\n\n ```fsharp\nlet x = 1\n```", 7, "start this with ```fsharp")]
+    [InlineData("```csharp\nvar x = 1;\n```\n\n``` fsharp\nlet x = 1\n```", 7, "start this with ```fsharp")]
+    [InlineData("```csharp\nvar x = 1;\n```\n\n~~~fsharp\nlet x = 1\n~~~", 7, "start this with ```fsharp")]
+    [InlineData("```csharp\nvar x = 1;\n```\n\n````fsharp\nlet x = 1\n````", 7, "start this with ```fsharp")]
+    [InlineData("```csharp\nvar x = 1;\n````\n\n```fsharp\nlet x = 1\n```", 3, "start this with ```csharp")]
+    [InlineData("````csharp\nvar x = 1;\n````\n\n```fsharp\nlet x = 1\n```", 3, "start this with ```csharp")]
+    public void Build_WhenFSharpIsInTheWrongPlace_NamesItsLine(string markdown, int line, string message) =>
+        Assert.StartsWith(
+            $"content/Learn/Probability/CoinFlips.md({line}): {message}",
+            Assert.Single(TestSite.FindMistakes($"# Coin flips\n\n{markdown}")));
+
+    [Fact]
+    public void Build_WhenABlockShowsText_PutsItInTheBoxAndAPictureBelow()
+    {
+        var page = TestSite.BuildLesson("""
+            # Coin flips
+
+            ```csharp
+            Show("heads");
+            ```
+
+            ```csharp
+            var plot = new Covary.Plots.Plot { Title = "Flips" };
+            plot.Line([0, 1], [0, 1]);
+            Show(plot);
+            ```
+            """);
+
+        Assert.Contains("</code></pre><div data-result><pre><samp>heads</samp></pre></div></div>", page);
+        Assert.Matches("</pre></div>(<script[^>]*></script>)?</div><div data-result><div [^>]*role=\"img\"", page);
+    }
+
+    [Fact]
+    public void Build_WhenASliderIsAbove_PutsTheResultBelowTheBox()
+    {
+        var page = TestSite.BuildLesson("""
+            # Coin flips
+
+            ```csharp
+            var flips = Slider("Flips", from: 1, to: 5, step: 1, start: 3);
+            ```
+
+            ```csharp
+            Show($"{flips} flips");
+            ```
+            """);
+
+        Assert.DoesNotContain("</code></pre><div data-result>", page);
+        Assert.Contains("<div data-result><pre><samp>3 flips</samp></pre></div>", page);
     }
 
     [Fact]
@@ -87,7 +178,7 @@ public class CodeStepTests
             ```
             """);
 
-        Assert.Contains("Show(<span>&quot;&lt;b&gt;heads&lt;/b&gt;&quot;</span>);</code>", page);
+        Assert.Contains("Show(<span>&quot;&lt;b&gt;heads&lt;/b&gt;&quot;</span>);</span></code>", page);
         Assert.Contains("<pre><samp>&lt;b&gt;heads&lt;/b&gt;</samp></pre>", page);
     }
 
@@ -124,7 +215,7 @@ public class CodeStepTests
             [("Index.md", "# Learn maths"), ("Dice.md", $"# Dice\n\n```csharp\n{code}\n```")],
             withDrafts: true);
 
-        var html = Regex.Match(site.Pages["/dice/"], "<pre><code>.*?</code></pre>", RegexOptions.Singleline).Value;
+        var html = Regex.Match(site.Pages["/dice/"], "(?s)<pre [^>]*><code>.*?</code></pre>").Value;
         Assert.Equal(code, WebUtility.HtmlDecode(Regex.Replace(html, "<[^>]*>", "")));
     }
 

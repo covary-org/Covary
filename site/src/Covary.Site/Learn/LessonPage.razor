@@ -1,7 +1,7 @@
 @* One lesson. A draft is not in the contents yet, so it has no subject and no neighbours. *@
 
 <PageFrame Address="@Lesson.Address" Title="@Lesson.Title" Description="@Entry?.Summary" Section="@Addresses.Learn"
-           HasEquations="@(Lesson.Equations.Count > 0)">
+           HasEquations="@(Lesson.Equations.Count > 0)" HasFSharp="@Lesson.HasFSharp">
     <LearnLayout Address="@Lesson.Address" Contents="Contents" Lesson="Lesson">
         <Breadcrumb Steps="Above" />
         <h1 class="mb-4">@Lesson.Title</h1>

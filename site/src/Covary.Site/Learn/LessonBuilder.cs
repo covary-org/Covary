@@ -47,9 +47,13 @@ internal sealed class LessonBuilder(
         foreach (var block in blocks)
         {
             // Markdig counts from 0 and starts at the backticks, so the code starts two lines later
-            if (steps.TryGetValue(block.Line + 2, out var step)) Replace(file, block, step);
+            if (steps.TryGetValue(block.Line + 2, out var step)) Replace(file, block, step, CanChange(step));
             else Report(file, block, "this code did not run. Start its ``` at the left edge");
         }
+        CheckFSharp(file);
+
+        // a slider runs the whole lesson again, and what comes after it can use its value
+        bool CanChange(LessonStep step) => done.Any(other => other.Line <= step.Line && other.Sliders.Count > 0);
     }
 
     /// <summary>Moves each slider to its ends, so that a reader does not find that the code fails there.</summary>
@@ -97,15 +101,46 @@ internal sealed class LessonBuilder(
         .FirstOrDefault(frame => frame.GetFileName()?.EndsWith(".md") ?? false)
         ?.GetFileLineNumber();
 
-    private void Replace(MarkdownFile file, FencedCodeBlock block, LessonStep step)
+    private void Replace(MarkdownFile file, FencedCodeBlock block, LessonStep step, bool canChange)
     {
         if (file.NumberOf(block) is not null && step.Html == "")
             Report(file, block, "this figure shows nothing. Its name starts with fig-, so it gets a number");
 
+        var fsharp = MarkdownRules.IsHidden(block) ? null : FSharpBelow(block);
+        (string, object)[] both = fsharp is null ? [] : [(nameof(CodeStep.FSharp), fsharp)];
+
         MarkdownFile.Replace(block, writer.Write<CodeStep>(
+        [
             (nameof(CodeStep.Block), block),
             (nameof(CodeStep.Step), step),
-            (nameof(CodeStep.File), file)));
+            (nameof(CodeStep.File), file),
+            (nameof(CodeStep.CanChange), canChange),
+            .. both,
+        ]));
+        fsharp?.Parent!.Remove(fsharp);
+    }
+
+    /// <summary>The same code in F#, if it is right below. RunExamples.cs checks that it shows the same.</summary>
+    private static FencedCodeBlock? FSharpBelow(FencedCodeBlock block)
+    {
+        var place = block.Parent!.IndexOf(block);
+        return block.Parent.ElementAtOrDefault(place + 1) is FencedCodeBlock { Info: "fsharp" } below
+            && !MarkdownRules.IsHidden(below)
+            ? below
+            : null;
+    }
+
+    /// <summary>
+    /// Takes out what fsharp hidden has, which only the check needs. Any other block that is left has no C# above it.
+    /// </summary>
+    private void CheckFSharp(MarkdownFile file)
+    {
+        var blocks = file.Document.Descendants<FencedCodeBlock>().Where(block => block.Info == "fsharp").ToList();
+        foreach (var block in blocks)
+        {
+            if (MarkdownRules.IsHidden(block)) block.Parent!.Remove(block);
+            else Report(file, block, "put this right below the csharp block that it goes with, which cannot be hidden");
+        }
     }
 
     /// <summary>Turns links to Markdown files into addresses on the site.</summary>
