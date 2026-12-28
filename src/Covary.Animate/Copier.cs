@@ -49,7 +49,12 @@ internal sealed class Copier
         copy.StartLike(original, withGroup: original.Surroundings.Container is not { } group || Copies(group));
 
         // a label is copied with its owner. The copy of one alone is another label of the same owner
-        if (original.Surroundings.Owner is { } owner) CopyOrSame(owner).Surroundings.Add(copy);
+        if (original.Surroundings.Owner is { } owner)
+        {
+            var newOwner = CopyOrSame(owner);
+            if (!newOwner.IsFromHere) copy.Stage.Clock.RefuseWhileDrawing("Copying a label that was made elsewhere");
+            newOwner.Surroundings.Add(copy);
+        }
 
         return copy;
     }
