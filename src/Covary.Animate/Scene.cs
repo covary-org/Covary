@@ -14,6 +14,7 @@ namespace Covary.Animate;
 public sealed class Scene : ICanvas
 {
     private readonly Stage _stage;
+    private readonly List<Mark> _marks = [];
 
     // later than the time reached if something that was started is still going on
     private Moment _end;
@@ -57,6 +58,12 @@ public sealed class Scene : ICanvas
             return _stage.Shown;
         }
     }
+
+    /// <summary>When the film ends. That is later than Time if something is still going on.</summary>
+    internal Moment End => _end;
+
+    /// <summary>The moments with a name, from the first to the last.</summary>
+    internal IReadOnlyList<Mark> Marks => _marks;
 
     Stage ICanvas.Stage => _stage;
 
@@ -142,6 +149,20 @@ public sealed class Scene : ICanvas
         ArgumentNullException.ThrowIfNull(animation);
 
         AdvanceTo(EndOf(animation));
+    }
+
+    /// <summary>
+    /// Gives this moment a name. The preview can jump here. The narration is the line to be spoken from here on, which
+    /// is shown under the preview and never drawn. Throws if the name is empty, or if another mark has it.
+    /// </summary>
+    public void Mark(string name, string? narration = null)
+    {
+        _stage.Clock.RefuseWhileDrawing(nameof(Mark));
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        if (_marks.Find(mark => mark.Name == name) is { } other)
+            throw new ArgumentException($"There is a mark {name} already, at {other.Time}", nameof(name));
+
+        _marks.Add(new Mark(_stage.Clock.Reached, name, narration));
     }
 
     /// <summary>

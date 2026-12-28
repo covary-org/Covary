@@ -105,6 +105,7 @@ public class InAFunctionTests
         ("Scene.Wait", () => _scene.Wait()),
         ("Scene.Wait", () => _scene.Wait(0)),
         ("Scene.WaitFor", () => _scene.WaitFor(_started)),
+        ("Scene.Mark", () => _scene.Mark("here")),
         ("Scene.PictureAt", () => _scene.PictureAt(0)),
         ("Camera.Reset", () => _scene.Camera.Reset()),
         ("Camera.ZoomTo", () => _scene.Camera.ZoomTo((0, 0), 1)),

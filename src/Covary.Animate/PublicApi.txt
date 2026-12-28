@@ -145,6 +145,7 @@ namespace Covary.Animate
         public void Add([System.Runtime.CompilerServices.ParamCollection] System.Collections.Generic.IEnumerable<Covary.Animate.Drawable> drawables) { }
         public T At<T>(double time, System.Func<T> read) { }
         public Covary.Animate.Shapes.Live Live(System.Func<Covary.Animate.Drawable> draw) { }
+        public void Mark(string name, string? narration = null) { }
         public Covary.Animate.Number Number(double value) { }
         public Covary.Animate.Picture PictureAt(double time, int height = 1080) { }
         public Covary.Animate.Shapes.Plane Plane([System.Runtime.CompilerServices.TupleElementNames(new string[] {

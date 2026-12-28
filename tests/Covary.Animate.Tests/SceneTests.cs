@@ -79,6 +79,38 @@ public class SceneTests
     }
 
     [Fact]
+    public void Mark_WhenTheScriptHasGotToATime_NamesThatTime()
+    {
+        var dot = _scene.Dot((0, 0));
+        _scene.Mark("start");
+        _scene.Start(dot.FadeIn().Over(3));
+        _scene.Wait(1.5);
+        _scene.Mark("a-dot", "Here's a dot.");
+
+        // not where the fade ends, which is later than the script has got
+        Assert.Equal(
+            [("start", 0, null), ("a-dot", 1.5, "Here's a dot.")],
+            _scene.Marks.Select(mark => (mark.Name, mark.Time.Seconds, mark.Narration)));
+        Assert.Equal(3, _scene.End.Seconds);
+    }
+
+    [Theory]
+    [InlineData("", "empty")]
+    [InlineData(" ", "empty")]
+    [InlineData("start", "mark start already, at 2 s")]
+    public void Mark_WhenTheNameIsEmptyOrTaken_Throws(string name, string message)
+    {
+        _scene.Wait(2);
+        _scene.Mark("start");
+
+        var error = Assert.Throws<ArgumentException>(() => _scene.Mark(name));
+
+        Assert.Contains(message, error.Message);
+        _scene.Mark("Start");
+        Assert.Equal(["start", "Start"], _scene.Marks.Select(mark => mark.Name));
+    }
+
+    [Fact]
     public void At_WhenAskedInAnyOrder_ReadsTheValueOfThatTime()
     {
         var dot = _scene.Dot((0, 0));
