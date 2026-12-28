@@ -63,6 +63,7 @@ namespace Covary.Animate
         public Covary.Animate.Animation FadeOut() { }
         public Covary.Animate.Animation FadeTo(double opacity) { }
         public Covary.Animate.Animation Grow() { }
+        public Covary.Animate.Live Label(System.Func<string> text, Covary.Animate.Side? side = default, Covary.Animate.SceneColor? color = default, double? size = default) { }
         public Covary.Animate.Text Label(string text, Covary.Animate.Side? side = default, Covary.Animate.SceneColor? color = default, double? size = default) { }
         public Covary.Animate.Animation MoveBy(Covary.Animate.Point offset) { }
         public Covary.Animate.Animation MoveTo(Covary.Animate.Point center) { }
@@ -103,6 +104,7 @@ namespace Covary.Animate
         public new System.Collections.Generic.IReadOnlyList<T> Members { get; }
     }
     public interface ICanvas { }
+    public sealed class Live : Covary.Animate.Drawable { }
     public sealed class Number : System.IFormattable
     {
         public double Value { get; set; }
@@ -170,6 +172,7 @@ namespace Covary.Animate
         public double Width { get; }
         public void Add([System.Runtime.CompilerServices.ParamCollection] System.Collections.Generic.IEnumerable<Covary.Animate.Drawable> drawables) { }
         public T At<T>(double time, System.Func<T> read) { }
+        public Covary.Animate.Live Live(System.Func<Covary.Animate.Drawable> draw) { }
         public Covary.Animate.Number Number(double value) { }
         public Covary.Animate.Picture PictureAt(double time, int height = 1080) { }
         public Covary.Animate.Plane Plane([System.Runtime.CompilerServices.TupleElementNames(new string[] {
@@ -229,6 +232,7 @@ namespace Covary.Animate
             public Covary.Animate.Curve Curve(System.Collections.Generic.IEnumerable<Covary.Animate.Point> points, Covary.Animate.SceneColor? color = default, double? lineWidth = default, bool dashed = false, bool arrow = false) { }
             public Covary.Animate.Curve Curve(System.Func<double, Covary.Animate.Point> f, double from, double to, Covary.Animate.SceneColor? color = default, double? lineWidth = default, int samples = 257, bool dashed = false, bool arrow = false) { }
             public Covary.Animate.Text Text(Covary.Animate.Point at, string text, Covary.Animate.SceneColor? color = default, double? size = default, Covary.Animate.Side? anchor = default) { }
+            public Covary.Animate.Live Text(Covary.Animate.Point at, System.Func<string> text, Covary.Animate.SceneColor? color = default, double? size = default, Covary.Animate.Side? anchor = default) { }
             public Covary.Animate.Group Group([System.Runtime.CompilerServices.ParamCollection] System.Collections.Generic.IEnumerable<Covary.Animate.Drawable> members) { }
             public Covary.Animate.Group<T> Group<T>([System.Runtime.CompilerServices.ParamCollection] System.Collections.Generic.IEnumerable<T> members)
                 where T : Covary.Animate.Drawable { }

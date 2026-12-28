@@ -7,15 +7,18 @@ namespace Covary.Animate.Timeline;
 internal sealed class Clock
 {
     // pictures are drawn side by side, so each thread has a time of its own
-    private readonly ThreadLocal<Moment?> _picture = new();
+    private readonly ThreadLocal<Run?> _run = new();
 
     /// <summary>How far the script has got.</summary>
     public Moment Reached { get; private set; }
 
-    public Moment Now => _picture.Value ?? Reached;
+    public Moment Now => Run?.Time ?? Reached;
+
+    /// <summary>The function that draws in which this is asked, or null in the script itself.</summary>
+    public Run? Run => _run.Value;
 
     /// <summary>Whether this is asked inside a function that draws.</summary>
-    public bool IsDrawing => _picture.Value is not null;
+    public bool IsDrawing => Run is not null;
 
     /// <summary>Takes the script on to a time. It never goes back, so one that has passed changes nothing.</summary>
     public void AdvanceTo(Moment time)
@@ -26,19 +29,18 @@ internal sealed class Clock
     }
 
     /// <summary>What a function gives when now is another time.</summary>
-    public T At<T>(Moment time, Func<T> read)
+    public T At<T>(Moment time, Func<T> read) =>
+        Execute(new Run(time, function: null, Run), static read => read(), read);
+
+    /// <summary>
+    /// What a function of the script gives now. In it nothing on the scene can be changed. Throws if it is running
+    /// already, which means that it needs its own answer.
+    /// </summary>
+    public TOut Ask<TIn, TOut>(IScriptFunction function, Func<TIn, TOut> f, TIn x)
     {
-        // a function that draws can ask for yet another time, and then goes on with its own
-        var outer = _picture.Value;
-        _picture.Value = time;
-        try
-        {
-            return read();
-        }
-        finally
-        {
-            _picture.Value = outer;
-        }
+        Run?.CheckIsNotIn(function);
+
+        return Execute(new Run(Now, function, Run), f, x);
     }
 
     /// <summary>Throws inside a function that draws, as that can be called in any order and more than once.</summary>
@@ -50,6 +52,21 @@ internal sealed class Clock
             throw new InvalidOperationException(
                 $"{what} is not possible here. A function that draws can only make things and read values, and one "
                 + "given to Change can only set properties of the thing that it changes");
+        }
+    }
+
+    private TOut Execute<TIn, TOut>(Run run, Func<TIn, TOut> f, TIn x)
+    {
+        // a function that draws can ask for yet another time, and then goes on with its own
+        var outer = Run;
+        _run.Value = run;
+        try
+        {
+            return f(x);
+        }
+        finally
+        {
+            _run.Value = outer;
         }
     }
 }

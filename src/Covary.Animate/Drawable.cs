@@ -19,6 +19,9 @@ public abstract class Drawable
     private readonly Track<int> _layer;
     private readonly Track<double> _swelling;
 
+    // null if the script itself made it
+    private readonly Run? _madeIn;
+
     /// <summary>With its middle at a point of a canvas or, if it follows something, wherever that is.</summary>
     private protected Drawable(ICanvas canvas, Point center, IFollowedPlace? follows = null)
     {
@@ -28,7 +31,7 @@ public abstract class Drawable
             ? new FreePlacement(canvas, Properties, center)
             : new FollowingPlacement(canvas, follows);
         Presence = new Presence(this, Properties);
-        IsForOnePicture = Stage.Clock.IsDrawing;
+        _madeIn = Stage.Clock.Run;
         _opacity = Properties.Add(nameof(Opacity), 1.0, double.Lerp, ValueChecks.CheckFromZeroToOne);
         _swelling = Properties.Add("Pulse", 1.0, double.Lerp, ValueChecks.CheckNotNegative);
 
@@ -96,14 +99,26 @@ public abstract class Drawable
 
     internal Stage Stage => Canvas.Stage;
 
-    /// <summary>What there is to see of it: itself, or the members of a group.</summary>
+    /// <summary>What comes and goes by itself in it: the thing, or the members of a group.</summary>
     internal virtual IEnumerable<Drawable> Leaves => [this];
 
+    /// <summary>What has a shape in it: the thing, the members of a group, or what a Live shows now.</summary>
+    internal virtual IEnumerable<Drawable> Shapes => [this];
+
+    /// <summary>
+    /// What to draw for it now, from the back to the front, if it is no group. Only a Live has more than itself, as the
+    /// labels of what it shows are not on the scene.
+    /// </summary>
+    internal virtual IEnumerable<Drawable> Parts => [this];
+
+    /// <summary>The thing that one sees, which is another one for a Live.</summary>
+    internal virtual Drawable Seen => this;
+
     /// <summary>Its labels, those of its members, and the labels of labels.</summary>
-    internal virtual IEnumerable<Drawable> Labels => Surroundings.Labels.SelectMany(label => label.WithLabels);
+    internal virtual IEnumerable<Drawable> AllLabels => Surroundings.Labels.SelectMany(label => label.WithLabels);
 
     /// <summary>All that comes in with it. Labels are last, so that they are on top.</summary>
-    internal IEnumerable<Drawable> WithLabels => Leaves.Concat(Labels);
+    internal IEnumerable<Drawable> WithLabels => Leaves.Concat(AllLabels);
 
     /// <summary>The colour of a label if nobody says.</summary>
     internal virtual SceneColor ColorOfLabel => SceneColor.Ink;
@@ -112,7 +127,13 @@ public abstract class Drawable
     internal virtual bool HasLimits => true;
 
     /// <summary>Whether it was made in a function that draws, and is gone after that picture.</summary>
-    internal bool IsForOnePicture { get; }
+    internal bool IsForOnePicture => _madeIn is not null;
+
+    /// <summary>
+    /// Whether it was made in the function that is running, or in the script if none is. Only then can it be put in a
+    /// group, or beside something.
+    /// </summary>
+    internal bool IsFromHere => _madeIn == Stage.Clock.Run;
 
     internal Placement Placement { get; }
 
@@ -226,17 +247,28 @@ public abstract class Drawable
     /// of a curve, and above anything else.
     /// </summary>
     /// <remarks>If the thing is on the scene already, the label shows at once.</remarks>
-    public Text Label(string text, Side? side = null, SceneColor? color = null, double? size = null) =>
-        Animate.Text.MakeLabel(this, text, side, color, size);
+    public Text Label(string text, Side? side = null, SceneColor? color = null, double? size = null)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+
+        return Labels.Add(this, side, new Text(Canvas, (0, 0), text, color ?? Labels.ColorOn(this, side), size));
+    }
+
+    /// <summary>
+    /// The same with words that are worked out again for each picture, such as a number that counts. The rules of
+    /// <see cref="Scene.Live"/> hold for the function.
+    /// </summary>
+    public Live Label(Func<string> text, Side? side = null, SceneColor? color = null, double? size = null) =>
+        Labels.Add(this, side, Live.Write(Canvas, (0, 0), text, color ?? Labels.ColorOn(this, side), size));
 
     /// <summary>What it looks like now, in its own coordinates, where its middle is (0, 0).</summary>
     internal abstract IReadOnlyList<Piece> OwnPieces();
 
     /// <summary>What it looks like when it has fully come in, in units of the scene.</summary>
-    internal IEnumerable<Piece> PiecesOnScene() => Leaves.SelectMany(it => it.OwnPieces(it.Placement.OnScene));
+    internal IEnumerable<Piece> PiecesOnScene() => Shapes.SelectMany(it => it.OwnPieces(it.Placement.OnScene));
 
     /// <summary>The same in the coordinates of its canvas.</summary>
-    internal IEnumerable<Piece> PiecesOnCanvas() => Leaves.SelectMany(it => it.OwnPieces(it.Placement.OnCanvas));
+    internal IEnumerable<Piece> PiecesOnCanvas() => Shapes.SelectMany(it => it.OwnPieces(it.Placement.OnCanvas));
 
     /// <summary>Changes over time whatever a function sets on it.</summary>
     internal Animation Change(Action set) => MakeChange(nameof(Change), timing => Properties.Change(set, timing));

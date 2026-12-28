@@ -46,10 +46,10 @@ internal sealed class Copier
         var copy = original.CopyShape(this);
         if (original.Placement is FreePlacement { Beside: { } place })
             copy.Placement.Free.StartBeside(place.Copy(copy, this));
-        copy.StartLike(original, withGroup: original.Surroundings.Group is not { } group || Copies(group));
+        copy.StartLike(original, withGroup: original.Surroundings.Container is not { } group || Copies(group));
 
         // a label is copied with its owner. The copy of one alone is another label of the same owner
-        if (original.Surroundings.Owner is { } owner) CopyOrSame(owner).Surroundings.Add((Text)copy);
+        if (original.Surroundings.Owner is { } owner) CopyOrSame(owner).Surroundings.Add(copy);
 
         return copy;
     }

@@ -99,8 +99,8 @@ internal sealed class Beside
     /// <summary>Where the middle of a box goes, on the scene.</summary>
     private Point FindMiddle(double width, double height, double gap)
     {
-        if (_side is null && Target is Arrow) return FindPlaceBeyondTip(width, height, gap);
-        if (_side is null && Target is Curve)
+        if (_side is null && Target.Seen is Arrow) return FindPlaceBeyondTip(width, height, gap);
+        if (_side is null && Target.Seen is Curve)
         {
             var line = LineOf(Target);
             var rightEnd = line[0].X > line[^1].X ? line[0] : line[^1];

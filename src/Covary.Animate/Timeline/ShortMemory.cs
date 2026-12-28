@@ -54,6 +54,7 @@ internal sealed class ShortMemory(Clock clock)
         {
             var value = workOut();
             question.Notes[key] = new Note(value, question.Used);
+            question.InOrder.Add((key, clock.Run));
             if (question.Used.Count > 0) question.Assuming.Add(key);
 
             return value;
@@ -72,7 +73,7 @@ internal sealed class ShortMemory(Clock clock)
     public T Assume<T>(object thing, Func<T> workOut) => Answer(() =>
     {
         var question = _question.Value!;
-        question.Assumed.Add(thing);
+        question.Assumed.Add(thing, clock.Run?.Asking);
         try
         {
             return workOut();
@@ -81,25 +82,38 @@ internal sealed class ShortMemory(Clock clock)
         {
             question.Assumed.Remove(thing);
             question.Used.Remove(thing);
-            question.Assuming.RemoveAll(key =>
-                question.Notes[key].Assumed.Contains(thing) && question.Notes.Remove(key));
+            question.Assuming.RemoveAll(key => !question.Notes.TryGetValue(key, out var note)
+                || (note.Assumed.Contains(thing) && question.Notes.Remove(key)));
         }
     });
 
-    /// <summary>Whether this is asked inside of Assume for the thing.</summary>
+    /// <summary>
+    /// Whether this is asked inside of Assume for the thing. Throws in a function of the script that is asked there, as
+    /// it would get the wrong place, and the right one depends on its answer.
+    /// </summary>
     public bool IsAssumed(object thing)
     {
-        if (_question.Value is not { } question || !question.Assumed.Contains(thing)) return false;
+        if (_question.Value is not { } question || !question.Assumed.TryGetValue(thing, out var asking)) return false;
+        if (clock.Run?.Asking is { } function && function != asking) throw Run.NeedsItself(function, between: []);
         question.Used.Add(thing);
 
         return true;
     }
 
-    /// <summary>For something that changes while a question is being answered.</summary>
+    /// <summary>
+    /// For something that was made in a function that draws, and changes there. Whatever has been worked out since that
+    /// function began is forgotten. The rest cannot know of anything that was made in it.
+    /// </summary>
     public void Forget()
     {
-        _question.Value?.Notes.Clear();
-        _question.Value?.Assuming.Clear();
+        if (_question.Value is not { } question) return;
+
+        var latest = question.InOrder;
+        while (latest.Count > 0 && Run.IsWithin(latest[^1].In, clock.Run))
+        {
+            question.Notes.Remove(latest[^1].Key);
+            latest.RemoveAt(latest.Count - 1);
+        }
     }
 
     private readonly record struct Key(object Of, string What, Moment Time);
@@ -111,11 +125,14 @@ internal sealed class ShortMemory(Clock clock)
     {
         public Dictionary<Key, Note> Notes { get; } = [];
 
+        /// <summary>Every note with the run that it was made in, the latest last.</summary>
+        public List<(Key Key, Run? In)> InOrder { get; } = [];
+
         /// <summary>Those that assume something, so that they are found without going through all.</summary>
         public List<Key> Assuming { get; } = [];
 
-        /// <summary>What is assumed right now.</summary>
-        public HashSet<object> Assumed { get; } = [];
+        /// <summary>What is assumed right now, and the function that was running when that began.</summary>
+        public Dictionary<object, IScriptFunction?> Assumed { get; } = [];
 
         /// <summary>The part of that which the value being worked out has used so far.</summary>
         public HashSet<object> Used { get; set; } = [];

@@ -13,6 +13,9 @@ internal sealed class Stage
     private readonly HashSet<Drawable> _everyone = [];
     private int _arrivals;
 
+    // checks that have to wait until nothing before that time can change any more
+    private readonly List<(Moment Time, Action Check)> _later = [];
+
     public Stage(Theme theme, double width, double height)
     {
         Theme = theme;
@@ -54,6 +57,32 @@ internal sealed class Stage
             .Distinct()
     ];
 
+    /// <summary>Takes the script on to a time, and checks what has come to its end by then.</summary>
+    public void AdvanceTo(Moment time)
+    {
+        Clock.AdvanceTo(time);
+
+        var due = _later.Where(it => it.Time <= time).ToArray();
+        _later.RemoveAll(it => it.Time <= time);
+        foreach (var (_, check) in due) check();
+    }
+
+    /// <summary>Checks something once the script has got to a time, or before a picture if that is earlier.</summary>
+    public void CheckWhenReached(Moment time, Action check) => _later.Add((time, check));
+
+    /// <summary>Throws if a picture would not be what the script says.</summary>
+    public void CheckBeforePicture()
+    {
+        if (Animator.Unplayed is [var forgotten, ..])
+        {
+            throw new InvalidOperationException(
+                $"{forgotten.Name} was made and never played. Hand it to Play or Start. "
+                + "Over, After and With give a new one, so play what they give");
+        }
+
+        foreach (var (_, check) in _later) check();
+    }
+
     /// <summary>
     /// Lets things come in, of which none is a group. See <see cref="Drawable.WithLabels"/> for all that comes with
     /// one.
@@ -62,6 +91,13 @@ internal sealed class Stage
     {
         foreach (var drawable in drawables)
         {
+            if (drawable.IsForOnePicture)
+            {
+                throw new InvalidOperationException(
+                    $"The {drawable.Description} was made in a function that draws, and is gone after that. Make it in "
+                    + "the script");
+            }
+
             drawable.Presence.Enter(partly, _arrivals++, timing);
             _everyone.Add(drawable);
         }
@@ -74,8 +110,8 @@ internal sealed class Stage
         CheckCarriersStay(drawables, Clock.Reached);
     }
 
-    /// <summary>Makes a text a label of something, and shows it if that is there.</summary>
-    public void AddLabel(Drawable owner, Text label)
+    /// <summary>Makes a thing a label of something, and shows it if that is there.</summary>
+    public void AddLabel(Drawable owner, Drawable label)
     {
         if (owner.Leaves.Any(it => it.Presence.ComesAfter(Clock.Reached)))
         {

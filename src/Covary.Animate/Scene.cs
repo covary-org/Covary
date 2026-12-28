@@ -61,6 +61,16 @@ public sealed class Scene : ICanvas
     public Number Number(double value) => new(_stage, value);
 
     /// <summary>
+    /// Whatever the function gives, worked out again for each picture. It can be on the scene or on a plane, and what
+    /// is made in the function lasts for that picture only. For several things, give a group.
+    /// </summary>
+    /// <remarks>
+    /// The function may depend on Numbers, on Time and on other things in the film, and on nothing else that changes.
+    /// It can make things and read values, but not change the scene. It is asked several times, also side by side.
+    /// </remarks>
+    public Live Live(Func<Drawable> draw) => Animate.Live.Make(_stage, draw);
+
+    /// <summary>
     /// A grid with a line at each whole number. Without limits it goes on past the picture, up to 100 units from
     /// (0, 0). The center is where the middle of it is on the scene, and the unit is how long 1 is there.
     /// </summary>
@@ -131,12 +141,8 @@ public sealed class Scene : ICanvas
     /// </summary>
     public Picture PictureAt(double time, int height = 1080)
     {
-        if (_stage.Animator.Unplayed is [var forgotten, ..])
-        {
-            throw new InvalidOperationException(
-                $"{forgotten.Name} was made and never played. Hand it to Play or Start. "
-                + "Over, After and With give a new one, so play what they give");
-        }
+        _stage.Clock.RefuseWhileDrawing(nameof(PictureAt));
+        _stage.CheckBeforePicture();
 
         return new Picture(At(time, () => SceneDrawing.Draw(_stage)), this, height);
     }
@@ -160,7 +166,7 @@ public sealed class Scene : ICanvas
 
     private void AdvanceTo(Moment time)
     {
-        _stage.Clock.AdvanceTo(time);
+        _stage.AdvanceTo(time);
         ExtendTo(time);
     }
 

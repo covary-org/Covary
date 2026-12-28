@@ -1,0 +1,51 @@
+namespace Covary.Animate.Timeline;
+
+/// <summary>
+/// One call of a function that draws, or one look at another time, and the run that it was made in. What is made in a
+/// run belongs to it, and is gone afterwards.
+/// </summary>
+/// <param name="time">When now is in it.</param>
+/// <param name="function">What is asked. Null for a look at another time.</param>
+/// <param name="outer">The run that it was made in, if any.</param>
+internal sealed class Run(Moment time, IScriptFunction? function, Run? outer)
+{
+    public Moment Time => time;
+
+    /// <summary>The function that is waiting for this, from the inside. Null if there is none.</summary>
+    public IScriptFunction? Asking => function ?? outer?.Asking;
+
+    private IScriptFunction? Function => function;
+
+    private Run? Outer => outer;
+
+    /// <summary>Whether a run is another one, or was made somewhere in it. Everything is within the script.</summary>
+    public static bool IsWithin(Run? run, Run? other)
+    {
+        while (run != other && run is not null) run = run.Outer;
+
+        return run == other;
+    }
+
+    /// <summary>Throws if a function is running already, as it would call itself for ever.</summary>
+    public void CheckIsNotIn(IScriptFunction again)
+    {
+        var between = new List<string>();
+        for (var run = this; run is not null; run = run.Outer)
+        {
+            if (run.Function == again) throw NeedsItself(again, between);
+            if (run.Function is { } other) between.Insert(0, $"the {other.Description}");
+        }
+    }
+
+    /// <summary>For a function that cannot be answered before it has given its answer.</summary>
+    /// <param name="function">The one that is asked twice.</param>
+    /// <param name="between">Those that it needs, and that need it.</param>
+    public static InvalidOperationException NeedsItself(IScriptFunction function, IReadOnlyList<string> between)
+    {
+        var way = between.Count > 0 ? $", by way of {string.Join(" and ", between)}" : "";
+
+        return new InvalidOperationException(
+            $"The {function.Description} needs its own answer{way}. Work it out from a Number, or from things that do "
+            + "not go by it");
+    }
+}

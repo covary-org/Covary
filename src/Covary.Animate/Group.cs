@@ -37,7 +37,10 @@ public class Group : Drawable
 
     internal override IEnumerable<Drawable> Leaves => _members.SelectMany(member => member.Leaves);
 
-    internal override IEnumerable<Drawable> Labels => _members.SelectMany(member => member.Labels).Concat(base.Labels);
+    internal override IEnumerable<Drawable> Shapes => _members.SelectMany(member => member.Shapes);
+
+    internal override IEnumerable<Drawable> AllLabels =>
+        _members.SelectMany(member => member.AllLabels).Concat(base.AllLabels);
 
     internal override bool HasLimits => _members.All(member => member.HasLimits);
 
@@ -66,7 +69,7 @@ public class Group : Drawable
                     nameof(members));
             }
 
-            if (member.Surroundings.Group is not null)
+            if (member.Surroundings.Container is not null)
             {
                 throw new ArgumentException(
                     $"The {member.Description} is in another group already. Put that group in this one instead",
@@ -82,7 +85,7 @@ public class Group : Drawable
             }
 
             // a member would stay in it after the picture
-            if (!member.IsForOnePicture)
+            if (!member.IsFromHere)
                 canvas.Stage.Clock.RefuseWhileDrawing("Grouping something that was made outside of this function");
         }
 

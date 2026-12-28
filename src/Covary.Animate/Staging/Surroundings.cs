@@ -8,18 +8,18 @@ namespace Covary.Animate.Staging;
 /// </summary>
 internal sealed class Surroundings(Drawable drawable, ICanvas canvas)
 {
-    private readonly List<Text> _labels = [];
+    private readonly List<Drawable> _labels = [];
 
     public ICanvas Canvas => canvas;
 
-    /// <summary>The group it is in, if any.</summary>
-    public Group? Group { get; private set; }
+    /// <summary>The group it is in, or the Live that shows it, if any.</summary>
+    public Drawable? Container { get; private set; }
 
     /// <summary>What it is a label of, if it is one.</summary>
     public Drawable? Owner { get; private set; }
 
     /// <summary>Its own labels, without those of its members.</summary>
-    public IReadOnlyList<Text> Labels => _labels;
+    public IReadOnlyList<Drawable> Labels => _labels;
 
     /// <summary>
     /// The thing itself, and then whatever takes it along, from the inside outwards: its owner, its groups, its plane,
@@ -50,7 +50,7 @@ internal sealed class Surroundings(Drawable drawable, ICanvas canvas)
     public bool IsPinnedOnCanvas => WithGroups.Any(it => it.Pinned);
 
     // a label is in no group, as it goes along with its owner already
-    private Drawable? GroupOrOwner => Group ?? Owner;
+    private Drawable? GroupOrOwner => Container ?? Owner;
 
     private IEnumerable<Drawable> WithGroups
     {
@@ -60,15 +60,17 @@ internal sealed class Surroundings(Drawable drawable, ICanvas canvas)
         }
     }
 
-    /// <summary>Puts it in a group, which takes it along from now on. It has to be in none yet.</summary>
-    public void Join(Group group, Carrier carrier)
+    /// <summary>
+    /// Puts it in a group or a Live, which takes it along from now on. It has to be in none yet.
+    /// </summary>
+    public void Join(Drawable container, Carrier carrier)
     {
-        Group = group;
+        Container = container;
         if (drawable.Placement is FreePlacement placement) placement.Join(carrier);
     }
 
-    /// <summary>Makes a text a label of this thing.</summary>
-    public void Add(Text label)
+    /// <summary>Makes something a label of this thing.</summary>
+    public void Add(Drawable label)
     {
         label.Surroundings.Owner = drawable;
         _labels.Add(label);

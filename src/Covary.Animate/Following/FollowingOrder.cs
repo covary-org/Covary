@@ -25,9 +25,7 @@ internal sealed class FollowingOrder(Drawable leader)
         }
 
         // such an arrow would stay behind, and there is no one box to put beside the target
-        var stays = thing.Leaves.FirstOrDefault(
-            it => it.Placement.Followed.SelectMany(other => other.Leaves).Any(other => !order.GoesAlong(other)));
-        if (stays is not null && stays != thing)
+        if (order.FindOneThatStays() is { } stays && stays != thing)
         {
             throw new ArgumentException(
                 $"The {stays.Description} is in the {thing.Description} and follows something outside of it, so they "
@@ -35,6 +33,14 @@ internal sealed class FollowingOrder(Drawable leader)
                 nameof(thing));
         }
     }
+
+    /// <summary>
+    /// What stays behind when a thing goes somewhere, because it follows something else: the thing or a member of it.
+    /// </summary>
+    public static Drawable? FindOneThatStays(Drawable thing) => new FollowingOrder(thing).FindOneThatStays();
+
+    private Drawable? FindOneThatStays() => leader.Leaves.FirstOrDefault(
+        it => it.Placement.Followed.SelectMany(other => other.Leaves).Any(other => !GoesAlong(other)));
 
     /// <summary>Whether a thing goes where the leader goes.</summary>
     private bool GoesAlong(Drawable thing)

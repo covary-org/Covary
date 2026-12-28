@@ -96,7 +96,7 @@ public class TextTests
             "'\u2207' (U+2207)", Assert.Throws<ArgumentException>(() => _scene.Text((0, 0), "\u2207f")).Message);
         Assert.Throws<ArgumentException>(() => _scene.Text((0, 0), "a", anchor: Side.Inside));
         Assert.Throws<ArgumentException>(() => _scene.Text((double.NaN, 0), "a"));
-        Assert.Throws<ArgumentNullException>(() => _scene.Text((0, 0), null!));
+        Assert.Throws<ArgumentNullException>(() => _scene.Text((0, 0), (string)null!));
         foreach (var size in new[] { 0, -1, double.NaN, double.PositiveInfinity })
             Assert.Throws<ArgumentOutOfRangeException>(() => _scene.Text((0, 0), "a", size: size));
         _scene.Text((0, 0), "a", size: 1e-6);

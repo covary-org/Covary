@@ -31,7 +31,7 @@ public static class DrawableExtensions
         ArgumentNullException.ThrowIfNull(drawable);
         ArgumentNullException.ThrowIfNull(target);
 
-        if (!drawable.IsForOnePicture) drawable.Stage.Clock.RefuseWhileDrawing(nameof(NextTo));
+        if (!drawable.IsFromHere) drawable.Stage.Clock.RefuseWhileDrawing(nameof(NextTo));
         var placement = drawable.Placement.Free; // throws if it follows something anyway
 
         var place = new Beside(drawable, target, side, gap, isLabel: false);

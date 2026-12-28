@@ -270,7 +270,7 @@ public class LabelTests
     public void Label_WhenItCannotBeWritten_Throws()
     {
         Assert.Throws<ArgumentException>(() => _box.Label("\u2207"));
-        Assert.Throws<ArgumentNullException>(() => _box.Label(null!));
+        Assert.Throws<ArgumentNullException>(() => _box.Label((string)null!));
         Assert.Throws<ArgumentOutOfRangeException>(() => _box.Label("a", (Side)5));
         Assert.Throws<ArgumentOutOfRangeException>(() => _box.Label("a", size: 0));
         Assert.Throws<InvalidOperationException>(() => _scene.Plane().Label("a")); // it has no edge to be beside

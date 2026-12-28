@@ -176,8 +176,20 @@ public static class Shapes
         {
             ArgumentNullException.ThrowIfNull(text);
 
-            return new Text(canvas, at, text, color ?? SceneColor.Ink, size ?? canvas.Stage.Theme.TextSize, anchor);
+            return new Text(canvas, at, text, color ?? SceneColor.Ink, size, anchor);
         }
+
+        /// <summary>
+        /// Words that are worked out again for each picture, such as a number that counts. The rules of
+        /// <see cref="Scene.Live"/> hold for the function.
+        /// </summary>
+        public Live Text(
+            Point at,
+            Func<string> text,
+            SceneColor? color = null,
+            double? size = null,
+            Side? anchor = null) =>
+            Animate.Live.Write(canvas, at, text, color ?? SceneColor.Ink, size, anchor);
 
         /// <summary>
         /// Several things of this canvas that move, turn, grow, come and go as one. They may be on the scene already,
