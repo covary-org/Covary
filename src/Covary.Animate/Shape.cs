@@ -14,6 +14,8 @@ public abstract class Shape : Drawable
 
     public SceneColor Color { get => _color.Now; set => _color.Now = value; }
 
+    internal override SceneColor ColorOfLabel => Color;
+
     /// <summary>
     /// Goes to another colour. An easing that goes past 1 has no meaning for a colour, which stays at the new one then.
     /// </summary>

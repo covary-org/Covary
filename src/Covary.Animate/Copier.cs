@@ -1,3 +1,5 @@
+using Covary.Animate.Geometry;
+
 namespace Covary.Animate;
 
 /// <summary>
@@ -16,10 +18,11 @@ internal sealed class Copier
     {
         var copier = new Copier(original);
         var copy = copier.CopyOrSame(original);
+        foreach (var it in copier._originals) copier.CopyOrSame(it); // the labels, which nothing else asks for
         var stage = original.Stage;
         Drawable[] there = [.. stage.Everyone.Where(copier.Copies)];
         if (there.Length > 0) stage.Clock.RefuseWhileDrawing("Copying something that is on the scene");
-        foreach (var it in there) stage.Show(copier.CopyOrSame(it));
+        foreach (var it in there) stage.Show([copier.CopyOrSame(it)]);
 
         return copy;
     }
@@ -43,12 +46,19 @@ internal sealed class Copier
         var copy = original.CopyShape(this);
         copy.StartLike(original, withGroup: original.Surroundings.Group is not { } group || Copies(group));
 
+        if (original.Placement is FreePlacement { Beside: { } place })
+            copy.Placement.Free.StartBeside(place.Copy(copy, this));
+
+        // a label is copied with its owner. The copy of one alone is another label of the same owner
+        if (original.Surroundings.Owner is { } owner) CopyOrSame(owner).Surroundings.Add((Text)copy);
+
         return copy;
     }
 
     private void Note(Drawable drawable)
     {
         _originals.Add(drawable);
+        foreach (var label in drawable.Surroundings.Labels) Note(label);
         if (drawable is not Group group) return;
         foreach (var member in group.Members) Note(member);
     }

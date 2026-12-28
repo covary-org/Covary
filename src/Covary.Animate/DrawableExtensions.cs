@@ -1,3 +1,5 @@
+using Covary.Animate.Following;
+
 namespace Covary.Animate;
 
 /// <summary>What can be done with anything drawable and has to know which kind it is.</summary>
@@ -17,8 +19,31 @@ public static class DrawableExtensions
     }
 
     /// <summary>
+    /// Puts it beside something and keeps it there, whatever that does. Unlike a Label it comes and goes by itself. The
+    /// gap is in units of the scene, and there is none inside. Throws if the target follows it already.
+    /// </summary>
+    /// <remarks>
+    /// It keeps its shape and its size, and stands upright. It can still turn, grow and move away with MoveBy, but what
+    /// goes to a fixed point, such as MoveTo, throws. A second NextTo puts it beside something else at once.
+    /// </remarks>
+    public static T NextTo<T>(this T drawable, Drawable target, Side side, double gap = 0.2) where T : Drawable
+    {
+        ArgumentNullException.ThrowIfNull(drawable);
+        ArgumentNullException.ThrowIfNull(target);
+
+        if (!drawable.IsForOnePicture) drawable.Stage.Clock.RefuseWhileDrawing(nameof(NextTo));
+        var placement = drawable.Placement.Free; // throws if it follows something anyway
+
+        var place = new Beside(drawable, target, side, gap, isLabel: false);
+        if (drawable.IsForOnePicture) placement.StartBeside(place);
+        else placement.KeepBeside(place);
+
+        return drawable;
+    }
+
+    /// <summary>
     /// A copy as it is now, in the same place. If this is on the scene, so is the copy. That of a group has copies of
-    /// the members, and that of a plane is only the grid.
+    /// the members, one of something with labels has copies of those, and that of a plane is only the grid.
     /// </summary>
     public static T Copy<T>(this T drawable) where T : Drawable
     {

@@ -63,6 +63,7 @@ namespace Covary.Animate
         public Covary.Animate.Animation FadeOut() { }
         public Covary.Animate.Animation FadeTo(double opacity) { }
         public Covary.Animate.Animation Grow() { }
+        public Covary.Animate.Text Label(string text, Covary.Animate.Side? side = default, Covary.Animate.SceneColor? color = default, double? size = default) { }
         public Covary.Animate.Animation MoveBy(Covary.Animate.Point offset) { }
         public Covary.Animate.Animation MoveTo(Covary.Animate.Point center) { }
         public Covary.Animate.Animation Pulse() { }
@@ -74,6 +75,8 @@ namespace Covary.Animate
         public static Covary.Animate.Animation Change<T>(this T drawable, System.Action<T> set)
             where T : Covary.Animate.Drawable { }
         public static T Copy<T>(this T drawable)
+            where T : Covary.Animate.Drawable { }
+        public static T NextTo<T>(this T drawable, Covary.Animate.Drawable target, Covary.Animate.Side side, double gap = 0.2)
             where T : Covary.Animate.Drawable { }
     }
     public static class Easing

@@ -51,30 +51,57 @@ internal sealed class Stage
             .Distinct()
     ];
 
-    /// <summary>Lets a thing come in, or all members of a group.</summary>
-    public void Enter(Drawable drawable, Func<Appearance, double, Appearance> partly, Timing timing)
+    /// <summary>
+    /// Lets things come in, of which none is a group. See <see cref="Drawable.WithLabels"/> for all that comes with
+    /// one.
+    /// </summary>
+    public void Enter(IEnumerable<Drawable> drawables, Func<Appearance, double, Appearance> partly, Timing timing)
     {
-        foreach (var member in drawable.Leaves)
+        foreach (var drawable in drawables)
         {
-            member.Presence.Enter(partly, _arrivals++, timing);
-            _everyone.Add(member);
+            drawable.Presence.Enter(partly, _arrivals++, timing);
+            _everyone.Add(drawable);
         }
     }
 
-    /// <summary>Shows a thing at once, at the time that the script has reached.</summary>
-    public void Show(Drawable drawable)
+    /// <summary>Shows things at once, at the time that the script has reached.</summary>
+    public void Show(IReadOnlyList<Drawable> drawables)
     {
-        Enter(drawable, (full, _) => full, Timing.Jump(Clock.Reached));
-        CheckCanvasStays(drawable, Clock.Reached);
+        Enter(drawables, (full, _) => full, Timing.Jump(Clock.Reached));
+        CheckCarriersStay(drawables, Clock.Reached);
+    }
+
+    /// <summary>Makes a text a label of something, and shows it if that is there.</summary>
+    public void AddLabel(Drawable owner, Text label)
+    {
+        if (owner.Leaves.Any(it => it.Presence.ComesAfter(Clock.Reached)))
+        {
+            throw new InvalidOperationException(
+                $"The {owner.Description} has been told to come in later, and will do so without this label. Write the "
+                + "label first");
+        }
+
+        owner.Surroundings.Add(label);
+        if (IsThere(owner, Clock.Reached)) Show([label]);
     }
 
     /// <summary>
-    /// Throws if a thing came in on a plane that is about to go. The plane has taken along what was there when it was
-    /// told to, so this would stay behind.
+    /// Throws if something came in on a plane that is about to go. The plane has taken along what was there when it was
+    /// told to, so this would stay behind. A label also needs its owner to be there.
     /// </summary>
-    public void CheckCanvasStays(Drawable drawable, Moment arrival)
+    public void CheckCarriersStay(IEnumerable<Drawable> drawables, Moment arrival)
     {
-        foreach (var carrier in drawable.Leaves.SelectMany(member => member.Surroundings.Carriers.Skip(1)))
+        foreach (var drawable in drawables)
+        {
+            if (drawable.Surroundings.Owner is { } owner && !IsThere(owner, arrival))
+            {
+                throw new InvalidOperationException(
+                    $"The {drawable.Description} is a label of something that is not on the scene at {arrival}, and "
+                    + "comes in with that. NextTo is for words that come by themselves");
+            }
+        }
+
+        foreach (var carrier in drawables.SelectMany(drawable => drawable.Surroundings.Carriers.Skip(1)))
         {
             if (carrier.Presence.LeavingAfter(arrival) is { } leaving)
             {
@@ -129,6 +156,10 @@ internal sealed class Stage
         throw new InvalidOperationException(
             $"The {drawable.Description} is not on the scene at {time}, so it cannot {what}. {reason}");
     }
+
+    // its labels do not count
+    private static bool IsThere(Drawable drawable, Moment time) =>
+        drawable.Leaves.Any(it => it.Presence.IsThereAt(time));
 
     private IEnumerable<Drawable> FindThere(Drawable drawable, Moment time) =>
         _everyone.Where(it => it.Surroundings.Carriers.Contains(drawable) && it.Presence.IsThereAt(time));

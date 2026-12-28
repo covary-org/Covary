@@ -74,7 +74,7 @@ public sealed class Scene : ICanvas
     {
         _stage.Clock.RefuseWhileDrawing(nameof(Add));
 
-        foreach (var drawable in CheckOwn(drawables)) _stage.Show(drawable);
+        foreach (var drawable in CheckOwn(drawables)) _stage.Show([.. drawable.WithLabels]);
     }
 
     /// <summary>Takes things away at once, with everything in them or on them. Throws if one is not there.</summary>

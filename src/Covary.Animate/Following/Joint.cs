@@ -30,6 +30,8 @@ internal sealed class Joint : IFollowedPlace
     /// <summary>The arrow from the middle to the second end.</summary>
     public Point Half => FindEnds() is var (from, to) ? (to - from) / 2 : default;
 
+    public IReadOnlyList<Drawable> Followed => [_from, _to];
+
     public string Description => $"between the {_from.Description} and the {_to.Description}";
 
     public Joint Copy(Copier copier) =>

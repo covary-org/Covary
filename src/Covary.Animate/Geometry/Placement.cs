@@ -25,6 +25,9 @@ internal abstract class Placement
     /// <summary>Whether it, or something it is on or in, keeps its place on the picture.</summary>
     public abstract bool IsPinned { get; }
 
+    /// <summary>The things that it follows. There are none if it has a place of its own.</summary>
+    public abstract IReadOnlyList<Drawable> Followed { get; }
+
     /// <summary>For messages, such as at (1, 2).</summary>
     public abstract string Description { get; }
 

@@ -1,0 +1,146 @@
+using Covary.Animate.Drawing;
+using Covary.Animate.Geometry;
+using Covary.Numerics;
+
+namespace Covary.Animate.Following;
+
+/// <summary>
+/// The place beside something, for a thing that can still move, turn and grow there. It is worked out on the scene from
+/// the boxes around both, each time it is read.
+/// </summary>
+/// <remarks>
+/// The thing keeps its shape and stands upright, whatever happens to the target and to the plane that either is on. So
+/// words can always be read.
+/// </remarks>
+internal sealed class Beside
+{
+    // where the thing is follows from its size, which is measured as if it were at (0, 0). Pictures are drawn side by
+    // side, so each thread measures for itself
+    private readonly ThreadLocal<bool> _isMeasuring = new();
+
+    private readonly Drawable _thing;
+    private readonly Side? _side;
+    private readonly double _gap;
+    private readonly bool _isLabel;
+
+    /// <param name="thing">What is put there.</param>
+    /// <param name="target">What it is put beside.</param>
+    /// <param name="side">Without one it is where a label looks best.</param>
+    /// <param name="gap">The room between them, in units of the scene. Inside there is none.</param>
+    /// <param name="isLabel">Whether it grows with the target, as if it were a part of that.</param>
+    public Beside(Drawable thing, Drawable target, Side? side, double gap, bool isLabel)
+    {
+        if (side is { } given && !Enum.IsDefined(given))
+            throw new ArgumentOutOfRangeException(nameof(side), side, "There is no such side");
+        ValueChecks.CheckNotNegative(gap, nameof(gap));
+        thing.CheckCanBeFollowed(target.Stage);
+        target.CheckCanBeFollowed(thing.Stage);
+        FollowingOrder.CheckCanFollow(thing, target);
+
+        _thing = thing;
+        Target = target;
+        _side = side;
+        _gap = gap;
+        _isLabel = isLabel;
+    }
+
+    public Drawable Target { get; }
+
+    /// <summary>For messages, such as beside the Dot at (1, 2).</summary>
+    public string Description => _side switch
+    {
+        Side.Above => $"above the {Target.Description}",
+        Side.Below => $"below the {Target.Description}",
+        Side.Inside => $"inside the {Target.Description}",
+        _ => $"beside the {Target.Description}",
+    };
+
+    /// <summary>How many times larger a label has become with its owner. Anything else keeps its size.</summary>
+    public double Growth => _isLabel ? Target.Placement.Scale : 1;
+
+    /// <summary>Takes the points of the thing to the scene, if it has not moved, turned or grown since.</summary>
+    public Similarity ToScene
+    {
+        get
+        {
+            var scale = Scale;
+            if (_isMeasuring.Value) return new Similarity((0, 0), angle: 0, scale);
+
+            // the box is what goes beside the target. Its middle is not that of a thing that is held at a side
+            var (box, center) = Measure();
+            var middle = FindMiddle(box.Width, box.Height, _gap * scale / _thing.Canvas.Unit);
+
+            return new Similarity(middle - (box.Center - center), angle: 0, scale);
+        }
+    }
+
+    /// <summary>How long a unit of the thing is on the scene.</summary>
+    private double Scale
+    {
+        get
+        {
+            var canvas = _thing.Canvas;
+            var scale = Growth * canvas.OnScene.Scale;
+
+            // what is pinned keeps its size when the camera comes closer, and so does what is beside it
+            return Target.Placement.IsPinned && !canvas.IsPinned
+                ? scale * canvas.Stage.Camera.FromPicture.Scale
+                : scale;
+        }
+    }
+
+    /// <summary>The same for the copy of the thing.</summary>
+    public Beside Copy(Drawable thing, Copier copier) =>
+        new(thing, copier.CopyOrSame(Target), _side, _gap, _isLabel);
+
+    private (Box Box, Point Center) Measure()
+    {
+        _isMeasuring.Value = true;
+        try
+        {
+            return (_thing.Bounds, _thing.Placement.CenterOnScene);
+        }
+        finally
+        {
+            _isMeasuring.Value = false;
+        }
+    }
+
+    /// <summary>Where the middle of a box goes, on the scene.</summary>
+    private Point FindMiddle(double width, double height, double gap)
+    {
+        if (_side is null && Target is Arrow) return FindPlaceBeyondTip(width, height, gap);
+        if (_side is null && Target is Curve)
+        {
+            var line = LineOf(Target);
+            var rightEnd = line[0].X > line[^1].X ? line[0] : line[^1];
+
+            return rightEnd + (gap + width / 2, 0);
+        }
+
+        var box = Target.Bounds;
+
+        return box.Center + _side switch
+        {
+            Side.Inside => (0, 0),
+            Side.Below => (0, -(box.Height + height) / 2 - gap),
+            Side.Left => (-(box.Width + width) / 2 - gap, 0),
+            Side.Right => ((box.Width + width) / 2 + gap, 0),
+            _ => (0, (box.Height + height) / 2 + gap),
+        };
+    }
+
+    private Point FindPlaceBeyondTip(double width, double height, double gap)
+    {
+        var line = LineOf(Target);
+        var arrow = line[^1] - line[^2];
+        var direction = arrow.Length > 0 ? arrow / arrow.Length : (0, 1);
+
+        // how far the box reaches back from its middle, so that all of it is beyond the tip however the arrow turns
+        var reach = (Math.Abs(direction.X) * width + Math.Abs(direction.Y) * height) / 2;
+
+        return line[^1] + (gap + reach) * direction;
+    }
+
+    private static IReadOnlyList<Point> LineOf(Drawable target) => target.PiecesOnScene().OfType<Line>().First().Points;
+}

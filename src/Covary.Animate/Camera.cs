@@ -29,8 +29,8 @@ public sealed class Camera
     public Point Center { get => _center.Now; set => _center.Now = value; }
 
     /// <summary>
-    /// How many units fit across the picture. Lines keep their width when it changes, and dots do not. Throws unless it
-    /// is above 0.
+    /// How many units fit across the picture. Lines keep their width when it changes, and words and dots do not.
+    /// Throws unless it is above 0.
     /// </summary>
     public double Width { get => _width.Now; set => _width.Now = value; }
 

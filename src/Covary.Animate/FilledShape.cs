@@ -38,6 +38,8 @@ public abstract class FilledShape : Drawable
     /// <summary>Of the outline, in 1080ths of the picture's height. Throws unless it is above 0.</summary>
     public double LineWidth { get => _lineWidth.Now; set => _lineWidth.Now = value; }
 
+    internal override SceneColor ColorOfLabel => Outline ?? Fill ?? SceneColor.Ink;
+
     internal sealed override IReadOnlyList<Piece> OwnPieces() =>
         [new Area(OwnCorners(), Fill, Outline is { } color ? new Stroke(color, LineWidth) : null)];
 

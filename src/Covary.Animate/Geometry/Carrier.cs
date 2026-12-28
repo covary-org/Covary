@@ -15,6 +15,14 @@ internal sealed class Carrier(FreePlacement placement, Point origin)
     /// <summary>Takes the places of members to the canvas.</summary>
     public Similarity ToCanvas => placement.ToCanvas.After(Similarity.MoveBy(-origin));
 
+    /// <summary>Takes them straight to the scene, if the group is kept beside something.</summary>
+    public Similarity? Kept => placement.Kept?.After(Similarity.MoveBy(-origin));
+
+    public bool IsKept => placement.IsKept;
+
+    /// <summary>Where the group is, for messages.</summary>
+    public string Description => placement.Description;
+
     public bool IsPinned => placement.IsPinned;
 
     public void KeepStill(Timing timing) => placement.KeepStill(timing);

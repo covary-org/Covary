@@ -1,4 +1,5 @@
 using Covary.Animate.Drawing;
+using Covary.Animate.Following;
 using Covary.Animate.Geometry;
 using Covary.Animate.Lettering;
 using Covary.Animate.Timeline;
@@ -14,6 +15,9 @@ public sealed class Text : Shape
 {
     // for messages, where a whole paragraph would hide the rest
     private const int LongestName = 30;
+
+    // between a label and its owner, in units of the scene
+    private const double LabelGap = 0.2;
 
     private readonly string _words;
     private readonly Side? _anchor;
@@ -44,6 +48,21 @@ public sealed class Text : Shape
 
             return $"Text \"{shown}\" {Placement.Description}";
         }
+    }
+
+    /// <summary>Writes something beside its owner. See <see cref="Drawable.Label"/>.</summary>
+    internal static Text MakeLabel(Drawable owner, string text, Side? side, SceneColor? color, double? size)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        if (!owner.IsForOnePicture) owner.Stage.Clock.RefuseWhileDrawing(nameof(Label));
+
+        // the colour of its owner would hide it on that
+        var ink = color ?? (side == Side.Inside ? SceneColor.Ink : owner.ColorOfLabel);
+        var label = new Text(owner.Canvas, (0, 0), text, ink, size ?? owner.Stage.Theme.TextSize, anchor: null);
+        label.Placement.Free.StartBeside(new Beside(label, owner, side, LabelGap, isLabel: true));
+        owner.Stage.AddLabel(owner, label);
+
+        return label;
     }
 
     internal override IReadOnlyList<Piece> OwnPieces()

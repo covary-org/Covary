@@ -1,0 +1,255 @@
+using Covary.Animate.Drawing;
+using Covary.Numerics.LinearAlgebra;
+
+namespace Covary.Animate.Tests.Following;
+
+public class NextToTests
+{
+    // a line of text is 1 high
+    private readonly Scene _scene = new(Theme.Night with { TextSize = 1 });
+    private readonly Dot _target;
+    private readonly Rectangle _box;
+
+    public NextToTests()
+    {
+        _target = _scene.Dot((1, 2), radius: 0.5);
+        _box = _scene.Rectangle((0, 0), width: 4, height: 2);
+    }
+
+    [Theory]
+    [InlineData(Side.Above, 1, 2 + 0.5 + 0.3 + 1)]
+    [InlineData(Side.Below, 1, 2 - 0.5 - 0.3 - 1)]
+    [InlineData(Side.Left, 1 - 0.5 - 0.3 - 2, 2)]
+    [InlineData(Side.Right, 1 + 0.5 + 0.3 + 2, 2)]
+    [InlineData(Side.Inside, 1, 2)]
+    public void NextTo_OnEachSide_LeavesTheGapBetweenThem(Side side, double x, double y)
+    {
+        Rectangle box = _box.NextTo(_target, side, gap: 0.3);
+
+        Assert.Same(_box, box);
+        Near.Equal(new Box(x - 2, y - 1, x + 2, y + 1), _box.Bounds);
+    }
+
+    [Fact]
+    public void NextTo_WhenTheTargetMovesAndGrows_StaysBesideItInItsOwnSize()
+    {
+        _box.NextTo(_target, Side.Right, gap: 0);
+        _scene.Add(_box, _target);
+
+        _scene.Play(_target.MoveBy((-2, 0)), _target.ScaleBy(3));
+
+        Near.Equal(new Box(0.5, 1, 4.5, 3), _box.Bounds);
+        Near.Equal(new Box(1, 1, 5, 3), _scene.At(0.5, () => _box.Bounds));
+        Assert.Equal(1, _box.Scale);
+    }
+
+    [Fact]
+    public void NextTo_AndThenMoveBy_KeepsItsDistanceFromThere()
+    {
+        _box.NextTo(_target, Side.Right, gap: 0);
+        _scene.Add(_box, _target);
+
+        _scene.Play(_box.MoveBy((0, 1)), _target.MoveBy((1, 0)));
+        Near.Equal((4.5, 3), _box.Center);
+
+        // turned, it is 2 wide and still leaves no gap
+        _scene.Play(_box.Rotate(Math.PI / 2));
+        Near.Equal((3.5, 3), _box.Center);
+        _scene.Play(_box.ScaleBy(2));
+        Near.Equal(new Box(2.5, -1, 6.5, 7), _box.Bounds);
+    }
+
+    [Fact]
+    public void NextTo_ForATextThatIsHeldAtItsSide_PutsItsBoxThere()
+    {
+        var text = _scene.Text((9, 9), "fox", anchor: Side.Left).NextTo(_target, Side.Below, gap: 0);
+
+        Near.Equal((1, 1), text.Bounds.Center);
+        Near.Equal((text.Bounds.Left, 1), text.Center);
+    }
+
+    [Fact]
+    public void NextTo_WhenItIsThereAlready_KeepsItsPastAndCanChangeSides()
+    {
+        _scene.Add(_box, _target);
+        _scene.Wait();
+        _box.NextTo(_target, Side.Above, gap: 0);
+        _scene.Wait();
+        _box.NextTo(_target, Side.Below, gap: 0);
+
+        Assert.Equal((0, 0), _scene.At(0.5, () => _box.Center));
+        Near.Equal((1, 3.5), _scene.At(1.5, () => _box.Center));
+        Near.Equal((1, 0.5), _box.Center);
+    }
+
+    [Fact]
+    public void NextTo_ForAGroupWithAnArrowInIt_PutsAllOfItThere()
+    {
+        var (a, b) = (_scene.Dot((-2, 0), radius: 0.5), _scene.Dot((2, 0), radius: 0.5));
+        var arrow = _scene.Segment(a, b);
+        var group = _scene.Group<Drawable>(a, b, arrow).NextTo(_target, Side.Below, gap: 0);
+
+        Near.Equal(new Box(-1.5, 0.5, 3.5, 1.5), group.Bounds);
+        Near.Equal((1, 1), group.Center);
+        Near.Equal((-1, 1), a.Center);
+        Near.Equal((-0.5, 1), arrow.From);
+
+        // a member can still move by itself, but not to a fixed place
+        _scene.Add(group);
+        Assert.Contains(
+            "in a group below the Dot at (1, 2)",
+            Assert.Throws<InvalidOperationException>(() => a.Center = (0, 0)).Message);
+        a.Angle = 1;
+        group.Scale = 2;
+        Near.Equal(new Box(-4, -0.5, 6, 1.5), group.Bounds);
+    }
+
+    [Fact]
+    public void NextTo_InAGroupWithItsTarget_MovesOnceWithIt()
+    {
+        _box.NextTo(_target, Side.Right, gap: 0);
+        var group = _scene.Group(_target, _box);
+        _scene.Add(group);
+        var before = _box.Center;
+
+        _scene.Play(group.MoveBy((0, -3)), _box.Change(b => b.Angle = 0));
+
+        Near.Equal(before + (0, -3), _box.Center);
+    }
+
+    [Fact]
+    public void NextTo_OnAPlane_KeepsItsShapeAlsoWhenThatIsFlat()
+    {
+        var plane = _scene.Plane(unit: 2);
+        var dot = plane.Dot((1, 1), radius: 0.5);
+        var box = plane.Rectangle((0, 0), width: 1, height: 1).NextTo(dot, Side.Right, gap: 0.5);
+        _scene.Add(plane, dot, box);
+        Near.Equal(new Box(3, 1, 5, 3), box.Bounds);
+        Near.Equal((2, 1), box.Center); // in the coordinates of the plane
+
+        _scene.Play(plane.Apply(Matrix<double>.From([[1, 1], [0, 0]])));
+
+        Near.Equal(new Box(5, -1, 7, 1), box.Bounds);
+        Near.Equal([(5, -1), (7, -1), (7, 1), (5, 1)], ((Area)_scene.PictureAt(1).Pieces[^1]).Corners);
+    }
+
+    [Fact]
+    public void NextTo_SomethingPinned_KeepsItsPlaceOnThePictureToo()
+    {
+        _target.Pinned = true;
+        _box.NextTo(_target, Side.Below);
+        var third = _scene.Text((0, 0), "fox").NextTo(_box, Side.Below);
+        _scene.Add(_target, _box, third);
+        var before = _scene.PictureAt(0).ToSvg();
+
+        _scene.Play(_scene.Camera.ZoomTo((3, 1), width: 4));
+
+        Assert.Equal(before, _scene.PictureAt(1).ToSvg());
+        Assert.Contains(
+            "Pin what it is beside", Assert.Throws<InvalidOperationException>(() => _box.Pinned = true).Message);
+        Assert.Throws<InvalidOperationException>(() => _target.NextTo(_scene.Dot((0, 0)), Side.Left));
+    }
+
+    [Fact]
+    public void NextTo_WhenItIsToGoToAFixedPlace_SaysWhatToWriteInstead()
+    {
+        _box.NextTo(_target, Side.Left);
+        _scene.Add(_box, _target);
+
+        Animation[] moves = [_box.MoveTo((0, 0)), _box.Rotate(1, about: (0, 0)), _box.ScaleBy(2, about: (0, 0))];
+        foreach (var move in moves)
+        {
+            var error = Assert.Throws<InvalidOperationException>(() => _scene.Play(move));
+            Assert.Contains("kept beside the Dot at (1, 2)", error.Message);
+            Assert.Contains("MoveBy", error.Message);
+        }
+
+        Assert.Throws<InvalidOperationException>(() => _box.Center = (0, 0));
+
+        // and the other way round: it is on its way somewhere already
+        var other = _scene.Dot((0, 0));
+        _scene.Add(other);
+        _scene.Start(other.MoveTo((3, 3)).After(1));
+        Assert.Throws<InvalidOperationException>(() => other.NextTo(_target, Side.Left));
+        _scene.Wait(2);
+        other.NextTo(_target, Side.Left);
+    }
+
+    [Fact]
+    public void NextTo_InACircle_NamesBoth()
+    {
+        _box.NextTo(_target, Side.Right);
+
+        AssertCircle(_target, _box, "Rectangle beside the Dot at (1, 2) goes where the Dot at (1, 2) goes");
+        AssertCircle(_box, _box, "cannot be put beside itself");
+
+        // through a third, a label, a frame, an arrow, a group and a plane
+        var third = _scene.Dot((5, 5)).NextTo(_box, Side.Above);
+        AssertCircle(_target, third, "Dot above the Rectangle beside the Dot at (1, 2)");
+        AssertCircle(_target, _target.Label("fox"), "Text \"fox\" beside the Dot at (1, 2)");
+        AssertCircle(_target, _scene.Rectangle(_target), "Rectangle around the Dot at (1, 2)");
+        AssertCircle(_target, _scene.Arrow(_scene.Dot((7, 7)), third), "Arrow between");
+        AssertCircle(_target, _scene.Group(_scene.Dot((8, 8)), third), "Group");
+        var group = _scene.Group(_target, _scene.Dot((3, 3)));
+        AssertCircle(group, _box, "goes where the Group");
+        AssertCircle(group, _target, "goes where the Group");
+        var plane = _scene.Plane(x: (0, 1), y: (0, 1));
+        AssertCircle(plane, plane.Dot((1, 1)), "goes where the Plane");
+
+        // these only look like it: a segment goes nowhere with its plane, and the box does not go with that group
+        plane.NextTo(plane.Segment(_scene.Dot((0, 0)), _target), Side.Left);
+        third.NextTo(group, Side.Left);
+
+        void AssertCircle(Drawable thing, Drawable target, string message) => Assert.Contains(
+            message, Assert.Throws<ArgumentException>(() => thing.NextTo(target, Side.Left)).Message);
+    }
+
+    [Fact]
+    public void NextTo_WhenItCannotBePutThere_Throws()
+    {
+        var arrow = _scene.Arrow(_box, _target);
+
+        Assert.Throws<InvalidOperationException>(() => arrow.NextTo(_target, Side.Left));
+        Assert.Contains(
+            "follows something outside of it",
+            Assert.Throws<ArgumentException>(
+                () => _scene.Group(_box, arrow).NextTo(_scene.Dot((5, 5)), Side.Left)).Message);
+        Assert.Throws<ArgumentException>(() => _target.NextTo(new Scene().Dot((0, 0)), Side.Left));
+        Assert.Throws<InvalidOperationException>(() => _target.NextTo(_scene.Plane(), Side.Left));
+        Assert.Throws<ArgumentOutOfRangeException>(() => _target.NextTo(_scene.Dot((0, 0)), Side.Left, gap: -0.1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => _target.NextTo(_scene.Dot((0, 0)), (Side)5));
+        Assert.Throws<ArgumentNullException>(() => _target.NextTo(null!, Side.Left));
+    }
+
+    [Fact]
+    public void NextTo_InAFunctionThatDraws_IsForWhatIsMadeThere()
+    {
+        Near.Equal((1, 3.5), _scene.At(0, () => _scene.Rectangle((0, 0), 4, 2).NextTo(_target, Side.Above, 0).Center));
+        Assert.Throws<InvalidOperationException>(() => _scene.At(0, () => _box.NextTo(_target, Side.Above)));
+
+        _scene.Add(_box);
+        Assert.Throws<InvalidOperationException>(
+            () => _scene.Play(_box.Change(b => b.NextTo(_target, Side.Above))));
+    }
+
+    [Fact]
+    public void Copy_OfSomethingBesideAnother_IsBesideTheSameOrItsCopy()
+    {
+        _box.NextTo(_target, Side.Right, gap: 0);
+        _box.Opacity = 0.5;
+        var alone = _box.Copy();
+        var pair = _scene.Group<Drawable>(_box, _target).Copy();
+
+        _target.Center = (0, 0);
+        pair.Members[1].Center = (-5, 0);
+
+        Near.Equal((2.5, 0), alone.Center);
+        Near.Equal((-2.5, 0), pair.Members[0].Center);
+
+        // and that of a member of a group that is beside something is where one saw it
+        var other = _scene.Dot((0, 1), radius: 0.5);
+        _scene.Group(other, _scene.Dot((0, 0), radius: 0.5)).NextTo(_target, Side.Below, gap: 0);
+        Near.Equal((0, -1), other.Center);
+        Near.Equal((0, -1), other.Copy().Center);
+    }
+}

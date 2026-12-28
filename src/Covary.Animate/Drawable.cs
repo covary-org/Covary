@@ -38,8 +38,8 @@ public abstract class Drawable
 
     /// <summary>
     /// Where its middle is now, in the coordinates of its canvas and after everything it and its groups have been
-    /// through. Setting it puts the middle there. For a dot or a circle it is the point it was made at, and otherwise
-    /// the middle of the box around the shape as it was made.
+    /// through. Setting it puts the middle there. For a dot, a circle or a text it is the point it was made at, and
+    /// otherwise the middle of the box around the shape as it was made.
     /// </summary>
     /// <remarks>
     /// A shape that follows others cannot be moved, and throws. So does one that is to go to a point while its group
@@ -51,8 +51,8 @@ public abstract class Drawable
     public double Angle { get => Placement.Angle; set => Placement.Free.SetAngle(value); }
 
     /// <summary>
-    /// How many times larger it has become, with its groups. Dots grow too, and lines keep their width. Throws unless
-    /// it is above 0.
+    /// How many times larger it has become, with its groups. Words and dots grow too, and lines keep their width.
+    /// Throws unless it is above 0.
     /// </summary>
     public double Scale { get => Placement.Scale; set => Placement.Free.SetScale(value); }
 
@@ -93,6 +93,15 @@ public abstract class Drawable
 
     /// <summary>What there is to see of it: itself, or the members of a group.</summary>
     internal virtual IEnumerable<Drawable> Leaves => [this];
+
+    /// <summary>Its labels, those of its members, and the labels of labels.</summary>
+    internal virtual IEnumerable<Drawable> Labels => Surroundings.Labels.SelectMany(label => label.WithLabels);
+
+    /// <summary>All that comes in with it. Labels are last, so that they are on top.</summary>
+    internal IEnumerable<Drawable> WithLabels => Leaves.Concat(Labels);
+
+    /// <summary>The colour of a label if nobody says.</summary>
+    internal virtual SceneColor ColorOfLabel => SceneColor.Ink;
 
     /// <summary>Whether there is a box around it.</summary>
     internal virtual bool HasLimits => true;
@@ -206,6 +215,15 @@ public abstract class Drawable
             (from, fraction) => from + PulseSize * 4 * fraction * (1 - fraction), timing));
     }
 
+    /// <summary>
+    /// Writes something beside it, in the colour it has now, or inside it, in Ink. That comes, goes, moves and grows
+    /// with it, and always reads from left to right. Without a side it is beyond the tip of an arrow, at the right end
+    /// of a curve, and above anything else.
+    /// </summary>
+    /// <remarks>If the thing is on the scene already, the label shows at once.</remarks>
+    public Text Label(string text, Side? side = null, SceneColor? color = null, double? size = null) =>
+        Animate.Text.MakeLabel(this, text, side, color, size);
+
     /// <summary>What it looks like now, in its own coordinates, where its middle is (0, 0).</summary>
     internal abstract IReadOnlyList<Piece> OwnPieces();
 
@@ -235,7 +253,7 @@ public abstract class Drawable
         _opacity.StartAt(withGroup ? original.Opacity : from.OpacityOnCanvas);
         _layer.StartAt(withGroup ? original.Layer : from.LayerOnCanvas);
         if (Placement is FreePlacement mine && original.Placement is FreePlacement its)
-            mine.StartAt(withGroup ? its.Own : its.ToCanvas, withGroup ? original.Pinned : from.IsPinnedOnCanvas);
+            mine.StartAt(withGroup ? its.Own : its.Alone, withGroup ? original.Pinned : from.IsPinnedOnCanvas);
     }
 
     /// <summary>Another of the same kind that looks the same. The copier puts it in its place.</summary>
@@ -252,8 +270,8 @@ public abstract class Drawable
     private Animation Enter(string name, Func<Appearance, double, Appearance> partly) =>
         Stage.Animator.Make($"{Name}.{name}", timing =>
         {
-            Stage.Enter(this, partly, timing);
-            Stage.Animator.AfterPlay(() => Stage.CheckCanvasStays(this, timing.Start));
+            Stage.Enter(WithLabels, partly, timing);
+            Stage.Animator.AfterPlay(() => Stage.CheckCarriersStay(WithLabels, timing.Start));
         });
 
     private Animation Leave(string name, Func<Appearance, double, Appearance> partly) =>

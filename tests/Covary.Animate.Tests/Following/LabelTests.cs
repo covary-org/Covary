@@ -1,0 +1,286 @@
+using Covary.Animate.Drawing;
+using Covary.Animate.Geometry;
+using Covary.Numerics.LinearAlgebra;
+
+namespace Covary.Animate.Tests.Following;
+
+public class LabelTests
+{
+    // fox is 2998 units wide in the font, and a line is 2478 high. So this is its width in a text of size 1
+    private const double Fox = 2998 / 2478.0;
+    private const double Gap = 0.2;
+
+    private readonly Scene _scene = new(Theme.Night with { TextSize = 1 });
+    private readonly Rectangle _box;
+
+    public LabelTests() => _box = _scene.Rectangle((1, 2), width: 4, height: 2, SceneColor.Apricot, SceneColor.Rust);
+
+    [Theory]
+    [InlineData(null, 0, 1 + Gap + 0.5)]
+    [InlineData(Side.Above, 0, 1 + Gap + 0.5)]
+    [InlineData(Side.Below, 0, -1 - Gap - 0.5)]
+    [InlineData(Side.Left, -2 - Gap - Fox / 2, 0)]
+    [InlineData(Side.Right, 2 + Gap + Fox / 2, 0)]
+    [InlineData(Side.Inside, 0, 0)]
+    public void Label_OnEachSide_IsThatFarFromTheMiddle(Side? side, double x, double y)
+    {
+        var label = _box.Label("fox", side);
+
+        Near.Equal((1 + x, 2 + y), label.Center);
+        Assert.Equal(side == Side.Inside ? SceneColor.Ink : SceneColor.Rust, label.Color);
+        Assert.Equal((SceneColor.Blue, 0.3), Look(_box.Label("fox", side, SceneColor.Blue, 0.3)));
+
+        static (SceneColor, double) Look(Text text) => (text.Color, text.Size);
+    }
+
+    [Fact]
+    public void Label_OfAnArrow_IsBeyondItsTipWithoutTouchingIt()
+    {
+        var arrow = _scene.Arrow((3, 0), SceneColor.Green);
+        var label = arrow.Label("fox");
+        Assert.Equal(SceneColor.Green, label.Color);
+        Near.Equal((3 + Gap + Fox / 2, 0), label.Center);
+
+        arrow.To = (0, -3);
+        Near.Equal((0, -3 - Gap - 0.5), label.Center);
+
+        // at 45 degrees a corner of the box is straight behind its middle, or closer
+        arrow.To = (1, 1);
+        Near.Equal((1, 1) + (Gap + (Fox + 1) / 2 / Math.Sqrt(2)) * Point.Polar(1, Math.PI / 4), label.Center);
+
+        // with no length it points nowhere, so the label is above
+        arrow.To = (0, 0);
+        Near.Equal((0, Gap + 0.5), label.Center);
+    }
+
+    [Fact]
+    public void Label_OfACurve_IsAtTheEndThatIsFurtherRight()
+    {
+        var curve = _scene.Curve([(2, 1), (0, 5), (-1, 0)]);
+        var label = curve.Label("fox");
+        Near.Equal((2 + Gap + Fox / 2, 1), label.Center);
+
+        curve.Angle = Math.PI;
+
+        // half a turn about (0.5, 2.5) takes (-1, 0) to (2, 5)
+        Near.Equal((2 + Gap + Fox / 2, 5), label.Center);
+    }
+
+    [Fact]
+    public void Label_WhenItsOwnerMovesTurnsAndGrows_StaysUprightAndGrowsAlong()
+    {
+        var label = _box.Label("fox", Side.Right);
+        var group = _scene.Group(_box);
+        _scene.Add(group);
+
+        _scene.Play(_box.MoveBy((1, 0)), _box.Rotate(Math.PI / 2), group.ScaleBy(2));
+
+        // the box is 4 wide and 8 high around (3, 2), and the gap and the word are twice as large
+        Near.Equal((3, 2), _box.Center);
+        Near.Equal((5 + 2 * Gap + Fox, 2), label.Center);
+        Assert.Equal((0, 2), (label.Angle, label.Scale));
+        Near.Equal(new Box(5 + 2 * Gap, 1, 5 + 2 * Gap + 2 * Fox, 3), label.Bounds);
+
+        // it can be moved out of the way, by as much as that says
+        _scene.Play(label.MoveBy((0, 1)));
+        Near.Equal((5 + 2 * Gap + Fox, 3), label.Center);
+    }
+
+    [Fact]
+    public void Label_OnAPlaneThatIsStretchedAndPressedFlat_StaysReadable()
+    {
+        var plane = _scene.Plane(x: (-3, 3), y: (-3, 3), unit: 2);
+        var dot = plane.Dot((1, 1), radius: 0.5);
+        var label = dot.Label("fox", Side.Below);
+        _scene.Add(plane, dot);
+        Near.Equal(new Box(2 - Fox / 2, 0.3, 2 + Fox / 2, 1.3), label.Bounds);
+
+        // (1, 1) goes to (3, 0), which is (6, 0) on the scene
+        _scene.Play(plane.Apply(Matrix<double>.From([[2, 1], [0, 0]])));
+        Near.Equal(new Box(6 - Fox / 2, -1.7, 6 + Fox / 2, -0.7), label.Bounds);
+
+        // 1/z takes 2 to 0.5, and the middle of the limits, which is 2, is at (0, 0) of the scene
+        var bent = _scene.Plane(x: (1, 3), y: (-1, 1));
+        var word = bent.Dot((2, 0)).Label("fox", Side.Inside);
+        _scene.Add(bent);
+        _scene.Play(bent.Apply(z => 1 / z));
+        Near.Equal((-1.5, 0), word.Bounds.Center);
+        Assert.Equal(1, word.Bounds.Height, 1e-12);
+    }
+
+    [Fact]
+    public void Label_WhenItsOwnerIsPinned_KeepsItsSizeAndDistanceOnThePicture()
+    {
+        _box.Pinned = true;
+        _box.Label("fox", Side.Below);
+        _scene.Add(_box);
+
+        _scene.Play(_scene.Camera.ZoomTo((3, 1), width: 4));
+
+        Assert.Equal(PlaceAt(0).Scale, PlaceAt(1).Scale, 1e-12);
+        Near.Equal(PlaceAt(0).Center, PlaceAt(1).Center);
+        Near.Equal((1, 2 - 1.7), PlaceAt(1).Center);
+    }
+
+    [Theory]
+    [InlineData("Add")]
+    [InlineData("FadeIn")]
+    [InlineData("Draw")]
+    [InlineData("Grow")]
+    public void Label_ComesAndGoesWithItsOwner(string how)
+    {
+        var label = _box.Label("fox");
+        Assert.Empty(_scene.Everyone());
+
+        if (how == "Add") _scene.Add(_box);
+        else _scene.Play(how == "Draw" ? _box.Draw() : how == "Grow" ? _box.Grow() : _box.FadeIn());
+
+        Assert.Equal([_box, label], _scene.Everyone());
+        Assert.Equal([_box], _scene.Shown);
+
+        _scene.Play(how == "Draw" ? _box.Erase() : _box.FadeOut());
+        Assert.Empty(_scene.Everyone());
+
+        _scene.Add(_box);
+        Assert.Equal([_box, label], _scene.Everyone());
+        _scene.Remove(_box);
+        Assert.Empty(_scene.Everyone());
+    }
+
+    [Fact]
+    public void Label_WhileItsOwnerGrowsOrFades_DoesTheSame()
+    {
+        _box.Label("fox", Side.Below);
+        _scene.Play(_box.Grow());
+        _scene.Play(_box.FadeTo(0.5));
+        _scene.Play(_box.Pulse(), _box.Change(b => b.Layer = 2));
+
+        // half as large, about the middle of the box
+        Assert.Equal(0.5, PlaceAt(0.5).Scale, 1e-12);
+        Near.Equal((1, 2 - 0.85), PlaceAt(0.5).Center);
+        Assert.Equal(0.5, _scene.PictureAt(2).Pieces[1].Opacity);
+        Assert.Equal(1.2, PlaceAt(2.5).Scale, 1e-12);
+
+        _scene.Add(_scene.Dot((0, 0)));
+        Assert.IsType<Silhouette>(_scene.PictureAt(3).Pieces[^1]); // it is in the layer of its owner
+    }
+
+    [Fact]
+    public void Label_WhenItsOwnerIsThereAlready_ShowsAtOnce()
+    {
+        _scene.Add(_box);
+        _scene.Wait();
+
+        var label = _box.Label("fox");
+
+        Assert.Equal([_box, label], _scene.Everyone());
+        Assert.Equal([_box], _scene.At(0.5, _scene.Everyone));
+    }
+
+    [Fact]
+    public void Label_WhenItIsToGoAlone_LeavesItsOwner()
+    {
+        var label = _box.Label("fox");
+        _scene.Add(_box);
+
+        _scene.Play(label.FadeOut(), _box.MoveBy((1, 0)));
+        Assert.Equal([_box], _scene.Everyone());
+
+        _scene.Play(label.FadeIn());
+        Assert.Equal([_box, label], _scene.Everyone());
+        _scene.Play(label.MoveBy((0, 0.5)));
+        Near.Equal((2, 4.2), label.Center);
+    }
+
+    [Fact]
+    public void Label_WhenItCannotComeWithItsOwner_Throws()
+    {
+        var label = _box.Label("fox");
+
+        // by itself, and before its owner
+        var alone = Assert.Throws<InvalidOperationException>(() => _scene.Play(label.FadeIn()));
+        Assert.Contains("Text \"fox\" beside the Rectangle at (1, 2) is a label", alone.Message);
+
+        // too late for one that is on its way, and for one that is to come
+        var dot = _scene.Dot((0, 0));
+        _scene.Start(dot.FadeIn().After(1));
+        Assert.Contains("come in later", Assert.Throws<InvalidOperationException>(() => dot.Label("a")).Message);
+        _scene.Wait(2);
+        dot.Label("a");
+        _scene.Start(dot.FadeOut());
+        Assert.Contains("goes from 2 s to 3 s", Assert.Throws<InvalidOperationException>(() => dot.Label("b")).Message);
+    }
+
+    [Fact]
+    public void Label_OfAGroupAndOfItsMembers_ComeWithIt()
+    {
+        var (a, b) = (_scene.Dot((-1, 0), radius: 0.5), _scene.Dot((1, 0), radius: 0.5));
+        var group = _scene.Group(a, b);
+        var (ofA, ofGroup) = (a.Label("a", Side.Below), group.Label("fox"));
+        Assert.Equal(SceneColor.Ink, ofGroup.Color);
+        Near.Equal((0, 0.5 + Gap + 0.5), ofGroup.Center);
+        Near.Equal(new Box(-1.5, -0.5, 1.5, 0.5), group.Bounds); // without the words
+
+        _scene.Play(group.FadeIn());
+
+        Assert.Equal([a, b, ofA, ofGroup], _scene.Everyone());
+        Assert.Equal([group], _scene.Shown);
+    }
+
+    [Fact]
+    public void Label_InAGroup_Throws()
+    {
+        var label = _box.Label("fox");
+
+        var error = Assert.Throws<ArgumentException>(() => _scene.Group(_box, label));
+
+        Assert.Contains("Put the Rectangle at (1, 2) in the group", error.Message);
+    }
+
+    [Fact]
+    public void Label_WhenItsOwnerIsCopied_IsCopiedToo()
+    {
+        var label = _box.Label("fox");
+        _scene.Add(_box);
+
+        var copy = _box.Copy();
+        copy.Center = (-3, 0);
+
+        Assert.Equal(4, _scene.Everyone().Count);
+        Assert.Equal([_box, copy], _scene.Shown);
+        Near.Equal((1, 3.7), label.Center);
+        Near.Equal((-3, 1.7), ((Text)_scene.Everyone()[^1]).Center);
+
+        // also before anything is on the scene
+        var dot = _scene.Dot((6, 0));
+        dot.Label("dot");
+        var another = dot.Copy();
+        _scene.Add(another);
+        Assert.Equal(6, _scene.Everyone().Count);
+        _scene.Remove(another);
+
+        // of a label alone, it is another one of the same owner
+        var second = label.Copy();
+        _scene.Play(_box.FadeOut());
+        Assert.DoesNotContain(second, _scene.Everyone());
+        Assert.Equal(2, _scene.Everyone().Count);
+    }
+
+    [Fact]
+    public void Label_WhenItCannotBeWritten_Throws()
+    {
+        Assert.Throws<ArgumentException>(() => _box.Label("\u2207"));
+        Assert.Throws<ArgumentNullException>(() => _box.Label(null!));
+        Assert.Throws<ArgumentOutOfRangeException>(() => _box.Label("a", (Side)5));
+        Assert.Throws<ArgumentOutOfRangeException>(() => _box.Label("a", size: 0));
+        Assert.Throws<InvalidOperationException>(() => _scene.Plane().Label("a")); // it has no edge to be beside
+        Assert.Throws<InvalidOperationException>(() => _scene.At(0, () => _box.Label("a")));
+
+        _scene.Add(_box);
+        Assert.Equal([_box], _scene.Everyone()); // none of them has left anything behind
+        Near.Equal((0, 0.7 + 0.09), _scene.At(0, () => _scene.Dot((0, 0)).Label("a").Center));
+    }
+
+    /// <summary>Where the only words are in the picture.</summary>
+    private Similarity PlaceAt(double time) => _scene.PictureAt(time).Pieces.OfType<Silhouette>().Single().Place;
+}

@@ -37,6 +37,8 @@ public class Group : Drawable
 
     internal override IEnumerable<Drawable> Leaves => _members.SelectMany(member => member.Leaves);
 
+    internal override IEnumerable<Drawable> Labels => _members.SelectMany(member => member.Labels).Concat(base.Labels);
+
     internal override bool HasLimits => _members.All(member => member.HasLimits);
 
     /// <summary>Where the middle was when it was made.</summary>
@@ -68,6 +70,14 @@ public class Group : Drawable
             {
                 throw new ArgumentException(
                     $"The {member.Description} is in another group already. Put that group in this one instead",
+                    nameof(members));
+            }
+
+            if (member.Surroundings.Owner is { } owner)
+            {
+                throw new ArgumentException(
+                    $"The {member.Description} is a label, and goes where its owner goes. Put the {owner.Description} "
+                    + "in the group",
                     nameof(members));
             }
 

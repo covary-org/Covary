@@ -18,6 +18,8 @@ internal sealed class FollowingPlacement(ICanvas canvas, IFollowedPlace place) :
 
     public override bool IsPinned => false;
 
+    public override IReadOnlyList<Drawable> Followed => place.Followed;
+
     public override string Description => place.Description;
 
     public override FreePlacement Free => throw new InvalidOperationException(

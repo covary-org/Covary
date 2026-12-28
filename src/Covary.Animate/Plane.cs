@@ -94,8 +94,8 @@ public sealed class Plane : Drawable, ICanvas
     }
 
     /// <summary>
-    /// Takes every point p to Ap in a straight line, with whatever is on the plane. Arrows and dots keep their shape.
-    /// A second matrix works on the result of the first. Throws if it is not 2 by 2.
+    /// Takes every point p to Ap in a straight line, with whatever is on the plane. Arrows, dots and words keep their
+    /// shape. A second matrix works on the result of the first. Throws if it is not 2 by 2.
     /// </summary>
     public Animation Apply(Matrix<double> matrix)
     {
