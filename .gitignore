@@ -14,3 +14,4 @@ riderModule.iml
 *.DotSettings.user
 /.claude
 /.wrangler
+.DS_Store
