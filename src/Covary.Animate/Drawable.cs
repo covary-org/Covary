@@ -38,9 +38,7 @@ public abstract class Drawable
         _madeIn = Stage.Clock.Run;
         _opacity = Properties.Add(nameof(Opacity), 1.0, double.Lerp, ValueChecks.CheckFromZeroToOne);
         _swelling = Properties.Add("Pulse", 1.0, double.Lerp, ValueChecks.CheckNotNegative);
-
-        // there is nothing between two layers, so it changes at once
-        _layer = Properties.Add(nameof(Layer), 0, (from, to, t) => t > 0 ? to : from);
+        _layer = Properties.AddSwitch(nameof(Layer), 0);
     }
 
     /// <summary>

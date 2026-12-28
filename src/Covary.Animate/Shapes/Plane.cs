@@ -54,7 +54,7 @@ public sealed class Plane : Drawable, ICanvas
         _color = color;
         _unit = unit;
         _middle = (MiddleOf(x), MiddleOf(y));
-        _map = Properties.Add("Apply", PlaneMap.Identity, (from, to, t) => t > 0 ? to : from);
+        _map = Properties.AddSwitch("Apply", PlaneMap.Identity);
     }
 
     /// <summary>

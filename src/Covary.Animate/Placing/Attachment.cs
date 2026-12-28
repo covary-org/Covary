@@ -11,8 +11,7 @@ namespace Covary.Animate.Placing;
 internal sealed class Attachment(Properties properties, Clock clock)
 {
     // null as long as it is not beside anything
-    private readonly Track<Beside?> _beside =
-        properties.Add<Beside?>("NextTo", null, (from, to, t) => t > 0 ? to : from);
+    private readonly Track<Beside?> _beside = properties.AddSwitch<Beside?>("NextTo", null);
 
     private Carrier? _group;
 

@@ -21,9 +21,7 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     private readonly Track<double> _scale =
         properties.Add(nameof(Scale), 1.0, double.Lerp, ValueChecks.CheckPositive);
 
-    // there is nothing in between, so it changes at once
-    private readonly Track<bool> _isPinned =
-        properties.Add("Pinned", false, (from, to, t) => t > 0 ? to : from);
+    private readonly Track<bool> _isPinned = properties.AddSwitch(nameof(Pinned), false);
 
     // null for anything but a Live
     private LiveOrigin? _origin;
