@@ -1,5 +1,6 @@
-using Covary.Animate.Shapes;
 using System.Reflection;
+using Covary.Animate.Shapes;
+using Covary.Animate.Timeline;
 using Covary.Numerics.LinearAlgebra;
 using Complex = System.Numerics.Complex;
 
@@ -171,10 +172,10 @@ public class InAFunctionTests
     [Fact]
     public void Method_ThatMakesOrReads_Works()
     {
-        var before = _scene.At(0.5, () => _scene.Everyone());
-        foreach (var (_, call) in Allowed) Assert.NotNull(_scene.At(0.5, call));
+        var before = At(0.5, () => _scene.Everyone());
+        foreach (var (_, call) in Allowed) Assert.NotNull(At(0.5, call));
 
-        Assert.Equal(before, _scene.At(0.5, () => _scene.Everyone()));
+        Assert.Equal(before, At(0.5, () => _scene.Everyone()));
         Assert.Same(_label, Assert.Single(_dot.Surroundings.Labels));
     }
 
@@ -214,7 +215,7 @@ public class InAFunctionTests
             foreach (var property in thing.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
             {
                 // Value of a Number, Center of a drawable, and so on
-                var value = _scene.At(0.5, () => property.GetValue(thing));
+                var value = At(0.5, () => property.GetValue(thing));
                 if (property.SetMethod is null) continue;
 
                 var error = Assert.Throws<TargetInvocationException>(() => Run(() => property.SetValue(thing, value)));
@@ -242,15 +243,19 @@ public class InAFunctionTests
             Assert.Throws<InvalidOperationException>(() => _scene.Add(made!)).Message);
 
         // nor in another function, or another run of the same one
-        Assert.Throws<InvalidOperationException>(() => _scene.At(0, () => _scene.Group(made!)));
-        Assert.Throws<InvalidOperationException>(() => _scene.At(0, () => made!.NextTo(_dot, Side.Left)));
-        Assert.Throws<InvalidOperationException>(() => _scene.At(0, () => made!.Label("a")));
+        Assert.Throws<InvalidOperationException>(() => At(0, () => _scene.Group(made!)));
+        Assert.Throws<InvalidOperationException>(() => At(0, () => made!.NextTo(_dot, Side.Left)));
+        Assert.Throws<InvalidOperationException>(() => At(0, () => made!.Label("a")));
     }
 
-    private void Run(Action call) => _scene.At(0.5, () =>
+    private void Run(Action call) => At(0.5, () =>
     {
         call();
 
         return true;
     });
+
+    /// <summary>What Scene.At does, which would not do it as long as one animation is not played.</summary>
+    private T At<T>(double time, Func<T> read) =>
+        ((ICanvas)_scene).Stage.Clock.At(Moment.FromSeconds(time), read);
 }

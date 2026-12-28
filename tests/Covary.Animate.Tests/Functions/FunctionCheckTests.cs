@@ -54,6 +54,27 @@ public class FunctionCheckTests
         }
     }
 
+    [Fact]
+    public void At_WhenPictureAtWouldThrow_DoesTheSame()
+    {
+        var x = 1.0;
+        var live = _scene.Live(() => _scene.Dot((x, 0)));
+        _scene.Add(live);
+        _scene.Wait();
+        Assert.Equal((1, 0), _scene.At(0.5, () => live.Center));
+
+        x = 2;
+        var error = Assert.Throws<InvalidOperationException>(() => _scene.At(0.5, () => live.Center));
+        Assert.Contains(Advice, error.Message);
+        x = 1;
+        Assert.Equal((1, 0), _scene.At(0.5, () => live.Center));
+
+        _dot.MoveBy((1, 0));
+        Assert.Contains(
+            "Dot.MoveBy was made and never played",
+            Assert.Throws<InvalidOperationException>(() => _scene.At(0.5, () => live.Center)).Message);
+    }
+
     [Theory]
     [MemberData(nameof(Functions))]
     public void PictureAt_WhenOnlyNumbersChange_IsGiven(string what, string message)

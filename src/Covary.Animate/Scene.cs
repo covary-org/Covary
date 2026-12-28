@@ -190,13 +190,18 @@ public sealed class Scene : ICanvas
 
     /// <summary>
     /// What a function gives at a time of the film, from 0 to the end. For tests, and for measuring:
-    /// <c>scene.At(1.5, () => dot.Center)</c>.
+    /// <c>scene.At(1.5, () => dot.Center)</c>. Throws where PictureAt does.
     /// </summary>
     public T At<T>(double time, Func<T> read)
     {
         ArgumentNullException.ThrowIfNull(read);
 
-        return _stage.Clock.At(Check(time), read);
+        var moment = Check(time);
+
+        // a function that draws can look at another time too, and is being checked itself
+        if (!_stage.Clock.IsDrawing) _stage.CheckBeforePicture(moment);
+
+        return _stage.Clock.At(moment, read);
     }
 
     /// <summary>
