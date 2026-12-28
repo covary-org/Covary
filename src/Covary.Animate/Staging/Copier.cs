@@ -30,7 +30,7 @@ internal sealed class Copier
         }
 
         var stage = original.Stage;
-        Drawable[] there = [.. stage.Cast.Everyone.Where(copier.Copies)];
+        Drawable[] there = [.. stage.Cast.Everyone.Where(copier.Copies).OrderBy(it => it.Presence.Now.Arrival)];
         if (there.Length > 0) stage.Clock.RefuseWhileDrawing("Copying something that is on the scene");
         if (Array.Find(there, it => !it.Presence.Now.IsInFull) is { } partial)
         {
@@ -39,7 +39,7 @@ internal sealed class Copier
                 + "come nor go. Copy it before or after that");
         }
 
-        foreach (var it in there) stage.Cast.Show([copier.CopyOrSame(it)]);
+        if (there.Length > 0) stage.Cast.Show([.. there.Select(copier.CopyOrSame)]);
 
         return copy;
     }

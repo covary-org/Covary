@@ -85,6 +85,25 @@ public class CopyTests
     }
 
     [Fact]
+    public void Copy_WhenALabelIsOnALowerLayer_KeepsTheLayersAndTheOrder()
+    {
+        var circle = _scene.Circle((0, 0), 1);
+        var word = circle.Label("a", Side.Inside);
+        _scene.Add(circle);
+        word.Layer = -1;
+
+        circle.Copy();
+        Assert.Equal(["text", "text", "area", "area"], Kinds());
+
+        // back in one layer, whatever came last is on top, as with the original
+        foreach (var it in _scene.Everyone()) it.Layer = 0;
+        Assert.Equal(["area", "text", "area", "text"], Kinds());
+
+        IEnumerable<string> Kinds() =>
+            _scene.PictureAt(0).Pieces.Select(piece => piece is Silhouette ? "text" : "area");
+    }
+
+    [Fact]
     public void Copy_WhileItComesOrGoes_ThrowsAndBeforeOrAfterDoesNot()
     {
         var (dot, line) = (_scene.Dot((1, 2)), _scene.Segment((0, 0), (1, 0)));
