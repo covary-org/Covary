@@ -11,19 +11,19 @@ public class MarkdownRulesTests
     [InlineData("```CSharp\nShow(\"heads\");\n```", "write csharp instead of CSharp, so that this code runs")]
     [InlineData(
         "```csharp hiden\nShow(\"heads\");\n```",
-        "only hidden, and then a name of two letters or more in {#}, can follow csharp")]
+        "only hidden or hidden beside, and then a name of two letters or more in {#}, can follow csharp")]
     [InlineData(
         "```csharp {#flips} hidden\nShow(\"heads\");\n```",
-        "only hidden, and then a name of two letters or more in {#}, can follow csharp")]
+        "only hidden or hidden beside, and then a name of two letters or more in {#}, can follow csharp")]
     [InlineData(
         "```csharp hidden {#a}\nShow(\"heads\");\n```",
-        "only hidden, and then a name of two letters or more in {#}, can follow csharp")]
+        "only hidden or hidden beside, and then a name of two letters or more in {#}, can follow csharp")]
     [InlineData(
         "```csharp {#a}\nShow(\"heads\");\n```",
-        "only hidden, and then a name of two letters or more in {#}, can follow csharp")]
+        "only hidden or hidden beside, and then a name of two letters or more in {#}, can follow csharp")]
     [InlineData(
         "```csharp hidden // csharp\nShow(\"heads\");\n```",
-        "only hidden, and then a name of two letters or more in {#}, can follow csharp")]
+        "only hidden or hidden beside, and then a name of two letters or more in {#}, can follow csharp")]
     [InlineData("```C#\nShow(\"heads\");\n```", "write csharp instead of C#, so that this code runs")]
     [InlineData(
         "If a<b and c>d",

@@ -80,9 +80,9 @@ internal static class MarkdownRules
             .Descendants<FencedCodeBlock>()
             .Where(block => block.Info == "csharp")
             .Where(block => !(string.IsNullOrWhiteSpace(block.Arguments) || IsHidden(block))
-                || !Regex.IsMatch(lines[block.Line], @"csharp(\s+hidden)?(\s*\{[^}]*\})?\s*$"))
+                || !Regex.IsMatch(lines[block.Line], @"csharp(\s+hidden(\s+beside)?)?(\s*\{[^}]*\})?\s*$"))
             .Select(block => ((MarkdownObject)block,
-                "only hidden, and then a name of two letters or more in {#}, can follow csharp"));
+                "only hidden or hidden beside, and then a name of two letters or more in {#}, can follow csharp"));
     }
 
     /// <summary>
@@ -113,7 +113,11 @@ internal static class MarkdownRules
     /// <summary>
     /// Whether the page leaves out the code. It still has what a csharp block showed, and nothing of an fsharp block.
     /// </summary>
-    public static bool IsHidden(FencedCodeBlock block) => block.Arguments?.Trim() == "hidden";
+    public static bool IsHidden(FencedCodeBlock block) => block.Arguments?.Trim() == "hidden" || IsBeside(block);
+
+    /// <summary>Whether the words below a csharp block go to the right of what it showed, if there is room.</summary>
+    public static bool IsBeside(FencedCodeBlock block) =>
+        Regex.IsMatch(block.Arguments ?? "", @"^\s*hidden\s+beside\s*$");
 
     /// <summary>A block without an end runs on to the end of a later one, so it holds the start of that one.</summary>
     public static bool IsClosed(FencedCodeBlock block) =>
