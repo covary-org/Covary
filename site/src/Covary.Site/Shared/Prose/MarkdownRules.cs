@@ -62,8 +62,13 @@ internal static class MarkdownRules
 
             if (block.Info != "csharp" && block.Info?.ToLowerInvariant() is "cs" or "c#" or "csharp")
                 yield return (block, $"write csharp instead of {block.Info}, so that this code runs");
+            if (block.Info == "csharp" && !IsHidden(block) && !string.IsNullOrWhiteSpace(block.Arguments))
+                yield return (block, $"only the word hidden can follow csharp, and not {block.Arguments.Trim()}");
         }
     }
+
+    /// <summary>Whether the page leaves out the code of a csharp block, and has only what it showed.</summary>
+    public static bool IsHidden(FencedCodeBlock block) => block.Arguments?.Trim() == "hidden";
 
     /// <summary>A block without an end runs on to the end of a later one, so it holds the start of that one.</summary>
     public static bool IsClosed(FencedCodeBlock block) =>

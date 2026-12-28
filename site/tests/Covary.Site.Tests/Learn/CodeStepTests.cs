@@ -31,6 +31,31 @@ public class CodeStepTests
     }
 
     [Fact]
+    public void Build_WhenABlockIsHidden_LeavesOutItsCodeAndStillRunsIt()
+    {
+        var page = TestSite.BuildLesson("""
+            # Coin flips
+
+            ```csharp hidden {#flips}
+            var flips = Slider("Flips", from: 1, to: 5, step: 1, start: 3);
+            Show($"{flips} flips");
+            ```
+
+            ```csharp
+            Show($"{flips + 1} coins");
+            ```
+
+            Look at [the flips](#flips).
+            """);
+
+        Assert.DoesNotContain("from:", page);
+        Assert.Contains("<input type=\"range\"", page);
+        Assert.Contains("<pre><samp>3 flips</samp></pre>", page);
+        Assert.Contains("<pre><samp>4 coins</samp></pre>", page);
+        Assert.Contains("<div id=\"flips\"></div>", page);
+    }
+
+    [Fact]
     public void Build_WhenABlockShowsTwoResults_PutsBothBelowIt()
     {
         var page = TestSite.BuildLesson("""

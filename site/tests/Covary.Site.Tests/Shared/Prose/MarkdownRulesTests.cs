@@ -9,6 +9,7 @@ public class MarkdownRulesTests
     [InlineData("$$\nx = 1\n\nprose\n\n$$\n", "an equation has no blank lines. Close it with $$ before the next words")]
     [InlineData("```cs\nShow(\"heads\");\n```", "write csharp instead of cs, so that this code runs")]
     [InlineData("```CSharp\nShow(\"heads\");\n```", "write csharp instead of CSharp, so that this code runs")]
+    [InlineData("```csharp hiden\nShow(\"heads\");\n```", "only the word hidden can follow csharp, and not hiden")]
     [InlineData("```C#\nShow(\"heads\");\n```", "write csharp instead of C#, so that this code runs")]
     [InlineData(
         "If a<b and c>d",

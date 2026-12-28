@@ -1,7 +1,15 @@
-@* A csharp block of a lesson, its sliders, and what it showed. The id comes from {#name} after csharp. *@
+@* A csharp block of a lesson, its sliders, and what it showed. The id comes from {#name} after csharp.
+   After csharp hidden, the code is left out. *@
 @using Markdig.Renderers.Html
 @using Markdig.Syntax
-<pre id="@Block.TryGetAttributes()?.Id"><code><ColoredCode Parts="CSharpColors.Split(Block.Lines.ToString())" /></code></pre>
+@if (!MarkdownRules.IsHidden(Block))
+{
+    <pre id="@Id"><code><ColoredCode Parts="CSharpColors.Split(Block.Lines.ToString())" /></code></pre>
+}
+else if (Id is not null)
+{
+    <div id="@Id"></div>
+}
 @foreach (var slider in Step.Sliders)
 {
     <div class="relative mx-auto max-w-144 noscript:hidden" data-slider>
@@ -27,4 +35,6 @@
 
     [Parameter, EditorRequired]
     public required LessonStep Step { get; set; }
+
+    private string? Id => Block.TryGetAttributes()?.Id;
 }
