@@ -1,13 +1,15 @@
 using System.Globalization;
 using System.Text;
 using System.Xml;
-using Covary.Plots.Layout;
 
 namespace Covary.Plots.Rendering;
 
 /// <summary>Writes the elements of an SVG document as text.</summary>
 internal sealed class SvgWriter
 {
+    /// <summary>The size of text in pixels, if nobody says.</summary>
+    public const double FontSize = 12;
+
     private const string SvgNamespace = "http://www.w3.org/2000/svg";
 
     private readonly XmlWriter _xml;
@@ -68,7 +70,7 @@ internal sealed class SvgWriter
         double x,
         double y,
         string anchor,
-        double fontSize = PlotLayout.FontSize,
+        double fontSize = FontSize,
         string? transform = null,
         PlotColor? color = null)
     {
