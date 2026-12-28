@@ -10,7 +10,9 @@ using System.Text.RegularExpressions;
 
 var packages = args.Length > 0 ? Path.GetFullPath(args[0]) : null;
 var folder = packages is null ? "out/readmes" : Directory.CreateTempSubdirectory("covary-").FullName;
-var names = Directory.GetDirectories("src").Select(path => Path.GetFileName(path)).Order().ToArray();
+var names = Directory.GetFiles("src", "*.csproj", SearchOption.AllDirectories)
+    .Where(project => !File.ReadAllText(project).Contains("<IsPackable>false</IsPackable>"))
+    .Select(project => Path.GetFileNameWithoutExtension(project)).Order().ToArray();
 var versions = new Dictionary<string, string>();
 if (packages is not null)
 {
