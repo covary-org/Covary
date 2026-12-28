@@ -13,6 +13,7 @@ PLACEHOLDER. One sentence about the subject.
 
 - [Bernoulli distribution](Learn/Probability/BernoulliDistribution.md) PLACEHOLDER. One trial that succeeds or fails.
 - [Binomial distribution](Learn/Probability/BinomialDistribution.md) PLACEHOLDER. How many of several trials succeed. Needs [Bernoulli distribution](Learn/Probability/BernoulliDistribution.md).
+- [Normal distribution](Learn/Probability/NormalDistribution.md) The bell curve, what its two numbers do, and why it turns up so often.
 
 ## Gaussian processes
 
