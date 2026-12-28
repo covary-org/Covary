@@ -17,7 +17,7 @@ internal sealed class FollowingOrder(Drawable leader)
             throw new ArgumentException($"The {thing.Description} cannot be put beside itself", nameof(target));
 
         var order = new FollowingOrder(thing);
-        if (target.Leaves.Any(order.GoesAlong))
+        if (target.Contents.Leaves.Any(order.GoesAlong))
         {
             throw new ArgumentException(
                 $"The {target.Description} goes where the {thing.Description} goes, so that cannot follow it as well",
@@ -39,8 +39,8 @@ internal sealed class FollowingOrder(Drawable leader)
     /// </summary>
     public static Drawable? FindOneThatStays(Drawable thing) => new FollowingOrder(thing).FindOneThatStays();
 
-    private Drawable? FindOneThatStays() => leader.Leaves.FirstOrDefault(
-        it => it.Placement.Followed.SelectMany(other => other.Leaves).Any(other => !GoesAlong(other)));
+    private Drawable? FindOneThatStays() => leader.Contents.Leaves.FirstOrDefault(
+        it => it.Placement.Followed.SelectMany(other => other.Contents.Leaves).Any(other => !GoesAlong(other)));
 
     /// <summary>Whether a thing goes where the leader goes.</summary>
     private bool GoesAlong(Drawable thing)
@@ -48,7 +48,7 @@ internal sealed class FollowingOrder(Drawable leader)
         if (_goesAlong.TryGetValue(thing, out var known)) return known;
 
         // what follows others goes nowhere with its group or its plane
-        var followed = thing.Placement.Followed.SelectMany(source => source.Leaves).ToArray();
+        var followed = thing.Placement.Followed.SelectMany(source => source.Contents.Leaves).ToArray();
         var before = followed.Length > 0 ? followed : thing.Surroundings.Carriers.Skip(1).Take(1);
 
         return _goesAlong[thing] = before.Any(GoesAlong);

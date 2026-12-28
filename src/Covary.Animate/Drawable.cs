@@ -28,6 +28,7 @@ public abstract class Drawable
     private protected Drawable(ICanvas canvas, Point center, IFollowedPlace? follows = null)
     {
         Surroundings = new Surroundings(this, canvas);
+        Contents = new Contents(this);
         Properties = new Properties(Name, Stage.Clock);
         Placement = follows is null
             ? new FreePlacement(canvas, Properties, center)
@@ -101,27 +102,6 @@ public abstract class Drawable
 
     internal Stage Stage => Canvas.Stage;
 
-    /// <summary>What comes and goes by itself in it: the thing, or the members of a group.</summary>
-    internal virtual IEnumerable<Drawable> Leaves => [this];
-
-    /// <summary>What has a shape in it: the thing, the members of a group, or what a Live shows now.</summary>
-    internal virtual IEnumerable<Drawable> Shapes => [this];
-
-    /// <summary>
-    /// What to draw for it now, from the back to the front, if it is no group. Only a Live has more than itself, as the
-    /// labels of what it shows are not on the scene.
-    /// </summary>
-    internal virtual IEnumerable<Drawable> Parts => [this];
-
-    /// <summary>The thing that one sees, which is another one for a Live.</summary>
-    internal virtual Drawable Seen => this;
-
-    /// <summary>Its labels, those of its members, and the labels of labels.</summary>
-    internal virtual IEnumerable<Drawable> AllLabels => Surroundings.Labels.SelectMany(label => label.WithLabels);
-
-    /// <summary>All that comes in with it. Labels are last, so that they are on top.</summary>
-    internal IEnumerable<Drawable> WithLabels => Leaves.Concat(AllLabels);
-
     /// <summary>The colour of a label if nobody says.</summary>
     internal virtual SceneColor ColorOfLabel => SceneColor.Ink;
 
@@ -146,7 +126,11 @@ public abstract class Drawable
 
     internal Presence Presence { get; }
 
+    /// <summary>What it is in and on.</summary>
     internal Surroundings Surroundings { get; }
+
+    /// <summary>What is in it.</summary>
+    internal Contents Contents { get; }
 
     /// <summary>How many times larger a Pulse makes it now. Everybody else sees the same Scale all the time.</summary>
     internal double Swelling => _swelling.Now;
@@ -275,10 +259,12 @@ public abstract class Drawable
     internal abstract IReadOnlyList<Piece> OwnPieces();
 
     /// <summary>What it looks like when it has fully come in, in units of the scene.</summary>
-    internal IEnumerable<Piece> PiecesOnScene() => Shapes.SelectMany(it => it.OwnPieces(it.Placement.OnScene));
+    internal IEnumerable<Piece> PiecesOnScene() =>
+        Contents.Shapes.SelectMany(it => it.OwnPieces(it.Placement.OnScene));
 
     /// <summary>The same in the coordinates of its canvas.</summary>
-    internal IEnumerable<Piece> PiecesOnCanvas() => Shapes.SelectMany(it => it.OwnPieces(it.Placement.OnCanvas));
+    internal IEnumerable<Piece> PiecesOnCanvas() =>
+        Contents.Shapes.SelectMany(it => it.OwnPieces(it.Placement.OnCanvas));
 
     /// <summary>Changes over time whatever a function sets on it.</summary>
     internal Animation Change(Action set) => MakeChange(nameof(Change), timing => Properties.Change(set, timing));
@@ -297,7 +283,7 @@ public abstract class Drawable
 
         // one that a function makes is gone after the picture
         if (Stage.Clock.IsDrawing) return;
-        foreach (var it in Leaves.SelectMany(leaf => leaf.Surroundings.Carriers)) it.IsFollowed = true;
+        foreach (var it in Contents.Leaves.SelectMany(leaf => leaf.Surroundings.Carriers)) it.IsFollowed = true;
     }
 
     /// <summary>
@@ -335,8 +321,8 @@ public abstract class Drawable
     private Animation Enter(string name, Func<Appearance, double, Appearance> partly) =>
         Stage.Animator.Make($"{Name}.{name}", timing =>
         {
-            Stage.Cast.Enter(WithLabels, partly, timing);
-            Stage.Animator.AfterPlay(() => Stage.Cast.CheckCarriersStay(WithLabels, timing.Start));
+            Stage.Cast.Enter(Contents.WithLabels, partly, timing);
+            Stage.Animator.AfterPlay(() => Stage.Cast.CheckCarriersStay(Contents.WithLabels, timing.Start));
         });
 
     private Animation Leave(string name, Func<Appearance, double, Appearance> partly) =>

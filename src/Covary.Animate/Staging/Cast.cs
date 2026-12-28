@@ -36,7 +36,7 @@ internal sealed class Cast(Clock clock)
     ];
 
     /// <summary>
-    /// Lets things come in, of which none is a group. See <see cref="Drawable.WithLabels"/> for all that comes with
+    /// Lets things come in, of which none is a group. See <see cref="Contents.WithLabels"/> for all that comes with
     /// one.
     /// </summary>
     public void Enter(IEnumerable<Drawable> drawables, Func<Appearance, double, Appearance> partly, Timing timing)
@@ -65,7 +65,7 @@ internal sealed class Cast(Clock clock)
     /// <summary>Makes a thing a label of something, and shows it if that is there.</summary>
     public void AddLabel(Drawable owner, Drawable label)
     {
-        if (owner.Leaves.Any(it => it.Presence.ComesAfter(clock.Reached)))
+        if (owner.Contents.Leaves.Any(it => it.Presence.ComesAfter(clock.Reached)))
         {
             throw new InvalidOperationException(
                 $"The {owner.Description} has been told to come in later, and will do so without this label. Write the "
@@ -153,7 +153,7 @@ internal sealed class Cast(Clock clock)
 
     // its labels do not count
     private static bool IsThere(Drawable drawable, Moment time) =>
-        drawable.Leaves.Any(it => it.Presence.IsThereAt(time));
+        drawable.Contents.Leaves.Any(it => it.Presence.IsThereAt(time));
 
     private IEnumerable<Drawable> FindThere(Drawable drawable, Moment time) =>
         _everyone.Where(it => it.Surroundings.Carriers.Contains(drawable) && it.Presence.IsThereAt(time));

@@ -40,14 +40,6 @@ public sealed class Live : Drawable, IScriptFunction
         ? $"Live {place.Description} that first gave the {_firstKind}"
         : $"Live that first gave the {_firstKind} {_firstPlace}";
 
-    internal override IEnumerable<Drawable> Shapes => Given.Shapes;
-
-    internal override IEnumerable<Drawable> Parts => Given.WithLabels
-        .OrderBy(it => it.Surroundings.LayerOnCanvas)
-        .SelectMany(it => it.Parts);
-
-    internal override Drawable Seen => Given.Seen;
-
     internal override SceneColor ColorOfLabel => Given.ColorOfLabel;
 
     internal override bool HasLimits => Given.HasLimits;
@@ -57,7 +49,7 @@ public sealed class Live : Drawable, IScriptFunction
     string IScriptFunction.Description => Description;
 
     /// <summary>What the function gives now. For one picture that is always the same thing.</summary>
-    private Drawable Given => Stage.Memory.Once(this, nameof(Given), () => Stage.Clock.Ask(this, Draw, _draw));
+    internal Drawable Given => Stage.Memory.Once(this, nameof(Given), () => Stage.Clock.Ask(this, Draw, _draw));
 
     /// <summary>
     /// Asks the function once to see which canvas it draws on. So a function that cannot draw also fails here, and not
@@ -113,7 +105,7 @@ public sealed class Live : Drawable, IScriptFunction
     int IScriptFunction.FindFingerprint() => Stage.Clock.Ask(this, draw =>
     {
         var fingerprint = new Fingerprint();
-        foreach (var part in DrawAlone(draw).WithLabels.SelectMany(it => it.Parts))
+        foreach (var part in DrawAlone(draw).Contents.WithLabels.SelectMany(it => it.Contents.Parts))
         {
             fingerprint.Add(part.Surroundings.OpacityOnCanvas);
             fingerprint.Add(part.Surroundings.LayerOnCanvas);

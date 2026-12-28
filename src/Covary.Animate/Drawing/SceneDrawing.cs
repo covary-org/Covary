@@ -20,7 +20,7 @@ internal static class SceneDrawing
         var opacity = drawable.Surroundings.OpacityOnScene * appearance.Opacity;
         if (opacity == 0 || appearance.Drawn == 0 || appearance.Grown == 0) return [];
 
-        return drawable.Parts.SelectMany(part => Draw(part, appearance));
+        return drawable.Contents.Parts.SelectMany(part => Draw(part, appearance));
     }
 
     private static IEnumerable<Piece> Draw(Drawable part, Appearance appearance)

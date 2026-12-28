@@ -36,13 +36,6 @@ public class Group : Drawable
 
     public IReadOnlyList<Drawable> Members => _members.AsReadOnly();
 
-    internal override IEnumerable<Drawable> Leaves => _members.SelectMany(member => member.Leaves);
-
-    internal override IEnumerable<Drawable> Shapes => _members.SelectMany(member => member.Shapes);
-
-    internal override IEnumerable<Drawable> AllLabels =>
-        _members.SelectMany(member => member.AllLabels).Concat(base.AllLabels);
-
     internal override bool HasLimits => _members.All(member => member.HasLimits);
 
     /// <summary>Where the middle was when it was made.</summary>
