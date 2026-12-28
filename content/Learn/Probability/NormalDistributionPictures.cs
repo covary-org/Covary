@@ -37,18 +37,6 @@ internal static class NormalDistributionPictures
         return plot;
     }
 
-    /// <summary>How many of the first people are in each 2 cm.</summary>
-    public static Plot Bars(int people)
-    {
-        double[] middles = [.. Enumerable.Range(0, 25).Select(i => 146.0 + 2 * i)];
-        double[] counts = [.. middles.Select(middle =>
-            (double)People.Take(people).Count(height => height >= middle - 1 && height < middle + 1))];
-
-        var plot = NewHeightPlot("People");
-        plot.Bars(middles, counts, color: PlotColor.Blue);
-        return plot;
-    }
-
     /// <summary>All the people, as bars with an area of 1, under the curve that they follow.</summary>
     public static Plot BarsAndCurve()
     {
