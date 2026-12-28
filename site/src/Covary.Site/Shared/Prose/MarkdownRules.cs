@@ -124,6 +124,8 @@ internal static class MarkdownRules
                 yield return (block, "only <details> and <summary> work as HTML, with a blank line after them");
             if (Regex.IsMatch(block.Lines.ToString(), @"\$\D"))
                 yield return (block, "an equation does not work in a summary, so put it below");
+            if (Regex.IsMatch(block.Lines.ToString(), @"(?<!\w)@(eq|fig)-", RegexOptions.IgnoreCase))
+                yield return (block, "a reference does not work in a summary, so put it below");
         }
 
         var html = string.Concat(blocks.Select(block => block.Lines.ToString()));

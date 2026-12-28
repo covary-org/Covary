@@ -28,10 +28,17 @@ else if (Id is not null)
     <p class="mx-auto mt-0 min-h-[1lh] max-w-144 text-small text-quiet noscript:hidden" role="status" data-message></p>
     <script type="module" src="/sliders.js" data-runtime-src="/_framework/dotnet.js"></script>
 }
-<div class="contents" data-result>@((MarkupString)Step.Html)</div>
-@if (Number is not null)
+@if (Number is null)
 {
-    <p class="mx-auto -mt-2 max-w-144 text-center text-small text-quiet">Figure @Number@(Caption is null ? "" : $": {Caption}")</p>
+    @Result
+}
+else
+{
+    @* the picture of a plot has space of its own below it, and text has none *@
+    <figure class="[&:has(.plot)>figcaption]:-mt-2">
+        @Result
+        <figcaption class="mx-auto mt-3 max-w-144 text-center text-small text-quiet">Figure @Number@(Caption is null ? "" : $": {Caption}")</figcaption>
+    </figure>
 }
 
 @code {
@@ -43,6 +50,8 @@ else if (Id is not null)
 
     [Parameter, EditorRequired]
     public required MarkdownFile File { get; set; }
+
+    private RenderFragment Result => @<div class="contents" data-result>@((MarkupString)Step.Html)</div>;
 
     private int? Number => File.NumberOf(Block);
 

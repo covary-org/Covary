@@ -71,7 +71,8 @@ public sealed class MarkdownFile
         Mistakes =
         [
             .. MarkdownRules.Check(name, text, Document),
-            .. _numbering.WriteReferences(Document)
+            .. Numbering.Check(Document)
+                .Concat(_numbering.WriteReferences(Document))
                 .Select(mistake => new Mistake(name, mistake.Place.Line + 1, mistake.Message)),
         ];
 
@@ -105,6 +106,15 @@ public sealed class MarkdownFile
         {
             try
             {
+                var tex = equation is MathInline words
+                    ? words.Content.ToString()
+                    : ((MathBlock)equation).Lines.ToString();
+                if (Numbering.CheckTex(tex) is { } problem)
+                {
+                    mistakes.Add(new Mistake(Name, equation.Line + 1, problem));
+                    continue;
+                }
+
                 var number = NumberOf(equation);
                 if (equation is MathBlock block && MarkdownRules.IsClosed(block))
                     Replace(block, writer.Write(block, number));
