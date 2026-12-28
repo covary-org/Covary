@@ -45,7 +45,7 @@ internal sealed class Copier
     private Drawable MakeCopy(Drawable original)
     {
         var copy = original.CopyShape(this);
-        if (original.Placement is FreePlacement { Beside: { } place })
+        if (original.Placement is FreePlacement { Attachment.Beside: { } place })
             copy.Placement.Free.StartBeside(place.Copy(copy, this));
         copy.StartLike(original, withGroup: original.Surroundings.Container is not { } group || Copies(group));
 

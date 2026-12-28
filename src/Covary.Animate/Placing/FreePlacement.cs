@@ -25,17 +25,11 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     private readonly Track<bool> _isPinned =
         properties.Add("Pinned", false, (from, to, t) => t > 0 ? to : from);
 
-    // null as long as it is not beside anything
-    private readonly Track<Beside?> _beside =
-        properties.Add<Beside?>("NextTo", null, (from, to, t) => t > 0 ? to : from);
-
-    private Carrier? _carrier;
-
     // null for anything but a Live
     private LiveOrigin? _origin;
 
-    // the last change that goes to a fixed place on the canvas
-    private Timing? _lastFixed;
+    /// <summary>The group that it is in, or what it is kept beside.</summary>
+    public Attachment Attachment { get; } = new(properties, canvas.Stage.Clock);
 
     public override double Angle => ToCanvas.Angle;
 
@@ -45,39 +39,30 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     public bool Pinned
     {
         get => _isPinned.Now;
-        set => _isPinned.Now = value && Beside is { } place ? throw CannotBePinned(place) : value;
+        set => _isPinned.Now = value && Attachment.Beside is { } place ? throw CannotBePinned(place) : value;
     }
 
     public override bool IsPinned =>
-        Beside?.IsPinned ?? (Pinned || canvas.IsPinned || _carrier?.IsPinned == true);
-
-    /// <summary>What it is kept beside, or null.</summary>
-    public Beside? Beside => _beside.Now;
-
-    /// <summary>Whether it, or a group that it is in, is kept beside something.</summary>
-    public bool IsKept => Beside is not null || _carrier?.IsKept == true;
-
-    /// <summary>
-    /// Takes the thing straight to the scene, if it is kept beside something. Its canvas may be bent, or pressed flat,
-    /// and has no say in it.
-    /// </summary>
-    public Similarity? Kept => (Beside is { } place ? place.ToScene : _carrier?.Kept)?.After(Own);
+        (Attachment.Beside is null && (Pinned || canvas.IsPinned)) || Attachment.IsPinned;
 
     /// <summary>
     /// The same as OnCanvas, which can be undone. For a thing that is kept beside another, only the angle and the scale
     /// count.
     /// </summary>
-    public Similarity ToCanvas => CarrierMap.After(Own);
+    public Similarity ToCanvas => Attachment.ToCanvas.After(Own);
 
-    public override Mapping OnCanvas => Kept is { } kept
-        ? new Mapping(canvas.FromScene, 1 / canvas.OnScene.Scale).After(kept)
+    /// <summary>The same as OnScene if the thing is kept beside something, and otherwise null.</summary>
+    public Similarity? ToScene => Attachment.ToScene?.After(Own);
+
+    public override Mapping OnCanvas => ToScene is { } toScene
+        ? new Mapping(canvas.FromScene, 1 / canvas.OnScene.Scale).After(toScene)
         : ToCanvas;
 
     public override Mapping OnScene
     {
         get
         {
-            if (Kept is { } kept) return kept;
+            if (ToScene is { } toScene) return toScene;
 
             var onScene = canvas.OnScene.After(ToCanvas);
 
@@ -86,14 +71,11 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
         }
     }
 
-    public override IReadOnlyList<Drawable> Followed => Beside is { } place ? [place.Target] : [];
+    public override IReadOnlyList<Drawable> Followed => Attachment.Beside is { } place ? [place.Target] : [];
 
-    // the center of something on a plane that is bent cannot be told
-    public override string Description =>
-        Beside?.Description
-        ?? (IsKept
-            ? $"in a group {_carrier!.Description}"
-            : string.Create(CultureInfo.InvariantCulture, $"at ({Center.X:0.##}, {Center.Y:0.##})"));
+    // the center comes last, as nobody can tell that of something that is kept beside another on a bent plane
+    public override string Description => Attachment.Description
+        ?? string.Create(CultureInfo.InvariantCulture, $"at ({Center.X:0.##}, {Center.Y:0.##})");
 
     public override FreePlacement Free => this;
 
@@ -101,23 +83,19 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     public Similarity Own => new(Origin + _center.Now, _angle.Now, _scale.Now);
 
     /// <summary>Whether it has been moved, turned, grown, pinned or put beside something since it was made.</summary>
-    public bool HasChanged => (_center.Now, _angle.Now, _scale.Now, Pinned, Beside) != ((0, 0), 0, 1, false, null);
+    public bool HasChanged =>
+        (_center.Now, _angle.Now, _scale.Now, Pinned, Attachment.Beside) != ((0, 0), 0, 1, false, null);
 
     /// <summary>Where it has to be on the canvas to look the same without its group.</summary>
-    public Similarity Alone => Beside is null ? new Similarity(Center, Angle, Scale) : Own;
+    public Similarity Alone => Attachment.Beside is null ? new Similarity(Center, Angle, Scale) : Own;
 
     // where its center is counted from. What is beside something stands there, wherever its function puts it
-    private Point Origin => Beside is null && _origin is { } origin ? origin.Now : (0, 0);
-
-    // what is beside something goes where that goes, and not with its own group
-    private Similarity CarrierMap => Beside is { } place
-        ? Similarity.ScaleAbout((0, 0), place.Growth)
-        : _carrier?.ToCanvas ?? Similarity.Identity;
+    private Point Origin => Attachment.Beside is null && _origin is { } origin ? origin.Now : (0, 0);
 
     /// <summary>The point of the thing that one sees at a point of the scene. Throws if there is not one.</summary>
     public Point FromScene(Point point)
     {
-        if (Kept is { } kept) return kept.MapBack(point);
+        if (ToScene is { } toScene) return toScene.MapBack(point);
 
         var onScene = IsPinned && !canvas.IsPinned ? canvas.Stage.Camera.ToPicture.Map(point) : point;
 
@@ -127,15 +105,15 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     /// <summary>Puts its middle where one then sees it, also in a group that has moved, turned or grown.</summary>
     public void SetCenter(Point center)
     {
-        CheckNotKept();
+        Attachment.CheckIsNotKept();
         if (properties.Changing is { } timing) _origin?.KeepStill(timing);
-        Set(_center, CarrierMap.MapBack(center) - Origin);
+        Set(_center, Attachment.ToCanvas.MapBack(center) - Origin);
     }
 
     /// <summary>The angle and the scale are set as one sees them, too.</summary>
-    public void SetAngle(double angle) => Set(_angle, angle - CarrierMap.Angle);
+    public void SetAngle(double angle) => Set(_angle, angle - Attachment.ToCanvas.Angle);
 
-    public void SetScale(double scale) => Set(_scale, scale / CarrierMap.Scale);
+    public void SetScale(double scale) => Set(_scale, scale / Attachment.ToCanvas.Scale);
 
     /// <summary>
     /// Leaves the angle and the scale as they are. This counts as a change of both, so nothing else can change them at
@@ -151,7 +129,7 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
 
     public void MoveBy(Point offset, Timing timing)
     {
-        var own = CarrierBefore(timing).MapBackArrow(offset);
+        var own = Attachment.ToCanvasBefore(timing).MapBackArrow(offset);
         _center.Change((from, fraction) => from + fraction * own, timing);
     }
 
@@ -177,13 +155,6 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
         }
     }
 
-    /// <summary>Puts it in a group, where it stays where it is until the group moves.</summary>
-    public void Join(Carrier carrier)
-    {
-        _carrier = carrier;
-        if (_lastFixed is { } timing) carrier.KeepStill(timing);
-    }
-
     /// <summary>
     /// For a Live, which is where its function puts it until something moves it. Its center then says how far it is
     /// from there.
@@ -194,14 +165,10 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     public void KeepBeside(Beside place)
     {
         if (Pinned) throw CannotBePinned(place);
-        if (_lastFixed is { } later && later.End > canvas.Stage.Clock.Reached)
-        {
-            throw new InvalidOperationException(
-                $"It has been told to go to a fixed place {later}, so it cannot be kept {place.Description} now");
-        }
+        Attachment.CheckIsFree(place);
 
         _center.Now = (0, 0);
-        _beside.Now = place;
+        Attachment.KeepBeside(place);
     }
 
     /// <summary>The same for something that has just been made.</summary>
@@ -209,7 +176,7 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     {
         canvas.Stage.Memory.Forget(); // in a function that draws, somebody may have asked where it was before
         _center.StartAt((0, 0));
-        _beside.StartAt(place);
+        Attachment.StartBeside(place);
     }
 
     /// <summary>Throws if it moves, turns or grows in that time, or if it is told to later on.</summary>
@@ -218,7 +185,7 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
         _center.KeepStill(timing);
         _angle.KeepStill(timing);
         _scale.KeepStill(timing);
-        _carrier?.KeepStill(timing);
+        Attachment.KeepStill(timing);
     }
 
     /// <summary>For a copy that has just been made.</summary>
@@ -232,54 +199,24 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
 
     private void Set<T>(Track<T> track, T value)
     {
-        if (properties.Changing is { } timing) KeepCarrierStill(timing);
+        if (properties.Changing is { } timing) Attachment.KeepStillForFixedPlace(timing);
         track.Now = value;
     }
 
-    /// <summary>
-    /// For a change to a place on the canvas. If the group moved in that time, the thing would end somewhere else.
-    /// </summary>
-    private void KeepCarrierStill(Timing timing)
-    {
-        if (Beside is null) _carrier?.KeepStill(timing);
-        if (_lastFixed is not { } last || timing.End > last.End) _lastFixed = timing;
-    }
-
-    // what it is beside may move until then, and the thing would end somewhere else
-    private void CheckNotKept()
-    {
-        if (IsKept)
-        {
-            throw new InvalidOperationException(
-                $"This is kept {(Beside is { } place ? place.Description : Description)}, so it cannot go to a fixed "
-                + "place. MoveBy changes how it stands there");
-        }
-    }
-
-    private static InvalidOperationException CannotBePinned(Beside place) =>
-        new($"What is kept {place.Description} goes with that, so it cannot be pinned. Pin what it is beside");
-
+    /// <summary>A point of the canvas, as the center sees it, for a change that needs it to stay where it is.</summary>
     private Point FixedPoint(Point point, Timing timing)
     {
-        KeepCarrierStill(timing);
+        Attachment.KeepStillForFixedPlace(timing);
         _origin?.KeepStill(timing);
 
         return canvas.Stage.Clock.At(timing.Start, () =>
         {
-            CheckNotKept();
+            Attachment.CheckIsNotKept();
 
-            return CarrierMap.MapBack(point) - Origin;
+            return Attachment.ToCanvas.MapBack(point) - Origin;
         });
     }
 
-    /// <summary>
-    /// The group as it is when a change starts. Until then it can no longer be told to change, as that would make this
-    /// wrong. From then on it can, and takes the thing along while that changes.
-    /// </summary>
-    private Similarity CarrierBefore(Timing timing)
-    {
-        _carrier?.KeepStill(Timing.Jump(timing.Start));
-
-        return canvas.Stage.Clock.At(timing.Start, () => CarrierMap);
-    }
+    private static InvalidOperationException CannotBePinned(Beside place) =>
+        new($"What is kept {place.Description} goes with that, so it cannot be pinned. Pin what it is beside");
 }

@@ -36,7 +36,7 @@ public sealed class Live : Drawable, IScriptFunction
     /// Says what the function gave when it was made. Asking it again could fail, and that is what a message may be
     /// about.
     /// </summary>
-    internal override string Description => Placement.Free.Beside is { } place
+    internal override string Description => Placement.Free.Attachment.Beside is { } place
         ? $"Live {place.Description} that first gave the {_firstKind}"
         : $"Live that first gave the {_firstKind} {_firstPlace}";
 
@@ -154,7 +154,7 @@ public sealed class Live : Drawable, IScriptFunction
         if (!Placement.Free.HasChanged || FollowingOrder.FindOneThatStays(given) is not { } stays) return;
 
         // in a group that moves, an arrow to something outside stays there with one end, as it does in any group
-        if (stays == given || Placement.Free.Beside is not null)
+        if (stays == given || Placement.Free.Attachment.Beside is not null)
         {
             throw new InvalidOperationException(
                 $"The {Description} cannot move, turn, grow or be put anywhere, because the {stays.Description} "
@@ -164,7 +164,7 @@ public sealed class Live : Drawable, IScriptFunction
 
     /// <summary>Where a thing was put on its canvas, or null if that follows from other things.</summary>
     private static Point? OwnPlaceOf(Drawable given) =>
-        given.Placement is FreePlacement { Beside: null } placement ? placement.Own.Center : default(Point?);
+        given.Placement is FreePlacement { Attachment.Beside: null } placement ? placement.Own.Center : default(Point?);
 
     /// <summary>Throws unless it was made just now, and can be shown as it is.</summary>
     private static Drawable Check(Drawable? given, Stage stage, Func<string> who)

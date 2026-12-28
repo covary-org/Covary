@@ -66,7 +66,7 @@ internal sealed class Surroundings(Drawable drawable, ICanvas canvas)
     public void Join(Drawable container, Carrier carrier)
     {
         Container = container;
-        if (drawable.Placement is FreePlacement placement) placement.Join(carrier);
+        if (drawable.Placement is FreePlacement placement) placement.Attachment.Join(carrier);
     }
 
     /// <summary>Makes something a label of this thing.</summary>
