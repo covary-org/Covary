@@ -29,12 +29,15 @@ public abstract class Lesson
 
     protected void Show(string text) => AddHtml($"<pre><samp>{WebUtility.HtmlEncode(text)}</samp></pre>");
 
-    /// <summary>Draws the plot. It needs a title, because a screen reader reads it out.</summary>
-    protected void Show(Plot plot)
+    /// <summary>Draws the plot. It needs a title or a description, because a screen reader reads them out.</summary>
+    /// <param name="description">What the plot shows. The page does not draw it.</param>
+    protected void Show(Plot plot, string? description = null)
     {
-        if (string.IsNullOrWhiteSpace(plot.Title)) throw new ArgumentException("Give the plot a Title", nameof(plot));
+        var words = new[] { plot.Title, description }.Where(text => !string.IsNullOrWhiteSpace(text)).ToList();
+        if (words.Count == 0)
+            throw new ArgumentException("Give the plot a Title or a description", nameof(plot));
 
-        ShowPicture(plot.Title, plot.ToSvg(PictureWidth, height: 300));
+        ShowPicture(string.Join(". ", words), plot.ToSvg(PictureWidth, height: 300));
     }
 
     /// <summary>Draws several plots together. The figure needs a title as well, for a screen reader.</summary>
