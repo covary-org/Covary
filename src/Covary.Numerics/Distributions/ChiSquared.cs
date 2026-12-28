@@ -1,4 +1,5 @@
 using Covary.Numerics.Calculus;
+using Covary.Numerics.Distributions.Shared;
 using static Covary.Numerics.ValueChecks;
 
 namespace Covary.Numerics.Distributions;

@@ -1,6 +1,7 @@
 using Covary.Numerics.Distributions;
 using Covary.Numerics.LinearAlgebra;
-using static Covary.Numerics.Tests.Distributions.SamplingAssertions;
+using Covary.Numerics.Tests.Distributions.Shared;
+using static Covary.Numerics.Tests.Distributions.Shared.SamplingAssertions;
 
 namespace Covary.Numerics.Tests.Distributions;
 

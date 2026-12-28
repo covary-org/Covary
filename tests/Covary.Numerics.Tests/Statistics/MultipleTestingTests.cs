@@ -1,5 +1,5 @@
 using Covary.Numerics.Statistics;
-using static Covary.Numerics.Tests.Distributions.SamplingAssertions;
+using static Covary.Numerics.Tests.Distributions.Shared.SamplingAssertions;
 using static Covary.Numerics.Tests.LinearAlgebra.MatrixAssertions;
 
 namespace Covary.Numerics.Tests.Statistics;

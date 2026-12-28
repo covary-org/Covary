@@ -1,4 +1,5 @@
 using Covary.Numerics.Algebra;
+using Covary.Numerics.Distributions.Shared;
 using Covary.Numerics.SpecialFunctions;
 using Covary.Numerics.Statistics;
 using static Covary.Numerics.SpecialFunctions.SmallArguments;

@@ -1,6 +1,6 @@
 using Covary.Numerics.Calculus;
 using Covary.Numerics.LinearAlgebra;
-using Covary.Numerics.Optimization;
+using Covary.Numerics.Optimization.Solvers;
 using Covary.Numerics.Statistics;
 using static Covary.Numerics.Regression.PointErrors;
 using static Covary.Numerics.ValueChecks;

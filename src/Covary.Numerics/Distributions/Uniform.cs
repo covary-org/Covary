@@ -1,5 +1,6 @@
 using Covary.Numerics.Calculus;
-using static Covary.Numerics.Distributions.LogDensities;
+using Covary.Numerics.Distributions.Shared;
+using static Covary.Numerics.Distributions.Shared.LogDensities;
 using static Covary.Numerics.ValueChecks;
 
 namespace Covary.Numerics.Distributions;

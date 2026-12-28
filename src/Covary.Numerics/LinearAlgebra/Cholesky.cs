@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using System.Numerics.Tensors;
+using Covary.Numerics.LinearAlgebra.Factorizations;
 using static Covary.Numerics.LinearAlgebra.MatrixChecks;
 using static Covary.Numerics.ValueChecks;
 

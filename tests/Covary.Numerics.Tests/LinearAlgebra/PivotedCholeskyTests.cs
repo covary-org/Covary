@@ -1,5 +1,5 @@
 using Covary.Numerics.LinearAlgebra;
-using static Covary.Numerics.Tests.LinearAlgebra.HardMatrices;
+using static Covary.Numerics.Tests.LinearAlgebra.Factorizations.HardMatrices;
 using static Covary.Numerics.Tests.LinearAlgebra.MatrixAssertions;
 
 namespace Covary.Numerics.Tests.LinearAlgebra;
