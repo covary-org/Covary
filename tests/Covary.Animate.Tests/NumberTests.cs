@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Reflection;
 
 namespace Covary.Animate.Tests;
 
@@ -83,6 +84,22 @@ public class NumberTests
 
         _x.Value = double.MaxValue;
         _x.Value = -1e-300;
+    }
+
+    [Fact]
+    public void Equality_OfTwoNumbers_DoesNotCompileAndWithADoubleItDoes()
+    {
+        foreach (var name in new[] { "op_Equality", "op_Inequality" })
+        {
+            var refusal = typeof(Number).GetMethod(name)!.GetCustomAttribute<ObsoleteAttribute>()!;
+            Assert.True(refusal.IsError);
+            Assert.Contains("Write a.Value == b.Value", refusal.Message);
+        }
+
+        _x.Value = 1;
+        var y = _scene.Number(1);
+        Assert.True(_x == 1 && 1.0 == _x && _x != 2 && _x.Value == y.Value && _x == y.Value);
+        Assert.True(_x is not null && _x.Equals(_x) && !_x.Equals(y));
     }
 
     [Fact]

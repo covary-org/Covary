@@ -12,8 +12,13 @@ namespace Covary.Animate;
 /// It works wherever a double does, as in <c>x * x</c> or <c>$"{x:F2}"</c>. A variable of the type double or
 /// <c>x.Value</c> keeps the value of that moment, while <c>var y = x</c> is the same Number under another name.
 /// </remarks>
+#pragma warning disable CS0660, CS0661 // == is only there to be refused, so Equals has nothing to agree with
 public sealed class Number : IFormattable
+#pragma warning restore CS0660, CS0661
 {
+    private const string HowToCompare =
+        "Two Numbers cannot be compared like this. Write a.Value == b.Value, or a is null";
+
     private readonly Stage _stage;
     private readonly Track<double> _value;
 
@@ -33,6 +38,14 @@ public sealed class Number : IFormattable
 
         return number.Value;
     }
+
+    /// <summary>Does not compile. Write <c>a.Value == b.Value</c>, or <c>a is null</c>.</summary>
+    [Obsolete(HowToCompare, error: true)]
+    public static bool operator ==(Number? a, Number? b) => throw new NotSupportedException(HowToCompare);
+
+    /// <summary>Does not compile. Write <c>a.Value != b.Value</c>, or <c>a is not null</c>.</summary>
+    [Obsolete(HowToCompare, error: true)]
+    public static bool operator !=(Number? a, Number? b) => throw new NotSupportedException(HowToCompare);
 
     /// <summary>
     /// Goes to a value through every value in between. Throws in Play if it is on its way to another one then.

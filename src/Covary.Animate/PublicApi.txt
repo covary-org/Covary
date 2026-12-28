@@ -100,6 +100,10 @@ namespace Covary.Animate
         public override string ToString() { }
         public string ToString(string? format, System.IFormatProvider? provider) { }
         public static double op_Implicit(Covary.Animate.Number number) { }
+        [System.Obsolete("Two Numbers cannot be compared like this. Write a.Value == b.Value, or a is null", true)]
+        public static bool operator !=(Covary.Animate.Number? a, Covary.Animate.Number? b) { }
+        [System.Obsolete("Two Numbers cannot be compared like this. Write a.Value == b.Value, or a is null", true)]
+        public static bool operator ==(Covary.Animate.Number? a, Covary.Animate.Number? b) { }
     }
     public sealed class Picture
     {

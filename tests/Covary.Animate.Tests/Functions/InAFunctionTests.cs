@@ -161,6 +161,7 @@ public class InAFunctionTests
             .SelectMany(type => type
                 .GetMethods(Declared)
                 .Where(method => !method.Name.StartsWith("get_") && !method.Name.StartsWith("set_"))
+                .Where(method => method.GetCustomAttribute<ObsoleteAttribute>() is null) // it does not compile
                 .Select(method => $"{type.Name}.{method.Name}"))
             .Distinct();
 
