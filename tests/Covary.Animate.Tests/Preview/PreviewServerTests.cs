@@ -75,6 +75,63 @@ public sealed class PreviewServerTests : IDisposable
         Assert.DoesNotContain("no GET.", answer);
     }
 
+    [Fact(Timeout = 5000)]
+    public async Task Serve_WhenARequestIsTooLong_RefusesIt()
+    {
+        _ = _server.Serve(_ => new Answer(200, "text/plain", "yes"));
+        using var client = new TcpClient();
+        await client.ConnectAsync(IPEndPoint.Parse(_server.Host), TestContext.Current.CancellationToken);
+        await using var stream = client.GetStream();
+
+        // one more than it takes, so that nothing is left over that would close the connection early
+        await stream.WriteAsync(Encoding.ASCII.GetBytes(new string('a', 16385)), TestContext.Current.CancellationToken);
+
+        using var text = new StreamReader(stream);
+        var answer = await text.ReadToEndAsync(TestContext.Current.CancellationToken);
+        Assert.StartsWith("HTTP/1.1 431 ", answer);
+        Assert.Equal("yes", await Get("/"));
+    }
+
+    [Theory(Timeout = 5000)]
+    [InlineData("")]
+    [InlineData("GET / HTTP/1.1\r\n")]
+    [InlineData("GET / HTTP/1.1\r\n\r\n")]
+    public async Task Serve_WhenTheRestOfARequestDoesNotCome_ClosesTheConnection(string text)
+    {
+        _server.Patience = TimeSpan.FromSeconds(0.1);
+        _ = _server.Serve(_ => new Answer(200, "text/plain", "yes"));
+        using var client = new TcpClient();
+        await client.ConnectAsync(IPEndPoint.Parse(_server.Host), TestContext.Current.CancellationToken);
+        await using var stream = client.GetStream();
+        await stream.WriteAsync(Encoding.ASCII.GetBytes(text), TestContext.Current.CancellationToken);
+
+        // this ends when the other side closes, and what has been asked in full is answered before that
+        using var reader = new StreamReader(stream);
+        var answer = await reader.ReadToEndAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(text.EndsWith("\r\n\r\n"), answer.EndsWith("yes"));
+        Assert.Equal("yes", await Get("/"));
+    }
+
+    [Fact]
+    public async Task AcceptAll_AfterAnErrorOfTheNetwork_GoesOnUntilItIsClosed()
+    {
+        using var client = new TcpClient();
+        var served = new List<TcpClient>();
+        Queue<Func<TcpClient>> results = new(
+        [
+            () => throw new SocketException((int)SocketError.TooManyOpenSockets),
+            () => throw new SocketException((int)SocketError.ConnectionReset),
+            () => client,
+            () => throw new ObjectDisposedException("listener"),
+        ]);
+
+        await Assert.ThrowsAsync<ObjectDisposedException>(() => PreviewServer.AcceptAll(
+            () => Task.FromResult(results.Dequeue()()), served.Add));
+
+        Assert.Equal([client], served);
+    }
+
     [Fact]
     public void Listen_ForAProgram_GoesByItsNameAndNotByChance()
     {

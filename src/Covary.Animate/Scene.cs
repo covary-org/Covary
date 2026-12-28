@@ -222,7 +222,8 @@ public sealed class Scene : ICanvas
 
     /// <summary>
     /// Shows the film in a browser on this computer, with a time line, until the program is stopped. It is the last
-    /// line of a script, as nothing after it is run. Throws where PictureAt does.
+    /// line of a script, as nothing after it is run. Throws where PictureAt does. Anybody who uses this computer can
+    /// open the film meanwhile, and nobody else.
     /// </summary>
     /// <remarks>
     /// With <c>dotnet watch</c>, saving the script shows the new film at the same second, in the page that is open
