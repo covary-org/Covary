@@ -387,10 +387,21 @@ public class GroupTests
     [Fact]
     public void FadeOut_WhenAllAreGoingAlready_Throws()
     {
-        _scene.Add(_pair);
+        var outer = _scene.Group(_pair);
+        _scene.Add(outer);
         _scene.Start(_pair.FadeOut());
 
         Assert.Throws<InvalidOperationException>(() => _scene.Play(_pair.FadeOut()));
+        Assert.Throws<InvalidOperationException>(() => _scene.Play(outer.FadeOut()));
+
+        // twice in one Play, or once with the group around it, which has taken all of it along by then
+        _scene.Wait(2);
+        _scene.Play(_pair.FadeIn());
+        Assert.Throws<InvalidOperationException>(() => _scene.Play(_pair.FadeOut(), _pair.FadeOut().Over(2)));
+        _scene.Wait(3);
+        _scene.Play(_pair.FadeIn());
+        Assert.Throws<InvalidOperationException>(
+            () => _scene.Play(outer.FadeOut().Over(2), _pair.FadeOut().After(0.5)));
     }
 
     [Fact]

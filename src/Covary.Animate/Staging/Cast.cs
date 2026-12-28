@@ -114,6 +114,7 @@ internal sealed class Cast(Clock clock)
     public void Leave(Drawable drawable, Func<Appearance, double, Appearance> partly, Timing timing)
     {
         CheckThere(drawable, timing.Start, "go");
+        var isGoing = _departures.TryGetValue(drawable, out var before) && before.End > timing.Start;
         _departures[drawable] = timing;
 
         // what has been told to go by itself does so in its own way
@@ -121,7 +122,9 @@ internal sealed class Cast(Clock clock)
         var there = all.Where(it => it.Presence.IsThereAt(timing.Start));
         Drawable[] leaving =
             [.. there.Where(it => it == drawable || it.Presence.LeavingAfter(timing.Start) is null)];
-        if (leaving.Length == 0 && !there.Any(it => IsToldWith(it, timing)))
+
+        // each member may do so, but only if that is written beside this. Otherwise this would do nothing
+        if (leaving.Length == 0 && (isGoing || !there.All(it => IsToldBeside(it, timing))))
         {
             throw new InvalidOperationException(
                 $"Everything in the {drawable.Description} is going already at {timing.Start}");
@@ -166,17 +169,17 @@ internal sealed class Cast(Clock clock)
     public bool IsAnythingThere(Drawable drawable, Moment time) =>
         drawable.Presence.IsThereAt(time) || FindThere(drawable, time).Any();
 
-    /// <summary>Whether a thing goes by itself, and was told so in the same Play as something else.</summary>
-    private static bool IsToldWith(Drawable drawable, Timing other) =>
-        drawable.Presence.LeavingAfter(other.Start) is { } its && its.IsInPlayOf(other);
+    /// <summary>Whether a thing begins to go in the same Play as something else, and at the same moment.</summary>
+    private static bool IsToldBeside(Drawable drawable, Timing other) =>
+        drawable.Presence.LeavingAfter(other.Start) is { } its && its.IsInPlayOf(other) && its.Start == other.Start;
 
     /// <summary>
-    /// Whether something may be there for longer than what it is in. In a group it may, if both are written side by
-    /// side, but not on a plane that goes first, or as the label of something that does.
+    /// Whether something may be there for longer than what it is in. In a group it may, if both begin side by side, but
+    /// not on a plane that goes first, or as the label of something that does.
     /// </summary>
     private static bool CanOutlast(Drawable group, Drawable member, Timing timing)
     {
-        if (group is not Group || !IsToldWith(member, timing)) return false;
+        if (group is not Group || !IsToldBeside(member, timing)) return false;
         var end = member.Presence.LeavingAfter(timing.Start)?.End;
 
         return member.Surroundings.Carriers.Skip(1)
