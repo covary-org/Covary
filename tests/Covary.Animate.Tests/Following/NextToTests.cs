@@ -252,4 +252,15 @@ public class NextToTests
         Near.Equal((0, -1), other.Center);
         Near.Equal((0, -1), other.Copy().Center);
     }
+
+    [Fact]
+    public void Copy_WhenItHasMovedAwayFromThere_KeepsTheSameDistance()
+    {
+        _box.NextTo(_target, Side.Right, gap: 0);
+        _scene.Add(_box, _target);
+        _scene.Play(_box.MoveBy((0, 1)));
+
+        Near.Equal((3.5, 3), _box.Center);
+        Near.Equal((3.5, 3), _box.Copy().Center);
+    }
 }
