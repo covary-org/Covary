@@ -41,7 +41,8 @@ else
                            min="@slider.From" max="@slider.To" step="@slider.Step" value="@slider.Start">
                 </label>
                 @* a screen reader gets the value from the slider itself *@
-                <span class="w-10 text-right tabular-nums" aria-hidden="true" data-value>@slider.Start</span>
+                <span class="text-right whitespace-nowrap tabular-nums" style="min-width: @(LongestValue(slider))ch"
+                      aria-hidden="true" data-value>@slider.Start</span>
             </div>
         }
         <p class="min-h-[1lh] text-small text-quiet" role="status" data-message></p>
@@ -62,6 +63,11 @@ else
 
     [Parameter, EditorRequired]
     public required MarkdownFile File { get; set; }
+
+    /// <summary>How many characters a value can have, so that the slider keeps its width while it moves.</summary>
+    private static int LongestValue(SliderRange slider) =>
+        new[] { slider.From, slider.From + slider.Step, slider.Start, slider.To - slider.Step, slider.To }
+            .Max(value => Math.Round(value, 9).ToString().Length);
 
     private RenderFragment Result => @<div class="@(IsResultInBox ? null : "contents")" data-result>@((MarkupString)Step.Html)</div>;
 

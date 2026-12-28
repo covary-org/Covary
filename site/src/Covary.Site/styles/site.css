@@ -355,8 +355,9 @@ html[data-code=fsharp] [data-both] [data-language=csharp] { display: none; }
         [data-result]:has(.plot) + .sliders { margin-top: --spacing(-4); }
 
         /* a picture with its words on the right. On a narrow screen they go below it */
-        > .beside {
-            > * > * + *:not(.sliders) { margin-top: --spacing(4.5); }
+        .beside {
+            > * + * { margin-top: --spacing(3); }
+            > * > * + * { margin-top: --spacing(4.5); }
 
             @media (width >= 64rem) {
                 display: grid;
@@ -364,7 +365,7 @@ html[data-code=fsharp] [data-both] [data-language=csharp] { display: none; }
                 align-items: center;
                 gap: --spacing(8);
 
-                > * { min-width: 0; }
+                > * { min-width: 0; margin-top: 0; }
                 .plot svg { margin-block: --spacing(2); }
             }
         }
@@ -399,7 +400,7 @@ html[data-code=fsharp] [data-both] [data-language=csharp] { display: none; }
 /* where code, a table or an equation scrolls sideways, it fades out on the side that has more. If nothing scrolls, the
    animation does not start. A browser without scroll() shows a plain edge */
 @supports (animation-timeline: scroll()) {
-    :is(pre, .katex-display, .markdown > .overflow-x-auto) {
+    :is(pre, .katex-display, .markdown .overflow-x-auto) {
         animation: soft-edge linear both;
         animation-timeline: scroll(self inline);
 

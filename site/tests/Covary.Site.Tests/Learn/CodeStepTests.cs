@@ -174,8 +174,42 @@ public class CodeStepTests
         Assert.Matches("<li>Two</li></ul></div></div><h2", page);
     }
 
+    [Fact]
+    public void Build_WhenTwoBlocksAreBesideInDetails_GivesEachItsOwnWords()
+    {
+        var page = TestSite.BuildLesson("""
+            # Coin flips
+
+            <details>
+            <summary>More</summary>
+
+            ```csharp hidden beside {#fig-one caption="Heads"}
+            Show("heads");
+            ```
+
+            ```fsharp hidden
+            open System
+            ```
+
+            One.
+
+            ```csharp hidden beside
+            Show("tails");
+            ```
+
+            Two.
+
+            </details>
+            """).Replace("\n", "");
+
+        Assert.Matches("Figure 1: Heads</figcaption></figure></div><div><p>One.</p></div></div><div><div>", page);
+        Assert.Matches("tails.*</div><div><p>Two.</p></div></div></details>", page);
+    }
+
     [Theory]
     [InlineData("```csharp hidden beside\nShow(\"heads\");\n```\n\n## Next", "there are no words to go beside this")]
+    [InlineData("```csharp hidden beside\nShow(\"heads\");\n```\n\n[a]: https://covary.org", "there are no words")]
+    [InlineData("```csharp hidden beside\nvar x = 1;\n```\n\nWords.", "this shows nothing, so no words can go")]
     [InlineData("```csharp beside\nShow(\"heads\");\n```\n\nWords.", "only hidden or hidden beside")]
     public void Build_WhenBesideHasAMistake_NamesItsLine(string markdown, string message) =>
         Assert.StartsWith(
@@ -373,6 +407,9 @@ public class CodeStepTests
         Assert.Contains("""type="range" autocomplete="off" min="0" max="4" step="0.1" value="1.2">""", page);
         Assert.Contains("""type="range" autocomplete="off" min="1" max="2" step="0.5" value="2">""", page);
         Assert.Contains("data-lesson=\"Learn/Probability/CoinFlips.md\"", page);
+
+        // 1.2 has three characters, and so has the longest value on the way from 0 to 4
+        Assert.Contains("style=\"min-width: 3ch\"", page);
     }
 
     [Fact]
