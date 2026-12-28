@@ -22,7 +22,8 @@ internal readonly record struct Timing(Moment Start, Moment End, Func<double, do
                 CultureInfo.InvariantCulture, $"The easing gives {fraction} at {elapsed}, and must be finite there"));
         }
 
-        return fraction;
+        // an easing has to give 0 or 1 at both ends, but sin(pi t) is 1e-16 at 1, and a switch would stay on with that
+        return elapsed is 0 or 1 ? Math.Round(fraction) : fraction;
     }
 
     /// <summary>For messages: from 1 s to 3 s, or at 1 s.</summary>

@@ -93,6 +93,40 @@ public class ChangeTests
     }
 
     [Fact]
+    public void Change_WhenTheEasingComesBackButForRounding_LeavesNothingBehind()
+    {
+        // sin(pi) is 1.2e-16 for a computer, and not 0
+        static double Hump(double t) => Math.Sin(Math.PI * t);
+        var circle = _scene.Circle((3, 0), 1);
+        var plane = _scene.Plane(x: (-1, 1), y: (-1, 1));
+        _scene.Add(circle, plane);
+
+        _scene.Play(
+            circle.Change(c => { c.Layer = 3; c.Fill = SceneColor.Blue; }).With(Hump),
+            plane.Apply((x, y) => (x * y, y)).With(Hump),
+            _circle.FadeTo(0).With(Hump));
+
+        Assert.Equal((3, 0), (_scene.At(0.5, () => circle.Layer), circle.Layer));
+        Assert.Null(circle.Fill);
+        Near.Equal(new double[,] { { 1, 0 }, { 0, 1 } }, plane.Matrix);
+        Assert.Equal((0, 1), (_scene.At(0.5, () => _circle.Opacity), _circle.Opacity));
+    }
+
+    [Fact]
+    public void Change_WhenTheEasingStartsOrEndsWithRounding_IsExactThere()
+    {
+        // 6e-17 at 0, which is not yet a new layer, and 1 + 2e-16 at 1, which would be no opacity
+        _circle.Opacity = 0;
+        _scene.Wait();
+        _scene.Play(
+            _circle.Change(c => c.Layer = 3).With(t => Math.Abs(Math.Cos(Math.PI / 2 * (1 - t)))),
+            _circle.FadeTo(1).With(t => t * (1 + 2.3e-16)));
+
+        Assert.Equal((0, 3), (_scene.At(1, () => _circle.Layer), _circle.Layer));
+        Assert.Equal(1, _circle.Opacity);
+    }
+
+    [Fact]
     public void Recolor_WhenTheEasingGoesPastOne_StaysAtTheNewColor()
     {
         var dot = _scene.Dot((0, 0), SceneColor.Blue);
