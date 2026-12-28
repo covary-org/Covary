@@ -1,0 +1,76 @@
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using Covary.Animate.Preview;
+
+namespace Covary.Animate.Tests.Preview;
+
+/// <summary>The part of the preview with the socket, asked by a real client.</summary>
+public sealed class PreviewServerTests : IDisposable
+{
+    // a name of its own, so that tests that run at the same time do not take the port of each other
+    private readonly string _program = Guid.NewGuid().ToString();
+    private readonly PreviewServer _server;
+    private readonly HttpClient _client = new();
+
+    public PreviewServerTests() => _server = PreviewServer.Listen(_program);
+
+    public void Dispose()
+    {
+        _client.Dispose();
+        _server.Dispose();
+    }
+
+    [Fact]
+    public async Task Serve_WhenAskedOverAndOver_GivesTheAnswersToEachRequest()
+    {
+        _ = _server.Serve(request => request.Method == "GET"
+            ? new Answer(200, "text/plain", $"{request.Host}{request.Target} \u00d7") { Camera = ((1, 2), 3) }
+            : Answer.Refuse(405, "no"));
+
+        // more at once than there are connections, and more than one on each
+        var answers = await Task.WhenAll(Enumerable.Range(0, 20).Select(k => Get($"/{k}")));
+        Assert.Equal(Enumerable.Range(0, 20).Select(k => $"{_server.Host}/{k} \u00d7"), answers);
+
+        using var picture = await _client.GetAsync($"http://{_server.Host}/", TestContext.Current.CancellationToken);
+        Assert.Equal("1 2 3", Assert.Single(picture.Headers.GetValues("Camera")));
+
+        using var refusal = await _client.PostAsync(
+            $"http://{_server.Host}/", new StringContent("GET / HTTP/1.1"), TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, refusal.StatusCode);
+        Assert.Equal($"{_server.Host}/after \u00d7", await Get("/after"));
+    }
+
+    [Fact]
+    public async Task Serve_WhenAClientSendsNonsenseOrLeaves_GoesOn()
+    {
+        _ = _server.Serve(_ => new Answer(200, "text/plain", new string('a', 1_000_000)));
+        var address = IPEndPoint.Parse(_server.Host);
+
+        foreach (var text in new[] { "", "nonsense\r\n\r\n", "GET / HTTP/1.1\r\n\r\n" })
+        {
+            using var client = new TcpClient();
+            await client.ConnectAsync(address, TestContext.Current.CancellationToken);
+            await client.GetStream().WriteAsync(Encoding.ASCII.GetBytes(text), TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal(1_000_000, (await Get("/")).Length);
+    }
+
+    [Fact]
+    public void Listen_WhenAProgramStartsAgain_HasTheSamePort()
+    {
+        Assert.StartsWith("127.0.0.1:2", _server.Host);
+        var first = _server.Host;
+
+        // while the first one is still running, there has to be another
+        using (var second = PreviewServer.Listen(_program)) Assert.NotEqual(first, second.Host);
+
+        _server.Dispose();
+        using var again = PreviewServer.Listen(_program);
+        Assert.Equal(first, again.Host);
+    }
+
+    private Task<string> Get(string path) =>
+        _client.GetStringAsync($"http://{_server.Host}{path}", TestContext.Current.CancellationToken);
+}
