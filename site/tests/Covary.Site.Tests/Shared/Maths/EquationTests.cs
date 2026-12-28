@@ -55,10 +55,24 @@ public class EquationTests
     public void ReadMacros_WhenALineIsSomethingElse_Throws(string line) =>
         Assert.Throws<FormatException>(() => EquationWriter.ReadMacros([line]));
 
+    [Theory]
+    [InlineData("$x^2\\T$", "Double superscript")]
+    [InlineData("$\\pdd{f}{x^2}$", "Double superscript")]
+    [InlineData("$2^\\Var$", "Got function '\\operatorname")]
+    [InlineData("$$\na\nb\nc^2\\T\n$$", "Double superscript")]
+    public void Build_WhenTheMistakeIsInsideAShortName_NamesTheEquation(string equation, string message)
+    {
+        var line = equation.StartsWith("$$") ? 4 : 3;
+
+        Assert.StartsWith(
+            $"content/Learn/Probability/CoinFlips.md({line}): {message}",
+            Assert.Single(TestSite.FindMistakes($"# Coin flips\n\n{equation}")));
+    }
+
     [Fact]
-    public void Build_WhenAShortNameMakesAMistake_NamesItsLine() => Assert.Equal(
-        "content/Learn/Probability/CoinFlips.md(3): Double superscript",
-        Assert.Single(TestSite.FindMistakes("# Coin flips\n\n$x^2\\T$")));
+    public void Build_WhenAnEquationWithAShortNameHasAMistakeOfItsOwn_NamesItsLine() => Assert.Equal(
+        "content/Learn/Probability/CoinFlips.md(6): Undefined control sequence: \\heads",
+        Assert.Single(TestSite.FindMistakes("# Coin flips\n\n$$\n\\vx\\T \\vw\n+ b\n+ \\heads\n$$")));
 
     [Fact]
     public void Build_WhenAnEquationHasTwoLines_KeepsTheLineBreak()

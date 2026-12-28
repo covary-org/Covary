@@ -71,7 +71,7 @@
 
 @custom-variant current (&[aria-current]);
 
-/* the one left and right edge that everything on the site keeps to, apart from the inside of a lesson */
+/* the one left and right edge that the content of a page keeps to, apart from the inside of a lesson */
 @utility edge {
     padding-inline: max(--spacing(5), 50% - var(--container-page) / 2);
 }

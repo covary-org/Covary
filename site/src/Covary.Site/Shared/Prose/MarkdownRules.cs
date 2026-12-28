@@ -9,12 +9,13 @@ namespace Covary.Site.Shared.Prose;
 /// <summary>The rules for writing a page. Breaking one would give a wrong page without a warning.</summary>
 internal static class MarkdownRules
 {
-    public static IEnumerable<Mistake> Check(string file, MarkdownDocument document)
+    public static IEnumerable<Mistake> Check(string file, string text, MarkdownDocument document)
     {
         IEnumerable<(MarkdownObject Place, string Message)> mistakes =
         [
             .. CheckHeadings(document),
             .. CheckBlocks(document),
+            .. CheckFences(text, document),
             .. CheckDollars(document),
             .. CheckTags(document),
             .. CheckDetails(document),
@@ -62,9 +63,19 @@ internal static class MarkdownRules
 
             if (block.Info != "csharp" && block.Info?.ToLowerInvariant() is "cs" or "c#" or "csharp")
                 yield return (block, $"write csharp instead of {block.Info}, so that this code runs");
-            if (block.Info == "csharp" && !IsHidden(block) && !string.IsNullOrWhiteSpace(block.Arguments))
-                yield return (block, $"only the word hidden can follow csharp, and not {block.Arguments.Trim()}");
         }
+    }
+
+    /// <summary>Checks the text itself, because Markdig drops the words after a name in braces.</summary>
+    private static IEnumerable<(MarkdownObject, string)> CheckFences(string text, MarkdownDocument document)
+    {
+        var lines = text.Split('\n');
+        return document
+            .Descendants<FencedCodeBlock>()
+            .Where(block => block.Info == "csharp")
+            .Where(block => !Regex.IsMatch(lines[block.Line], @"csharp(\s+hidden)?(\s*\{[^}]*\})?\s*$"))
+            .Select(block => ((MarkdownObject)block,
+                "only hidden, and then a name such as {#flips}, can follow csharp"));
     }
 
     /// <summary>Whether the page leaves out the code of a csharp block, and has only what it showed.</summary>

@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Acornima.Ast;
 using Jint;
+using Jint.Native;
 using Jint.Runtime;
 using Markdig.Extensions.Mathematics;
 using Markdig.Renderers.Html;
@@ -64,12 +65,30 @@ public sealed class EquationWriter
         }
         catch (JavaScriptException problem)
         {
-            // a few problems have no position, and ToInt32 makes that 0
-            var position = TypeConverter.ToInt32(problem.Error.Get("position"));
-            var linesBefore = tex[..position].Count(character => character == '\n');
+            var message = problem.Error.Get("rawMessage").ToString();
+            if (FindMistake(problem.Error, tex) is not { } position)
+                throw new EquationException($"{message}, somewhere in this equation", line);
 
-            throw new EquationException(problem.Error.Get("rawMessage").ToString(), line + linesBefore);
+            throw new EquationException(message, line + tex[..position].Count(character => character == '\n'));
         }
+    }
+
+    /// <summary>
+    /// Where in the equation the mistake is, or null if KaTeX does not say. For a mistake inside a short name, KaTeX
+    /// counts from the start of what the name stands for, and not from the start of the equation.
+    /// </summary>
+    private static int? FindMistake(JsValue error, string tex)
+    {
+        if (!error.Get("position").IsNumber()) return null;
+
+        var start = TypeConverter.ToInt32(error.Get("position"));
+        var end = start + TypeConverter.ToInt32(error.Get("length"));
+        if (end > tex.Length) return null;
+
+        // the full message ends with the mistake, underlined, and up to 15 characters on each side of it
+        var shown = error.Get("message").ToString().Replace("\u0332", "").TrimEnd('\u2026');
+        var here = tex[Math.Max(0, start - 15)..Math.Min(tex.Length, end + 15)];
+        return shown.EndsWith(here, StringComparison.Ordinal) ? start : null;
     }
 
     /// <param name="lines">Each is empty, a comment, or \newcommand with its name and what it stands for.</param>

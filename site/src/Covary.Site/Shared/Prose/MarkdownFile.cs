@@ -66,7 +66,7 @@ public sealed class MarkdownFile
         Name = name;
         Document = Markdown.Parse(text, Pipeline);
 
-        Mistakes = [.. MarkdownRules.Check(name, Document)];
+        Mistakes = [.. MarkdownRules.Check(name, text, Document)];
 
         // the page writes the title itself, because the prerequisites go between it and the text
         var title = Document.FirstOrDefault() as HeadingBlock;
