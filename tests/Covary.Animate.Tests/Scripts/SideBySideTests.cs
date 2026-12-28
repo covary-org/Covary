@@ -2,7 +2,7 @@ using Covary.Animate.Shapes;
 using System.Globalization;
 using Covary.Numerics.LinearAlgebra;
 
-namespace Covary.Animate.Tests;
+namespace Covary.Animate.Tests.Scripts;
 
 /// <summary>Pictures can be drawn on many threads at once, and are the same as one after another.</summary>
 public class SideBySideTests

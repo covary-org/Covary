@@ -3,7 +3,7 @@ using Covary.Animate.Preview;
 
 namespace Covary.Animate.Tests.Preview;
 
-/// <summary>A test that gets as far as opening the film in a browser fails in place of that, and doesn't wait.</summary>
+/// <summary>A test that gets as far as opening a film in the browser fails instead, and does not wait.</summary>
 public class NoBrowser
 {
     [ModuleInitializer]

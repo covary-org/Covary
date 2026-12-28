@@ -1,6 +1,6 @@
 using Covary.Animate.Shapes;
 
-namespace Covary.Animate.Tests;
+namespace Covary.Animate.Tests.Scripts;
 
 /// <summary>
 /// Changes that start later go by the values at their start, and are made before the script gets there. So whatever is
@@ -296,12 +296,19 @@ public class LaterChangesTests
             () => _other.MoveTo((5, 5)).Over(0),
             () => _other.Change(d => d.Center += (1, 0)).Over(0),
             () => group.MoveTo((5, 5)).Over(0),
+            () => _dot.ScaleBy(2).Over(0),
+
+            // the last one that goes by it comes before it, but not the first
+            () => Animation.InTurn(
+                group.Change(g => g.Layer = (int)_other.Center.X).Over(0), _other.MoveTo((5, 5)).Over(0)),
         ];
         Func<Animation>[] reads =
         [
             () => _dot.Change(d => d.Center = _other.Center).Over(0),
             () => _dot.Change(d => d.Center = _other.Center).Over(0),
             () => _dot.MoveTo((1, 1)).Over(0),
+            () => _dot.Change(d => d.Center = (d.Scale, 0)).Over(0),
+            () => _dot.Change(d => d.Center = _other.Center).Over(0),
         ];
         foreach (var (set, read) in sets.Zip(reads))
         {

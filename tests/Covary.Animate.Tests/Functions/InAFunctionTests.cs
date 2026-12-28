@@ -236,10 +236,23 @@ public class InAFunctionTests
         // the same kinds as those above, and other values than they begin with
         Dictionary<string, object> others = new()
         {
-            ["Opacity"] = 0.5, ["Center"] = new Point(3, 4), ["Angle"] = 1.0, ["Scale"] = 2.0, ["Layer"] = 5,
-            ["Pinned"] = true, ["Color"] = SceneColor.Red, ["Fill"] = SceneColor.Red, ["Outline"] = SceneColor.Blue,
-            ["LineWidth"] = 9.0, ["Radius"] = 7.0, ["Width"] = 7.0, ["Height"] = 7.0, ["Size"] = 7.0,
-            ["From"] = new Point(8, 9), ["To"] = new Point(8, 9), ["Value"] = 7.0,
+            ["Opacity"] = 0.5,
+            ["Center"] = new Point(3, 4),
+            ["Angle"] = 1.0,
+            ["Scale"] = 2.0,
+            ["Layer"] = 5,
+            ["Pinned"] = true,
+            ["Color"] = SceneColor.Red,
+            ["Fill"] = SceneColor.Red,
+            ["Outline"] = SceneColor.Blue,
+            ["LineWidth"] = 9.0,
+            ["Radius"] = 7.0,
+            ["Width"] = 7.0,
+            ["Height"] = 7.0,
+            ["Size"] = 7.0,
+            ["From"] = new Point(8, 9),
+            ["To"] = new Point(8, 9),
+            ["Value"] = 7.0,
         };
         Func<object>[] makers =
         [
