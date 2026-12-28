@@ -1,5 +1,6 @@
 using Covary.Animate.Drawing;
 using Covary.Animate.Following;
+using Covary.Animate.Functions;
 using Covary.Animate.Geometry;
 using Covary.Animate.Staging;
 using Covary.Animate.Timeline;
@@ -18,20 +19,25 @@ namespace Covary.Animate;
 public sealed class Live : Drawable, IScriptFunction
 {
     private readonly Func<Drawable> _draw;
-    private readonly string _description;
+    private readonly string _firstKind;
+    private readonly string _firstPlace;
 
-    private Live(ICanvas canvas, Func<Drawable> draw, string description) : base(canvas, (0, 0))
+    private Live(ICanvas canvas, Func<Drawable> draw, string firstKind, string firstPlace) : base(canvas, (0, 0))
     {
         _draw = draw;
-        _description = description;
+        _firstKind = firstKind;
+        _firstPlace = firstPlace;
         Placement.Free.StartFrom(() => OwnPlaceOf(Given) ?? Given.Placement.Center);
+        if (!IsForOnePicture) Stage.Functions.Add(this);
     }
 
     /// <summary>
     /// Says what the function gave when it was made. Asking it again could fail, and that is what a message may be
     /// about.
     /// </summary>
-    internal override string Description => _description;
+    internal override string Description => Placement.Free.Beside is { } place
+        ? $"Live {place.Description} that first gave the {_firstKind}"
+        : $"Live that first gave the {_firstKind} {_firstPlace}";
 
     internal override IEnumerable<Drawable> Shapes => Given.Shapes;
 
@@ -47,7 +53,7 @@ public sealed class Live : Drawable, IScriptFunction
 
     internal override Point GrowsFrom => Given.GrowsFrom;
 
-    string IScriptFunction.Description => _description;
+    string IScriptFunction.Description => Description;
 
     /// <summary>What the function gives now. For one picture that is always the same thing.</summary>
     private Drawable Given => Stage.Memory.Once(this, nameof(Given), () => Stage.Clock.Ask(this, Draw, _draw));
@@ -60,7 +66,7 @@ public sealed class Live : Drawable, IScriptFunction
     {
         ArgumentNullException.ThrowIfNull(draw);
 
-        var first = stage.Clock.At(stage.Clock.Now, () => Check(draw(), stage, "function given to Live"));
+        var first = stage.Clock.At(stage.Clock.Now, () => Check(draw(), stage, () => "function given to Live"));
         if (first.Canvas is Plane { IsForOnePicture: true })
         {
             throw new InvalidOperationException(
@@ -68,7 +74,7 @@ public sealed class Live : Drawable, IScriptFunction
                 + "Give a group with both");
         }
 
-        return new Live(first.Canvas, draw, $"Live that first gave the {first.Description}");
+        return new Live(first.Canvas, draw, first.Kind, first.Placement.Description);
     }
 
     /// <summary>Words from a function.</summary>
@@ -95,14 +101,40 @@ public sealed class Live : Drawable, IScriptFunction
     internal override IReadOnlyList<Piece> OwnPieces() => [];
 
     internal override Drawable CopyShape(Copier copier) => copier.CopyOrSame(Canvas) == Canvas
-        ? new Live(Canvas, _draw, _description)
+        ? new Live(Canvas, _draw, _firstKind, _firstPlace)
         : throw new InvalidOperationException(
             $"The {Description} draws on a plane that is copied too, and would go on drawing on the old one. Copy "
             + "them without it");
 
+    bool IScriptFunction.IsNeededAt(Moment time) => Presence.IsThereAt(time);
+
+    /// <summary>That of what the function gives, and not of where the Live has gone with it.</summary>
+    int IScriptFunction.FindFingerprint() => Stage.Clock.Ask(this, draw =>
+    {
+        var fingerprint = new Fingerprint();
+        foreach (var part in DrawAlone(draw).WithLabels.SelectMany(it => it.Parts))
+        {
+            fingerprint.Add(part.Surroundings.OpacityOnCanvas);
+            fingerprint.Add(part.Surroundings.LayerOnCanvas);
+            foreach (var piece in part.PiecesOnScene()) fingerprint.Add(piece, Stage.Theme);
+        }
+
+        return fingerprint.Value;
+    }, _draw);
+
     private Drawable Draw(Func<Drawable> draw)
     {
-        var given = Check(draw(), Stage, _description);
+        var given = DrawAlone(draw);
+        Stage.Memory.Forget(); // the function may have asked where it is, and from here on it goes along with this
+        given.Surroundings.Join(this, new Carrier(Placement.Free, OwnPlaceOf(given) ?? (0, 0)));
+
+        return given;
+    }
+
+    /// <summary>What the function gives before the Live takes it along. Throws if it cannot be shown.</summary>
+    private Drawable DrawAlone(Func<Drawable> draw)
+    {
+        var given = Check(draw(), Stage, () => Description);
         if (given.Canvas != Canvas)
         {
             throw new InvalidOperationException(
@@ -110,8 +142,6 @@ public sealed class Live : Drawable, IScriptFunction
                 + "Make a Live for each canvas");
         }
 
-        Stage.Memory.Forget(); // the function may have asked where it is, and from here on it goes along with this
-        given.Surroundings.Join(this, new Carrier(Placement.Free, OwnPlaceOf(given) ?? (0, 0)));
         CheckCanGoAlong(given);
 
         return given;
@@ -136,27 +166,27 @@ public sealed class Live : Drawable, IScriptFunction
         given.Placement is FreePlacement { Beside: null } placement ? placement.Own.Center : default(Point?);
 
     /// <summary>Throws unless it was made just now, and can be shown as it is.</summary>
-    private static Drawable Check(Drawable? given, Stage stage, string who)
+    private static Drawable Check(Drawable? given, Stage stage, Func<string> who)
     {
-        if (given is null) throw new InvalidOperationException($"The {who} gives null, and not something to draw");
+        if (given is null) throw new InvalidOperationException($"The {who()} gives null, and not something to draw");
 
         if (!given.IsFromHere || given.Stage != stage)
         {
             throw new InvalidOperationException(
-                $"The {who} gives the {given.Description}, which it did not make. It has to make a new one each time, "
+                $"The {who()} gives the {given.Description}, which it did not make. It has to make a new one each time, "
                 + "on this scene. What is there already can be moved without a Live");
         }
 
         if (given.Surroundings.Container is { } group)
         {
             throw new InvalidOperationException(
-                $"The {who} gives the {given.Description}, which is in the {group.Description}. Give the group");
+                $"The {who()} gives the {given.Description}, which is in the {group.Description}. Give the group");
         }
 
         if (given.Surroundings.Owner is { } owner)
         {
             throw new InvalidOperationException(
-                $"The {who} gives a label, which would show without the {owner.Description}. Give that, and its label "
+                $"The {who()} gives a label, which would show without the {owner.Description}. Give that, and its label "
                 + "comes with it");
         }
 

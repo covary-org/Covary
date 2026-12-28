@@ -45,12 +45,13 @@ internal sealed class Track<T>(
 
             clock.RefuseWhileDrawing($"Setting {name}");
             ChangeTo(value, Timing.Jump(clock.Now));
+            clock.NoteJump();
         }
     }
 
     public T At(Moment time)
     {
-        var last = _steps.FindLastIndex(step => step.Timing.Start <= time);
+        var last = FindLastStep(time);
 
         return last < 0 ? _initial : InRange(_steps[last].At(time), time);
     }
@@ -92,7 +93,7 @@ internal sealed class Track<T>(
         if (timing.Start < _knownUntil) throw NotStill($"until {_knownUntil}", timing);
 
         // after a jump at the same time, so that something can be put in its place and move off at once
-        var place = _steps.FindLastIndex(step => step.Timing.Start <= timing.Start) + 1;
+        var place = FindLastStep(timing.Start) + 1;
 
         // no two steps overlap, so only the ones on either side can be in the way
         if (place > 0 && _steps[place - 1].Timing is var before && before.End > timing.Start)
@@ -103,6 +104,23 @@ internal sealed class Track<T>(
         _steps.Insert(place, new Step(_initial, change, timing));
         for (var i = place; i < _steps.Count; i++)
             _steps[i] = _steps[i] with { From = i == 0 ? _initial : _steps[i - 1].Last };
+    }
+
+    /// <summary>
+    /// The place of the last step that has started by a time, or -1. It halves what is left each time, because a curve
+    /// that follows a Number reads it at each of its points.
+    /// </summary>
+    private int FindLastStep(Moment time)
+    {
+        var (started, later) = (-1, _steps.Count);
+        while (later - started > 1)
+        {
+            var middle = (started + later) / 2;
+            if (_steps[middle].Timing.Start <= time) started = middle;
+            else later = middle;
+        }
+
+        return started;
     }
 
     // the values at both ends were checked when they were given, so only an easing can go outside of the range

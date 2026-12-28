@@ -1,3 +1,4 @@
+using Covary.Animate.Functions;
 using Covary.Animate.Scheduling;
 using Covary.Animate.Timeline;
 
@@ -19,8 +20,9 @@ internal sealed class Stage
     public Stage(Theme theme, double width, double height)
     {
         Theme = theme;
-        Animator = new Animator(Clock);
         Memory = new ShortMemory(Clock);
+        Functions = new FunctionCheck(Clock, Memory);
+        Animator = new Animator(Clock, Functions);
         Camera = new Camera(this, width, height);
     }
 
@@ -28,9 +30,11 @@ internal sealed class Stage
 
     public Clock Clock { get; } = new();
 
-    public Animator Animator { get; }
-
     public ShortMemory Memory { get; }
+
+    public FunctionCheck Functions { get; }
+
+    public Animator Animator { get; }
 
     public Camera Camera { get; }
 
@@ -60,7 +64,9 @@ internal sealed class Stage
     /// <summary>Takes the script on to a time, and checks what has come to its end by then.</summary>
     public void AdvanceTo(Moment time)
     {
+        var start = Clock.Reached;
         Clock.AdvanceTo(time);
+        if (time > start) Functions.EndStep(start, time);
 
         var due = _later.Where(it => it.Time <= time).ToArray();
         _later.RemoveAll(it => it.Time <= time);
@@ -71,7 +77,7 @@ internal sealed class Stage
     public void CheckWhenReached(Moment time, Action check) => _later.Add((time, check));
 
     /// <summary>Throws if a picture would not be what the script says.</summary>
-    public void CheckBeforePicture()
+    public void CheckBeforePicture(Moment time)
     {
         if (Animator.Unplayed is [var forgotten, ..])
         {
@@ -81,6 +87,7 @@ internal sealed class Stage
         }
 
         foreach (var (_, check) in _later) check();
+        Functions.CheckBeforePicture(time);
     }
 
     /// <summary>
@@ -187,7 +194,7 @@ internal sealed class Stage
     /// <param name="what">What was going to happen to it, such as move.</param>
     public void CheckThere(Drawable drawable, Moment time, string what)
     {
-        if (FindThere(drawable, time).Any()) return;
+        if (IsAnythingThere(drawable, time)) return;
 
         var reason = _everyone.Any(it => it.Surroundings.Carriers.Contains(drawable) && it.Presence.HasGoneBy(time))
             ? "It has gone by then"
@@ -195,6 +202,9 @@ internal sealed class Stage
         throw new InvalidOperationException(
             $"The {drawable.Description} is not on the scene at {time}, so it cannot {what}. {reason}");
     }
+
+    /// <summary>Whether a thing is on the scene at a time, or something in it or on it.</summary>
+    public bool IsAnythingThere(Drawable drawable, Moment time) => FindThere(drawable, time).Any();
 
     // its labels do not count
     private static bool IsThere(Drawable drawable, Moment time) =>

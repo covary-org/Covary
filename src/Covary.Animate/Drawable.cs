@@ -1,5 +1,6 @@
 using Covary.Animate.Drawing;
 using Covary.Animate.Following;
+using Covary.Animate.Functions;
 using Covary.Animate.Geometry;
 using Covary.Animate.Staging;
 using Covary.Animate.Timeline;
@@ -145,7 +146,10 @@ public abstract class Drawable
     internal double Swelling => _swelling.Now;
 
     /// <summary>For messages. There may be thirty dots, so it says where this one is: Dot at (1, 2).</summary>
-    internal virtual string Description => $"{Name} {Placement.Description}";
+    internal virtual string Description => $"{Kind} {Placement.Description}";
+
+    /// <summary>The same without the place, such as Dot.</summary>
+    internal virtual string Kind => Name;
 
     /// <summary>The point of the scene that stays where it is while this comes in with Grow.</summary>
     internal virtual Point GrowsFrom => Placement.CenterOnScene;

@@ -1,3 +1,5 @@
+using Covary.Animate.Functions;
+
 namespace Covary.Animate.Timeline;
 
 /// <summary>
@@ -11,6 +13,9 @@ internal sealed class Clock
 
     /// <summary>How far the script has got.</summary>
     public Moment Reached { get; private set; }
+
+    /// <summary>How often the script has set something at once so far.</summary>
+    public int Jumps { get; private set; }
 
     public Moment Now => Run?.Time ?? Reached;
 
@@ -27,6 +32,9 @@ internal sealed class Clock
 
         if (time > Reached) Reached = time;
     }
+
+    /// <summary>Says that something has just been set, so what was read at this moment may not be true any more.</summary>
+    public void NoteJump() => Jumps++;
 
     /// <summary>What a function gives when now is another time.</summary>
     public T At<T>(Moment time, Func<T> read) =>

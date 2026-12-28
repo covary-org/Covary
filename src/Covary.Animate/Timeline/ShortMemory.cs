@@ -1,3 +1,5 @@
+using Covary.Animate.Functions;
+
 namespace Covary.Animate.Timeline;
 
 /// <summary>

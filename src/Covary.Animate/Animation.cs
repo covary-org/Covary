@@ -77,7 +77,7 @@ public sealed class Animation
     public Animation With(Func<double, double> easing)
     {
         ArgumentNullException.ThrowIfNull(easing);
-        var (first, last) = (easing(0), easing(1));
+        var (first, last) = Animator?.FindEnds(easing) ?? (easing(0), easing(1));
         if (!IsNear(first, 0))
             throw new ArgumentException($"The easing gives {first} at 0, but must give 0", nameof(easing));
         if (!IsNear(last, 1) && !IsNear(last, 0))

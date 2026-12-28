@@ -1,3 +1,4 @@
+using Covary.Animate.Functions;
 using Covary.Animate.Timeline;
 
 namespace Covary.Animate.Scheduling;
@@ -6,7 +7,7 @@ namespace Covary.Animate.Scheduling;
 /// Makes and plays the animations of one scene, and remembers those that were made and never played. A script that
 /// forgets to play one would otherwise get a film without it, and not a word.
 /// </summary>
-internal sealed class Animator(Clock clock)
+internal sealed class Animator(Clock clock, FunctionCheck functions)
 {
     private readonly List<Animation> _unplayed = [];
     private readonly List<Action> _afterPlay = [];
@@ -24,7 +25,7 @@ internal sealed class Animator(Clock clock)
     {
         clock.RefuseWhileDrawing(name);
 
-        var animation = new Animation(name, new SingleChange(change, goesLast), this);
+        var animation = new Animation(name, new SingleChange(name, change, goesLast), this);
         _unplayed.Add(animation);
 
         return animation;
@@ -33,6 +34,8 @@ internal sealed class Animator(Clock clock)
     /// <summary>Waits for one animation in place of those it was made from.</summary>
     public void Replace(IEnumerable<Animation> sources, Animation result)
     {
+        clock.RefuseWhileDrawing("Changing an animation");
+
         foreach (var source in sources) _unplayed.Remove(source);
         _unplayed.Add(result);
     }
@@ -49,19 +52,23 @@ internal sealed class Animator(Clock clock)
 
         var changes = animation.Schedule(clock.Reached);
         _unplayed.Remove(animation);
+        var easings = FindEasings(changes);
 
         // in the order of time, however they were written, as one may look at what those before it have done. A jump
         // goes before a longer change that starts with it, and the others that start together stay as they were written
         _afterPlay.Clear();
-        foreach (var (timing, change, _) in changes
+        foreach (var (_, timing, change, _) in changes
             .OrderBy(c => c.Timing.Start)
             .ThenBy(c => c.Timing.End > c.Timing.Start)
             .ThenBy(c => c.GoesLast))
         {
-            change(timing);
+            change(easings.TryGetValue(timing.Ease, out var easing) ? timing with { Ease = easing.Ease } : timing);
         }
 
         foreach (var action in _afterPlay) action();
+
+        if (changes.Any(c => c.Timing.End == clock.Reached)) clock.NoteJump();
+        foreach (var easing in easings.Values) functions.Add(easing);
     }
 
     /// <summary>
@@ -69,4 +76,19 @@ internal sealed class Animator(Clock clock)
     /// of them are made, so that the order they are written in makes no difference.
     /// </summary>
     public void AfterPlay(Action action) => _afterPlay.Add(action);
+
+    /// <summary>What an easing gives at 0 and at 1. It cannot change the scene here either.</summary>
+    public (double First, double Last) FindEnds(Func<double, double> easing) =>
+        clock.At(clock.Now, () => (easing(0), easing(1)));
+
+    /// <summary>The easings that somebody wrote, each once however many changes have it.</summary>
+    private Dictionary<Func<double, double>, EasingFunction> FindEasings(IReadOnlyList<TimedChange> changes) => changes
+        .Where(change => EasingFunction.IsOwn(change.Timing.Ease))
+        .GroupBy(change => change.Timing.Ease)
+        .ToDictionary(same => same.Key, same => new EasingFunction(
+            same.Key,
+            same.First().Name,
+            new Moment(same.Min(change => change.Timing.Start.Microseconds)),
+            new Moment(same.Max(change => change.Timing.End.Microseconds)),
+            clock));
 }

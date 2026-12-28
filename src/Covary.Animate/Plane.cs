@@ -1,4 +1,5 @@
 using Covary.Animate.Drawing;
+using Covary.Animate.Functions;
 using Covary.Animate.Geometry;
 using Covary.Animate.Staging;
 using Covary.Animate.Timeline;
@@ -21,6 +22,9 @@ public sealed class Plane : Drawable, ICanvas
     // plane that is pressed flat still ends up as one line, where an endless one would fill the picture until the last
     // moment
     private const double Endless = 100;
+
+    // how many points of the grid are enough to see whether a function still gives the same
+    private const int MostSamples = 500;
 
     // for functions that bend the grid. A line all the way across that turns once around has corners of 4 degrees
     private const double StepsAcross = 100;
@@ -127,20 +131,21 @@ public sealed class Plane : Drawable, ICanvas
     /// <summary>The grid, with the two lines through (0, 0) on top.</summary>
     internal override IReadOnlyList<Piece> OwnPieces()
     {
-        var reach = FindReach();
         var toOwn = ToOwn;
+
+        return [.. GridLines().Select(line => new Line(line.Points, StrokeOf(line.IsAxis)).Map(toOwn))];
+    }
+
+    private IEnumerable<(bool IsAxis, Point[] Points)> GridLines()
+    {
+        var reach = FindReach();
 
         var vertical = WholeNumbers(reach.Left, reach.Right)
             .Select(x => (IsAxis: x == 0, Points: new Point[] { (x, reach.Bottom), (x, reach.Top) }));
         var horizontal = WholeNumbers(reach.Bottom, reach.Top)
             .Select(y => (IsAxis: y == 0, Points: new Point[] { (reach.Left, y), (reach.Right, y) }));
 
-        return
-        [
-            .. vertical.Concat(horizontal)
-                .OrderBy(line => line.IsAxis)
-                .Select(line => new Line(line.Points, StrokeOf(line.IsAxis)).Map(toOwn))
-        ];
+        return vertical.Concat(horizontal).OrderBy(line => line.IsAxis);
     }
 
     internal override Drawable CopyShape(Copier copier)
@@ -182,13 +187,31 @@ public sealed class Plane : Drawable, ICanvas
                 + "x: (-5, 5), y: (-3, 3)");
         }
 
+        var function = new PlaneFunction(f, this);
+
         return MakeChange(nameof(Apply), timing =>
         {
-            _map.Change((from, fraction) => from.Then(f, fraction), timing);
+            var before = _map.At(timing.Start);
+            _map.Change((from, fraction) => from.Then(function.Map, fraction), timing);
 
-            // goes through the whole grid once, so that a point without an image is found here and not in a picture
-            Stage.Animator.AfterPlay(() => Stage.Clock.At(timing.End, OwnPieces));
+            Stage.Animator.AfterPlay(() =>
+            {
+                // goes through the whole grid once, so that a point without an image is found here and not in a picture
+                Stage.Clock.At(timing.End, OwnPieces);
+
+                function.StartAt(timing.Start, Stage.Clock.At(timing.Start, () => TakeSamples(before)));
+                Stage.Functions.Add(function);
+            });
         });
+    }
+
+    /// <summary>Some points all over the grid, where a map takes them.</summary>
+    private Point[] TakeSamples(PlaneMap map)
+    {
+        Point[] all = [.. GridLines().SelectMany(line => Polyline.Refine(line.Points, LongestSide / StepsAcross))];
+        var every = 1 + all.Length / MostSamples;
+
+        return [.. all.Where((_, k) => k % every == 0).Select(map.Map)];
     }
 
     /// <summary>

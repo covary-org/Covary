@@ -1,0 +1,202 @@
+using System.Numerics;
+
+namespace Covary.Animate.Tests.Functions;
+
+/// <summary>What is written is what runs: a function says the same later as it did while the script ran, or it throws.</summary>
+public class FunctionCheckTests
+{
+    private const string Advice = "If it reads a variable that changes, make that a Number";
+
+    private readonly Scene _scene = new();
+    private readonly Dot _dot;
+    private readonly Plane _plane;
+
+    public FunctionCheckTests()
+    {
+        _dot = _scene.Dot((1, 2));
+        _plane = _scene.Plane(x: (-2, 2), y: (-2, 2));
+        _scene.Add(_dot, _plane);
+    }
+
+    /// <summary>Everything that can be given a function, with what it shows made from a value.</summary>
+    public static TheoryData<string, string> Functions => new()
+    {
+        { "Live", "Live that first gave the Dot at (0, 0) gives something else at 1.5 s" },
+        { "Text", "Live that first gave the Text \"0\" at (0, 0) gives something else at 1.5 s" },
+        { "Label", "Live beside the Dot at (1, 2) that first gave the Text \"0\" gives something else at 1.5 s" },
+        { "Color", "Live that first gave the Circle at (0, 0) gives something else at 1.5 s" },
+        { "Apply", "function given to Apply of the Plane at (0, 0) gives something else at 1.5 s" },
+        { "ApplyComplex", "function given to Apply of the Plane at (0, 0) gives something else at 1.5 s" },
+        { "Easing", "easing of Dot.MoveBy gives something else at 1.5 s" },
+    };
+
+    [Theory]
+    [MemberData(nameof(Functions))]
+    public void PictureAt_WhenAVariableHasChangedSince_SaysWhichFunctionAndWhen(string what, string message)
+    {
+        var value = 0.0;
+        _scene.Wait();
+        Use(what, () => value);
+
+        value = 1;
+        _scene.Wait();
+
+        // every picture is refused, and not only those in which it shows
+        foreach (var time in new[] { 0, 1.2, 1.7, 3 })
+        {
+            var error = Assert.Throws<InvalidOperationException>(() => _scene.PictureAt(time));
+            Assert.Contains(message, error.Message);
+            Assert.Contains(Advice, error.Message);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Functions))]
+    public void PictureAt_WhenOnlyNumbersChange_IsGiven(string what, string message)
+    {
+        Assert.NotEmpty(message);
+        var value = _scene.Number(0);
+        _scene.Wait();
+        Use(what, () => value);
+
+        // jumps, changes that go on during a step, and changes in the middle of nowhere
+        value.Value = 1;
+        value.Value = 0.5;
+        _scene.Start(value.To(3).Over(1.5));
+        _scene.Wait();
+        _scene.Wait();
+        value.Value = 7;
+        _scene.Wait();
+
+        for (var time = 0.0; time <= 4; time += 0.25) _scene.PictureAt(time);
+    }
+
+    [Theory]
+    [MemberData(nameof(Functions))]
+    public void Wait_WhenTheVariableOfALoopIsSharedByAll_Throws(string what, string message)
+    {
+        // each of them reads the same k, which is 3 by the time that anything is drawn
+        for (var k = 0; k < 3; k++) Use(what, () => k, atOnce: true);
+
+        var error = Assert.Throws<InvalidOperationException>(() => _scene.PictureAt(0));
+        Assert.Contains(message.Replace("1.5 s", "0 s"), error.Message);
+        Assert.Throws<InvalidOperationException>(() => _scene.Wait());
+    }
+
+    [Fact]
+    public void PictureAt_WhenTheVariableChangesAfterAPicture_ThrowsForThatStep()
+    {
+        var value = 0.0;
+        _scene.Add(_scene.Live(() => _scene.Dot((value, 0))));
+        _scene.Wait();
+        _scene.PictureAt(0.5);
+
+        value = 1;
+
+        Assert.Throws<InvalidOperationException>(() => _scene.PictureAt(0.5));
+        value = 0;
+        _scene.PictureAt(0.5);
+    }
+
+    [Fact]
+    public void Wait_WhenAFunctionDrawsRandomNumbers_Throws()
+    {
+        var random = new Random(1);
+        _scene.Add(_scene.Live(() => _scene.Dot((random.NextDouble(), 0))));
+        Assert.Contains("draw them before", Assert.Throws<InvalidOperationException>(() => _scene.Wait()).Message);
+
+        // drawn before, they stay
+        var other = new Scene();
+        Point[] places = [.. Enumerable.Range(0, 5).Select(_ => new Point(random.NextDouble(), 0))];
+        other.Add(other.Live(() => other.Group(places.Select(place => other.Dot(place)))));
+        other.Wait();
+        other.PictureAt(0.5);
+    }
+
+    [Fact]
+    public void PictureAt_WhenTheFunctionReadsTimeOrThingsInTheFilm_IsGiven()
+    {
+        var count = _scene.Text((0, 3), () => $"{_scene.Shown.Count}");
+        var follower = _scene.Live(() => _scene.Segment((0, 0), _dot.Center, _dot.Color));
+        var clock = _scene.Live(() => _scene.Dot(Point.Polar(1, _scene.Time)));
+        _scene.Add(count, follower, clock);
+        _scene.Add(_scene.Dot((3, 3)));
+        _dot.Center = (4, 4);
+
+        _scene.Play(_dot.MoveBy((1, 1)), _dot.Recolor(SceneColor.Red), _plane.FadeOut());
+        _dot.Color = SceneColor.Blue;
+        _scene.Remove(_dot);
+        _scene.Wait();
+
+        for (var time = 0.0; time <= 2; time += 0.25) _scene.PictureAt(time);
+    }
+
+    [Fact]
+    public void PictureAt_WhenTheVariableChangesWhileNothingNeedsIt_IsGiven()
+    {
+        var value = 0.0;
+        var live = _scene.Live(() => _scene.Dot((value, 0)));
+        _scene.Wait();
+        value = 1;
+        _scene.Play(live.FadeIn());
+        _scene.Play(live.FadeOut());
+        value = 2;
+        _scene.Wait();
+
+        // it was 1 for as long as it was on the scene, but it is asked with 2 now
+        Assert.Throws<InvalidOperationException>(() => _scene.PictureAt(2));
+        value = 1;
+        _scene.PictureAt(2);
+    }
+
+    [Theory]
+    [InlineData(1e-12, true)]
+    [InlineData(1e-8, false)]
+    public void PictureAt_WhenAnswersDifferByLessThanAnybodyCouldSee_IsGiven(double difference, bool isTheSame)
+    {
+        var value = 1.0;
+        _scene.Add(_scene.Live(() => _scene.Dot((value, 0))));
+        _scene.Wait();
+
+        value += difference;
+
+        if (isTheSame) _scene.PictureAt(0.5);
+        else Assert.Throws<InvalidOperationException>(() => _scene.PictureAt(0.5));
+    }
+
+    private void Use(string what, Func<double> value, bool atOnce = false)
+    {
+        Animation? animation = null;
+        switch (what)
+        {
+            case "Live":
+                _scene.Add(_scene.Live(() => _scene.Dot((value(), 0))));
+                break;
+            case "Text":
+                _scene.Add(_scene.Text((0, 0), () => $"{value():F0}"));
+                break;
+            case "Label":
+                _dot.Label(() => $"{value():F0}");
+                break;
+            case "Color":
+                _scene.Add(_scene.Live(() => _scene.Circle((0, 0), 1, SceneColor.Blue.WithOpacity(1 / (1 + value())))));
+                break;
+            case "Apply":
+                animation = _plane.Apply((x, y) => (x + value(), y));
+                break;
+            case "ApplyComplex":
+                animation = _plane.Apply((Complex z) => z * (1 + value()));
+                break;
+            case "Easing":
+                animation = _dot.MoveBy((1, 0)).With(t => Math.Pow(t, 1 + value()));
+                break;
+        }
+
+        // in a loop they follow each other, as one plane or one dot cannot do two things at once
+        if (animation is not null) _scene.Start(atOnce ? animation.After(_after++) : animation);
+        else _after++;
+        if (!atOnce) _scene.Wait();
+    }
+
+    private int _after;
+}

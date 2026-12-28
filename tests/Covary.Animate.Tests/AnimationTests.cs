@@ -1,3 +1,4 @@
+using Covary.Animate.Functions;
 using Covary.Animate.Scheduling;
 using Covary.Animate.Timeline;
 
@@ -12,7 +13,7 @@ public class AnimationTests
     private readonly Animator _animator;
     private readonly Dictionary<string, Timing> _times = [];
 
-    public AnimationTests() => _animator = new Animator(_clock);
+    public AnimationTests() => _animator = new Animator(_clock, new FunctionCheck(_clock, new ShortMemory(_clock)));
 
     [Fact]
     public void Play_WhenNothingIsSaid_TakesOneSmoothSecond()

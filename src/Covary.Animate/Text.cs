@@ -36,14 +36,14 @@ public sealed class Text : Shape
     /// </summary>
     public double Size { get => _size.Now; set => _size.Now = value; }
 
-    internal override string Description
+    internal override string Kind
     {
         get
         {
             var words = _words.ReplaceLineEndings(" ");
             var shown = words.Length > LongestName ? words[..LongestName] + "..." : words;
 
-            return $"Text \"{shown}\" {Placement.Description}";
+            return $"Text \"{shown}\"";
         }
     }
 

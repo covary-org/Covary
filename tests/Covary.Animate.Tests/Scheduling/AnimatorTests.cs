@@ -1,3 +1,4 @@
+using Covary.Animate.Functions;
 using Covary.Animate.Scheduling;
 using Covary.Animate.Timeline;
 
@@ -12,7 +13,7 @@ public class AnimatorTests
 
     public AnimatorTests()
     {
-        _animator = new Animator(_clock);
+        _animator = MakeAnimator(_clock);
         _x = new Track<double>("Dot.X", initial: 0, _clock, double.Lerp);
     }
 
@@ -160,11 +161,14 @@ public class AnimatorTests
     [Fact]
     public void Play_WhenTheAnimationIsFromAnotherScene_Throws()
     {
-        var other = new Animator(new Clock());
+        var other = MakeAnimator(new Clock());
 
         Assert.Contains("Dot.MoveTo", Assert.Throws<InvalidOperationException>(() => other.Play(MoveTo(5))).Message);
         Assert.Throws<ArgumentException>(() => Animation.Together(MoveTo(5), other.Make("Other", _ => { })));
     }
+
+    private static Animator MakeAnimator(Clock clock) =>
+        new(clock, new FunctionCheck(clock, new ShortMemory(clock)));
 
     private Animation MoveTo(double value) => _animator.Make("Dot.MoveTo", timing => _x.ChangeTo(value, timing));
 

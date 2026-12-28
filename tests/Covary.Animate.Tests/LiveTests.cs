@@ -341,8 +341,7 @@ public class LiveTests
         Assert.Throws<ArgumentNullException>(() => outside.Label((Func<string>)null!));
 
         // these start well, and are found when they are asked again
-        var old = _scene.Live(() => kept ??= _scene.Dot((0, 0)));
-        Assert.Contains("did not make", Assert.Throws<InvalidOperationException>(() => old.Center).Message);
+        AssertRefused("gives the Dot at (0, 0), which it did not make", () => kept ??= _scene.Dot((0, 0)));
         var wanders = _scene.Live(() => _x < 1 ? _scene.Dot((0, 0)) : plane.Dot((3, 0)));
         _x.Value = 1;
         var error = Assert.Throws<InvalidOperationException>(() => wanders.Center);
@@ -371,8 +370,7 @@ public class LiveTests
         _scene.Play(both.MoveBy((0, 1)));
         Near.Equal([(0, 3), (4, 0)], LinesAt(1)[^1].Points);
 
-        _scene.Play(line.MoveBy((0, 1)));
-        var error = Assert.Throws<InvalidOperationException>(() => line.Center);
+        var error = Assert.Throws<InvalidOperationException>(() => _scene.Play(line.MoveBy((0, 1))));
         Assert.Contains("because the Segment between the Dot at (0, 0) and the Dot at (4, 0) follows", error.Message);
     }
 
@@ -388,9 +386,9 @@ public class LiveTests
         Live? past = null;
         past = _scene.Live(() => _scene.Dot(
             past is null || _scene.Time < 0.001 ? (0, 5) : _scene.At(_scene.Time - 0.001, () => past.Center)));
-        _scene.Wait(100);
-        var error = Assert.Throws<InvalidOperationException>(() => _scene.At(50, () => past.Center));
-        Assert.Contains("needs its own answer", error.Message);
+        _scene.Add(past);
+        Assert.Contains(
+            "needs its own answer", Assert.Throws<InvalidOperationException>(() => _scene.Wait(100)).Message);
     }
 
     [Fact]

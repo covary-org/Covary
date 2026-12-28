@@ -47,7 +47,15 @@ public sealed class Scene : ICanvas
     /// What is on the scene now, from the back to the front. Members of groups are left out, as the group stands for
     /// them, and so is what goes away with a plane that is there itself.
     /// </summary>
-    public IReadOnlyList<Drawable> Shown => _stage.Shown;
+    public IReadOnlyList<Drawable> Shown
+    {
+        get
+        {
+            _stage.Clock.Run?.NoteThatShownIsRead();
+
+            return _stage.Shown;
+        }
+    }
 
     Stage ICanvas.Stage => _stage;
 
@@ -142,9 +150,10 @@ public sealed class Scene : ICanvas
     public Picture PictureAt(double time, int height = 1080)
     {
         _stage.Clock.RefuseWhileDrawing(nameof(PictureAt));
-        _stage.CheckBeforePicture();
+        var moment = Check(time);
+        _stage.CheckBeforePicture(moment);
 
-        return new Picture(At(time, () => SceneDrawing.Draw(_stage)), this, height);
+        return new Picture(_stage.Clock.At(moment, () => SceneDrawing.Draw(_stage)), this, height);
     }
 
     /// <summary>
@@ -154,15 +163,21 @@ public sealed class Scene : ICanvas
     public T At<T>(double time, Func<T> read)
     {
         ArgumentNullException.ThrowIfNull(read);
+
+        return _stage.Clock.At(Check(time), read);
+    }
+
+    Point ICanvas.FromScene(Point point) => point;
+
+    private Moment Check(double time)
+    {
         ValueChecks.CheckNotNegative(time, nameof(time));
         var moment = Moment.FromSeconds(time);
         if (moment > _end)
             throw new ArgumentOutOfRangeException(nameof(time), time, $"The film ends at {_end}");
 
-        return _stage.Clock.At(moment, read);
+        return moment;
     }
-
-    Point ICanvas.FromScene(Point point) => point;
 
     private void AdvanceTo(Moment time)
     {

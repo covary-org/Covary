@@ -23,11 +23,11 @@ internal abstract class AnimationContent
         ICollection<TimedChange> changes);
 }
 
-/// <summary>A change, and when it happens. One that goes last is made after others that start with it.</summary>
-internal readonly record struct TimedChange(Timing Timing, Action<Timing> Change, bool GoesLast);
+/// <summary>A change with its name, and when it happens. One that goes last is made after others that start with it.</summary>
+internal readonly record struct TimedChange(string Name, Timing Timing, Action<Timing> Change, bool GoesLast);
 
 /// <summary>One change. Only whoever made it knows what it does.</summary>
-internal sealed class SingleChange(Action<Timing> change, bool goesLast) : AnimationContent
+internal sealed class SingleChange(string name, Action<Timing> change, bool goesLast) : AnimationContent
 {
     public override double Length => 1;
 
@@ -39,7 +39,7 @@ internal sealed class SingleChange(Action<Timing> change, bool goesLast) : Anima
     {
         var end = start + stretch * Length;
         var timing = new Timing(Moment.FromSeconds(start), Moment.FromSeconds(end), easing ?? Easing.Smooth);
-        changes.Add(new TimedChange(timing, change, goesLast));
+        changes.Add(new TimedChange(name, timing, change, goesLast));
 
         return end;
     }

@@ -1,4 +1,6 @@
-namespace Covary.Animate.Timeline;
+using Covary.Animate.Timeline;
+
+namespace Covary.Animate.Functions;
 
 /// <summary>
 /// One call of a function that draws, or one look at another time, and the run that it was made in. What is made in a
@@ -14,6 +16,9 @@ internal sealed class Run(Moment time, IScriptFunction? function, Run? outer)
     /// <summary>The function that is waiting for this, from the inside. Null if there is none.</summary>
     public IScriptFunction? Asking => function ?? outer?.Asking;
 
+    /// <summary>Whether anybody has asked in it what is on the scene.</summary>
+    public bool HasReadShown { get; private set; }
+
     private IScriptFunction? Function => function;
 
     private Run? Outer => outer;
@@ -24,6 +29,11 @@ internal sealed class Run(Moment time, IScriptFunction? function, Run? outer)
         while (run != other && run is not null) run = run.Outer;
 
         return run == other;
+    }
+
+    public void NoteThatShownIsRead()
+    {
+        for (var run = this; run is not null; run = run.Outer) run.HasReadShown = true;
     }
 
     /// <summary>Throws if a function is running already, as it would call itself for ever.</summary>
