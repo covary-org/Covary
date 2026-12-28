@@ -205,8 +205,13 @@ public class LabelTests
         // too late for one that is on its way, and for one that is to come
         var dot = _scene.Dot((0, 0));
         _scene.Start(dot.FadeIn().After(1));
-        Assert.Contains("come in later", Assert.Throws<InvalidOperationException>(() => dot.Label("a")).Message);
-        _scene.Wait(2);
+        Assert.Contains(
+            "Write the label first", Assert.Throws<InvalidOperationException>(() => dot.Label("a")).Message);
+        _scene.Wait(1);
+        Assert.Throws<InvalidOperationException>(() => dot.Label("a"));
+        _scene.Wait(0.5);
+        Assert.Throws<InvalidOperationException>(() => dot.Label("a"));
+        _scene.Wait(0.5);
         dot.Label("a");
         _scene.Start(dot.FadeOut());
         Assert.Contains("goes from 2 s to 3 s", Assert.Throws<InvalidOperationException>(() => dot.Label("b")).Message);

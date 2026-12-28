@@ -14,7 +14,10 @@ internal sealed class Copier
 
     private Copier(Drawable original) => Note(original);
 
-    /// <summary>A copy as it is now. Whatever of the original is on the scene comes in, in the same order.</summary>
+    /// <summary>
+    /// A copy as it is now. Whatever of the original is on the scene comes in, in the same order. Throws if one of
+    /// those is coming or going.
+    /// </summary>
     public static Drawable Copy(Drawable original)
     {
         var copier = new Copier(original);
@@ -29,6 +32,13 @@ internal sealed class Copier
         var stage = original.Stage;
         Drawable[] there = [.. stage.Cast.Everyone.Where(copier.Copies)];
         if (there.Length > 0) stage.Clock.RefuseWhileDrawing("Copying something that is on the scene");
+        if (Array.Find(there, it => !it.Presence.Now.IsInFull) is { } partial)
+        {
+            throw new InvalidOperationException(
+                $"The {partial.Description} is coming or going at {stage.Clock.Now}, and a copy of it would neither "
+                + "come nor go. Copy it before or after that");
+        }
+
         foreach (var it in there) stage.Cast.Show([copier.CopyOrSame(it)]);
 
         return copy;

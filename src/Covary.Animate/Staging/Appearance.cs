@@ -20,6 +20,9 @@ internal readonly record struct Appearance(
 {
     public static Appearance Gone => default;
 
+    /// <summary>Whether it is there and neither comes nor goes.</summary>
+    public bool IsInFull => IsThere && (Opacity, Drawn, Grown) == (1, 1, 1);
+
     public static Appearance InFull(Arrival arrival) => new(IsThere: true, arrival, Opacity: 1, Drawn: 1, Grown: 1);
 
     /// <summary>

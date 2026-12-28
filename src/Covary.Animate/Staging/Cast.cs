@@ -68,11 +68,11 @@ internal sealed class Cast(Clock clock)
     /// <summary>Makes a thing a label of something, and shows it if that is there.</summary>
     public void AddLabel(Drawable owner, Drawable label)
     {
-        if (owner.Contents.Leaves.Any(it => it.Presence.ComesAfter(clock.Reached)))
+        if (owner.Contents.Leaves.Any(it => it.Presence.IsStillToCome(clock.Reached)))
         {
             throw new InvalidOperationException(
-                $"The {owner.Description} has been told to come in later, and will do so without this label. Write the "
-                + "label first");
+                $"The {owner.Description} has been told to come in already, and will do so without this label. Write "
+                + "the label first");
         }
 
         owner.Surroundings.Add(label);

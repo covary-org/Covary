@@ -48,9 +48,13 @@ public static class DrawableExtensions
     }
 
     /// <summary>
-    /// A copy as it is now, in the same place. If this is on the scene, so is the copy. That of a group has copies of
-    /// the members, one of something with labels has copies of those, and that of a plane is only the grid.
+    /// A copy as it is now, in the same place. If this is on the scene, so is the copy. Throws while this comes or
+    /// goes.
     /// </summary>
+    /// <remarks>
+    /// That of a group has copies of the members, one of something with labels has copies of those, and that of a plane
+    /// is only the grid. What the original has been told to do goes on without the copy, and so does a Pulse.
+    /// </remarks>
     public static T Copy<T>(this T drawable) where T : Drawable
     {
         ArgumentNullException.ThrowIfNull(drawable);

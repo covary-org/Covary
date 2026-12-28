@@ -85,6 +85,32 @@ public class CopyTests
     }
 
     [Fact]
+    public void Copy_WhileItComesOrGoes_ThrowsAndBeforeOrAfterDoesNot()
+    {
+        var (dot, line) = (_scene.Dot((1, 2)), _scene.Segment((0, 0), (1, 0)));
+        dot.Copy();
+        _scene.Add(line);
+        _scene.Start(dot.FadeIn());
+        Assert.Throws<InvalidOperationException>(() => dot.Copy());
+        _scene.Wait(0.5);
+        var error = Assert.Throws<InvalidOperationException>(() => _scene.Group(dot, line).Copy());
+        Assert.Contains("The Dot at (1, 2) is coming or going at 0.5 s", error.Message);
+        line.Copy();
+
+        // it is all there, and fades out from here, while the copy stays
+        _scene.Wait(0.5);
+        _scene.Start(dot.FadeOut());
+        var copy = dot.Copy();
+        _scene.Wait(0.5);
+        Assert.Throws<InvalidOperationException>(() => dot.Copy());
+        _scene.Wait(0.5);
+
+        Assert.Contains(copy, _scene.Shown);
+        Assert.DoesNotContain(dot, _scene.Shown);
+        dot.Copy();
+    }
+
+    [Fact]
     public void Copy_WhenItIsNotOnTheScene_IsNotEither()
     {
         var copy = _scene.Dot((1, 2)).Copy();
