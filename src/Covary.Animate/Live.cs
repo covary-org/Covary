@@ -106,7 +106,7 @@ public sealed class Live : Drawable, IScriptFunction
             $"The {Description} draws on a plane that is copied too, and would go on drawing on the old one. Copy "
             + "them without it");
 
-    bool IScriptFunction.IsNeededAt(Moment time) => Presence.IsThereAt(time);
+    bool IScriptFunction.IsNeededAt(Moment time) => IsFollowed || Presence.IsThereAt(time);
 
     /// <summary>That of what the function gives, and not of where the Live has gone with it.</summary>
     int IScriptFunction.FindFingerprint() => Stage.Clock.Ask(this, draw =>

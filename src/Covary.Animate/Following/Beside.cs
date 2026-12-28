@@ -31,8 +31,8 @@ internal sealed class Beside
             throw new ArgumentOutOfRangeException(nameof(side), side, "There is no such side");
         ValueChecks.CheckNotNegative(gap, nameof(gap));
         thing.CheckCanBeFollowed(target.Stage);
-        target.CheckCanBeFollowed(thing.Stage);
         FollowingOrder.CheckCanFollow(thing, target);
+        target.StartToBeFollowed(thing.Stage);
 
         _thing = thing;
         Target = target;

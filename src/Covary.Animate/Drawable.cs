@@ -136,6 +136,11 @@ public abstract class Drawable
     /// </summary>
     internal bool IsFromHere => _madeIn == Stage.Clock.Run;
 
+    /// <summary>
+    /// Whether a shape goes by where this is, or something in it or on it. That can be seen even if this cannot.
+    /// </summary>
+    internal bool IsFollowed { get; private set; }
+
     internal Placement Placement { get; }
 
     internal Presence Presence { get; }
@@ -282,6 +287,16 @@ public abstract class Drawable
     {
         if (Stage != stage) throw new ArgumentException($"The {Description} belongs to another scene");
         CheckLimits();
+    }
+
+    /// <summary>Notes that a shape goes by where it is from now on. Throws if that cannot be.</summary>
+    internal void StartToBeFollowed(Stage stage)
+    {
+        CheckCanBeFollowed(stage);
+
+        // one that a function makes is gone after the picture
+        if (Stage.Clock.IsDrawing) return;
+        foreach (var it in Leaves.SelectMany(leaf => leaf.Surroundings.Carriers)) it.IsFollowed = true;
     }
 
     /// <summary>

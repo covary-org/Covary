@@ -98,6 +98,32 @@ public class FunctionCheckTests
         _scene.PictureAt(0.5);
     }
 
+    [Theory]
+    [InlineData("Live")]
+    [InlineData("Plane")]
+    public void PictureAt_WhenOnlyAnArrowToItIsThere_StillChecksTheFunction(string what)
+    {
+        var value = 0.0;
+        var plane = _scene.Plane(x: (0, 1), y: (0, 1));
+        Drawable target = what == "Live" ? _scene.Live(() => _scene.Dot((value, 0))) : plane.Dot((0, 0));
+        _scene.Add(_scene.Arrow(_dot, target));
+        if (what == "Plane")
+        {
+            _scene.Add(plane);
+            _scene.Play(plane.Apply((x, y) => (x + value, y)));
+            _scene.Remove(plane);
+        }
+
+        // the function gave something else only while neither was on the scene
+        _scene.Wait();
+        value = 1;
+        _scene.Wait();
+        value = 0;
+
+        var error = Assert.Throws<InvalidOperationException>(() => _scene.PictureAt(_scene.Time - 0.5));
+        Assert.Contains(Advice, error.Message);
+    }
+
     [Fact]
     public void Wait_WhenAFunctionDrawsRandomNumbers_Throws()
     {

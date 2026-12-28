@@ -15,8 +15,8 @@ internal sealed class Joint : IFollowedPlace
 
     public Joint(ICanvas canvas, Drawable from, Drawable to, double gap)
     {
-        from.CheckCanBeFollowed(canvas.Stage);
-        to.CheckCanBeFollowed(canvas.Stage);
+        from.StartToBeFollowed(canvas.Stage);
+        to.StartToBeFollowed(canvas.Stage);
         if (from == to) throw new ArgumentException($"The {from.Description} cannot be joined to itself", nameof(to));
         ValueChecks.CheckNotNegative(gap, nameof(gap));
 
