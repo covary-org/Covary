@@ -135,7 +135,7 @@ internal sealed class Track<T>(
         if (change.End > change.Start) return; // it comes after all that take no time
         var last = FindLastStep(run.Time);
         if (last >= 0 && _steps[last].Timing.IsTogetherWith(change)) throw ReadTogether(change);
-        _reader = change;
+        if (_draft is null) _reader = change; // and not one that only reads what it sets itself
     }
 
     /// <summary>

@@ -291,9 +291,15 @@ public class LaterChangesTests
     public void Play_WhenOneGoesByWhatAnotherSetsAtThatMoment_ThrowsInEitherOrder()
     {
         var group = _scene.Group(_dot);
-        Func<Animation>[] sets = [() => _other.MoveTo((5, 5)).Over(0), () => group.MoveTo((5, 5)).Over(0)];
+        Func<Animation>[] sets =
+        [
+            () => _other.MoveTo((5, 5)).Over(0),
+            () => _other.Change(d => d.Center += (1, 0)).Over(0),
+            () => group.MoveTo((5, 5)).Over(0),
+        ];
         Func<Animation>[] reads =
         [
+            () => _dot.Change(d => d.Center = _other.Center).Over(0),
             () => _dot.Change(d => d.Center = _other.Center).Over(0),
             () => _dot.MoveTo((1, 1)).Over(0),
         ];
