@@ -91,6 +91,13 @@ async Task EveryPage()
     foreach (var page in pages)
     {
         await chrome.Open(page);
+
+        // what a reader can open has to fit too, and its fonts load only then
+        await chrome.Run("""
+            document.querySelectorAll("details").forEach(box => box.open = true);
+            document.body.offsetWidth;
+            document.fonts.ready.then(() => { })
+            """);
         var width = (int)(await chrome.Run("document.documentElement.scrollWidth"))!;
         if (width > 360) chrome.Errors.Add($"{page} is {width} pixels wide");
 
