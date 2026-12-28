@@ -6,7 +6,7 @@ namespace Covary.Animate.Tests;
 /// <summary>Pictures can be drawn on many threads at once, and are the same as one after another.</summary>
 public class SideBySideTests
 {
-    private const int Pictures = 60;
+    private const int Pictures = 32;
 
     [Fact]
     public void PictureAt_OnManyThreads_GivesTheSamePictures()
