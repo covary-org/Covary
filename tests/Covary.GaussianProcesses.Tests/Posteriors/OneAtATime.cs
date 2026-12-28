@@ -1,7 +1,7 @@
 using System.Numerics;
 using Covary.GaussianProcesses.Kernels;
 
-namespace Covary.GaussianProcesses.Tests;
+namespace Covary.GaussianProcesses.Tests.Posteriors;
 
 /// <summary>
 /// The posterior worked out slowly, to 90 decimal places, learning from one reading at a time. It shares only the

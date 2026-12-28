@@ -4,7 +4,7 @@ using Covary.Numerics.Statistics;
 using Covary.Tests;
 using QuickCheck;
 
-namespace Covary.GaussianProcesses.Tests;
+namespace Covary.GaussianProcesses.Tests.Training;
 
 public class TrainingRules
 {

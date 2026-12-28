@@ -2,7 +2,7 @@ using Covary.GaussianProcesses.Kernels;
 using Covary.Tests;
 using QuickCheck;
 
-namespace Covary.GaussianProcesses.Tests;
+namespace Covary.GaussianProcesses.Tests.Posteriors;
 
 public class PosteriorRules
 {

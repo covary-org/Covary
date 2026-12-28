@@ -6,7 +6,7 @@ using Covary.Numerics.Distributions;
 using Covary.Numerics.LinearAlgebra;
 using Covary.Numerics.Statistics;
 
-namespace Covary.GaussianProcesses.Tests;
+namespace Covary.GaussianProcesses.Tests.Posteriors;
 
 public class PosteriorTests
 {

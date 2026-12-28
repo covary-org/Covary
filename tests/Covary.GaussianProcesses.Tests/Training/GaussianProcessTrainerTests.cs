@@ -7,7 +7,7 @@ using Covary.Numerics.LinearAlgebra;
 using Covary.Numerics.Optimization;
 using Covary.Numerics.Statistics;
 
-namespace Covary.GaussianProcesses.Tests;
+namespace Covary.GaussianProcesses.Tests.Training;
 
 public class GaussianProcessTrainerTests
 {

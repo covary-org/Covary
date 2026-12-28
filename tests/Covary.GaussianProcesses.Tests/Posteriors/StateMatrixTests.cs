@@ -1,4 +1,4 @@
-namespace Covary.GaussianProcesses.Tests;
+namespace Covary.GaussianProcesses.Tests.Posteriors;
 
 public class StateMatrixTests
 {

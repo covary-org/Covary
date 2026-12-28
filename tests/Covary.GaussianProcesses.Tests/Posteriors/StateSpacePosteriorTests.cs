@@ -4,7 +4,7 @@ using Covary.Numerics;
 using Covary.Numerics.LinearAlgebra;
 using Covary.Numerics.Optimization;
 
-namespace Covary.GaussianProcesses.Tests;
+namespace Covary.GaussianProcesses.Tests.Posteriors;
 
 public class StateSpacePosteriorTests
 {

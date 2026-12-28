@@ -3,7 +3,7 @@ using Covary.GaussianProcesses.Means;
 using Covary.Numerics;
 using Covary.Numerics.LinearAlgebra;
 
-namespace Covary.GaussianProcesses.Tests;
+namespace Covary.GaussianProcesses.Tests.Posteriors;
 
 public class LeaveOneOutTests
 {

@@ -4,7 +4,7 @@ using Covary.GaussianProcesses.Tests.Kernels;
 using Covary.Numerics;
 using Covary.Numerics.Statistics;
 
-namespace Covary.GaussianProcesses.Tests;
+namespace Covary.GaussianProcesses.Tests.Posteriors;
 
 public class JointPredictionTests
 {

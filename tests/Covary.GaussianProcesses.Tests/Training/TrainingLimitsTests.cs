@@ -4,7 +4,7 @@ using Covary.Numerics.LinearAlgebra;
 using Covary.Numerics.Optimization;
 using static Covary.Numerics.Tests.UnitSizes;
 
-namespace Covary.GaussianProcesses.Tests;
+namespace Covary.GaussianProcesses.Tests.Training;
 
 /// <summary>Both sides of the starts and steps that training takes, where the score is known.</summary>
 public class TrainingLimitsTests

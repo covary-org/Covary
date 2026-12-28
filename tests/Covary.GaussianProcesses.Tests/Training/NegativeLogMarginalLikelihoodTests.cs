@@ -4,7 +4,7 @@ using Covary.Numerics.Calculus;
 using Covary.Numerics.LinearAlgebra;
 using Covary.Numerics.Optimization;
 
-namespace Covary.GaussianProcesses.Tests;
+namespace Covary.GaussianProcesses.Tests.Training;
 
 public class NegativeLogMarginalLikelihoodTests
 {
