@@ -1,0 +1,90 @@
+using Covary.Animate.Timeline;
+
+namespace Covary.Animate.Scheduling;
+
+/// <summary>
+/// What an animation consists of: one change, or several animations. Times are in seconds, and only rounded for the
+/// changes themselves.
+/// </summary>
+internal abstract class AnimationContent
+{
+    /// <summary>How long it takes if nobody says.</summary>
+    public abstract double Length { get; }
+
+    /// <summary>Adds each change with its time to a list, and gives the time when the last one ends.</summary>
+    /// <param name="start">When this content starts.</param>
+    /// <param name="stretch">How many times longer than Length it takes.</param>
+    /// <param name="easing">For the changes that have none of their own.</param>
+    /// <param name="changes">The list to add to.</param>
+    public abstract double Place(
+        double start,
+        double stretch,
+        Func<double, double>? easing,
+        ICollection<TimedChange> changes);
+}
+
+/// <summary>A change, and when it happens.</summary>
+internal readonly record struct TimedChange(Timing Timing, Action<Timing> Change);
+
+/// <summary>One change. Only whoever made it knows what it does.</summary>
+internal sealed class SingleChange(Action<Timing> change) : AnimationContent
+{
+    public override double Length => 1;
+
+    public override double Place(
+        double start,
+        double stretch,
+        Func<double, double>? easing,
+        ICollection<TimedChange> changes)
+    {
+        var end = start + stretch * Length;
+        var timing = new Timing(Moment.FromSeconds(start), Moment.FromSeconds(end), easing ?? Easing.Smooth);
+        changes.Add(new TimedChange(timing, change));
+
+        return end;
+    }
+}
+
+/// <summary>Several animations, where each start follows from the one before.</summary>
+internal sealed class Arrangement : AnimationContent
+{
+    private readonly IReadOnlyList<Animation> _parts;
+    private readonly StartOfNext _startOfNext;
+
+    public Arrangement(IReadOnlyList<Animation> parts, StartOfNext startOfNext)
+    {
+        _parts = parts;
+        _startOfNext = startOfNext;
+        Length = Arrange(start: 0, stretch: 1, (part, start) => start + part.Length);
+    }
+
+    /// <summary>When a part starts, from the start and the end of the one before it.</summary>
+    public delegate double StartOfNext(double previousStart, double previousEnd, double stretch);
+
+    public override double Length { get; }
+
+    public override double Place(
+        double start,
+        double stretch,
+        Func<double, double>? easing,
+        ICollection<TimedChange> changes) =>
+        Arrange(start, stretch, (part, partStart) => part.Place(partStart, stretch, easing, changes));
+
+    /// <summary>Goes through the parts in order, and gives the time when the last one ends.</summary>
+    /// <param name="start">When the first part starts.</param>
+    /// <param name="stretch">How many times longer than usual everything takes.</param>
+    /// <param name="place">Takes a part and its start, and gives its end.</param>
+    private double Arrange(double start, double stretch, Func<Animation, double, double> place)
+    {
+        var (previousStart, previousEnd, last) = (start, start, start);
+        for (var i = 0; i < _parts.Count; i++)
+        {
+            // the end of a part is handed on as it is, because working it out again could round to another microsecond
+            var partStart = i == 0 ? start : _startOfNext(previousStart, previousEnd, stretch);
+            (previousStart, previousEnd) = (partStart, place(_parts[i], partStart));
+            last = Math.Max(last, previousEnd);
+        }
+
+        return last;
+    }
+}

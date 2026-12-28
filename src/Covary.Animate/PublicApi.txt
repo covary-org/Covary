@@ -1,5 +1,14 @@
 namespace Covary.Animate
 {
+    public sealed class Animation
+    {
+        public Covary.Animate.Animation After(double seconds) { }
+        public Covary.Animate.Animation Over(double seconds) { }
+        public Covary.Animate.Animation With(System.Func<double, double> easing) { }
+        public static Covary.Animate.Animation InTurn([System.Runtime.CompilerServices.ParamCollection] System.Collections.Generic.IEnumerable<Covary.Animate.Animation> animations) { }
+        public static Covary.Animate.Animation Staggered(double secondsApart, [System.Runtime.CompilerServices.ParamCollection] System.Collections.Generic.IEnumerable<Covary.Animate.Animation> animations) { }
+        public static Covary.Animate.Animation Together([System.Runtime.CompilerServices.ParamCollection] System.Collections.Generic.IEnumerable<Covary.Animate.Animation> animations) { }
+    }
     public readonly struct Box : System.IEquatable<Covary.Animate.Box>
     {
         public Box(double Left, double Bottom, double Right, double Top) { }
@@ -10,6 +19,14 @@ namespace Covary.Animate
         public double Right { get; init; }
         public double Top { get; init; }
         public double Width { get; }
+    }
+    public static class Easing
+    {
+        public static double Linear(double t) { }
+        public static double SlowDown(double t) { }
+        public static double Smooth(double t) { }
+        public static double SpeedUp(double t) { }
+        public static double ThereAndBack(double t) { }
     }
     public readonly struct Point : System.IEquatable<Covary.Animate.Point>
     {

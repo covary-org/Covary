@@ -1,0 +1,30 @@
+using System.Globalization;
+
+namespace Covary.Animate.Timeline;
+
+/// <summary>
+/// When a change starts and ends, and how it is spread over the time in between: Ease turns the fraction of the time
+/// into the fraction of the change. This is all that an animation tells whoever makes the change.
+/// </summary>
+internal readonly record struct Timing(Moment Start, Moment End, Func<double, double> Ease)
+{
+    /// <summary>A change that takes no time.</summary>
+    public static Timing Jump(Moment time) => new(time, time, Easing.Linear);
+
+    /// <summary>How much of the change has happened at a time from Start on. After End it stays the same.</summary>
+    public double FractionAt(Moment time)
+    {
+        var elapsed = time >= End ? 1 : time.Since(Start) / End.Since(Start);
+        var fraction = Ease(elapsed);
+        if (!double.IsFinite(fraction))
+        {
+            throw new InvalidOperationException(string.Create(
+                CultureInfo.InvariantCulture, $"The easing gives {fraction} at {elapsed}, and must be finite there"));
+        }
+
+        return fraction;
+    }
+
+    /// <summary>For messages: from 1 s to 3 s, or at 1 s.</summary>
+    public override string ToString() => Start == End ? $"at {Start}" : $"from {Start} to {End}";
+}
