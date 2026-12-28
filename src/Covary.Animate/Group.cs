@@ -98,8 +98,8 @@ public class Group : Drawable
         Drawable[] own = [.. members.Where(member => member.Canvas == canvas)];
         if (own.FirstOrDefault(member => !member.HasLimits) is { } endless) return endless.Center;
 
-        return Box.Around(
-            [.. own.SelectMany(member => member.PiecesOnCanvas()).SelectMany(piece => piece.Extent)]).Center;
+        return canvas.Stage.Memory.Answer(() => Box.Around(
+            [.. own.SelectMany(member => member.PiecesOnCanvas()).SelectMany(piece => piece.Extent)]).Center);
     }
 }
 

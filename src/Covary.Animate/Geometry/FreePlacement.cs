@@ -45,7 +45,7 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     }
 
     public override bool IsPinned =>
-        Beside?.Target.Placement.IsPinned ?? (Pinned || canvas.IsPinned || _carrier?.IsPinned == true);
+        Beside?.IsPinned ?? (Pinned || canvas.IsPinned || _carrier?.IsPinned == true);
 
     /// <summary>What it is kept beside, or null.</summary>
     public Beside? Beside => _beside.Now;
@@ -190,6 +190,7 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     /// <summary>The same for something that has just been made.</summary>
     public void StartBeside(Beside place)
     {
+        canvas.Stage.Memory.Forget(); // in a function that draws, somebody may have asked where it was before
         _center.StartAt((0, 0));
         _beside.StartAt(place);
     }

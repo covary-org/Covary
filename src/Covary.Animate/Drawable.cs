@@ -82,10 +82,15 @@ public abstract class Drawable
     /// The smallest box around it now, in units of the scene. The width of lines is left out, and so is how much of it
     /// is there while it comes or goes. Throws for a plane without limits.
     /// </summary>
-    public Box Bounds => HasLimits
-        ? Box.Around([.. PiecesOnScene().SelectMany(piece => piece.Extent)])
-        : throw new InvalidOperationException(
-            $"The {Description} has no limits, so there is no box around it. Give it some, such as x: (-5, 5)");
+    public Box Bounds
+    {
+        get
+        {
+            CheckLimits();
+
+            return Stage.Memory.Answer(() => Box.Around([.. PiecesOnScene().SelectMany(piece => piece.Extent)]));
+        }
+    }
 
     internal ICanvas Canvas => Surroundings.Canvas;
 
@@ -240,7 +245,7 @@ public abstract class Drawable
     internal void CheckCanBeFollowed(Stage stage)
     {
         if (Stage != stage) throw new ArgumentException($"The {Description} belongs to another scene");
-        _ = Bounds; // throws if it has none
+        CheckLimits();
     }
 
     /// <summary>
@@ -266,6 +271,14 @@ public abstract class Drawable
             change(timing);
             Stage.Animator.AfterPlay(() => Stage.CheckThere(this, timing.Start, "change"));
         });
+
+    private void CheckLimits()
+    {
+        if (HasLimits) return;
+
+        throw new InvalidOperationException(
+            $"The {Description} has no limits, so there is no box around it. Give it some, such as x: (-5, 5)");
+    }
 
     private Animation Enter(string name, Func<Appearance, double, Appearance> partly) =>
         Stage.Animator.Make($"{Name}.{name}", timing =>

@@ -7,12 +7,12 @@ namespace Covary.Animate.Drawing;
 internal static class SceneDrawing
 {
     /// <summary>All pieces of the picture, from the back to the front.</summary>
-    public static IReadOnlyList<Piece> Draw(Stage stage)
+    public static IReadOnlyList<Piece> Draw(Stage stage) => stage.Memory.Answer<IReadOnlyList<Piece>>(() =>
     {
         var camera = stage.Camera.ToPicture;
 
         return [.. stage.Everyone.SelectMany(Draw).Select(piece => piece.Map(camera)).Where(IsVisible)];
-    }
+    });
 
     private static IEnumerable<Piece> Draw(Drawable drawable)
     {

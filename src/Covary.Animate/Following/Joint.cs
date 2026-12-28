@@ -25,14 +25,16 @@ internal sealed class Joint : IFollowedPlace
         _gap = gap;
     }
 
-    public Point Middle => FindEnds() is var (from, to) ? (from + to) / 2 : default;
+    public Point Middle => Ends is var (from, to) ? (from + to) / 2 : default;
 
     /// <summary>The arrow from the middle to the second end.</summary>
-    public Point Half => FindEnds() is var (from, to) ? (to - from) / 2 : default;
+    public Point Half => Ends is var (from, to) ? (to - from) / 2 : default;
 
     public IReadOnlyList<Drawable> Followed => [_from, _to];
 
     public string Description => $"between the {_from.Description} and the {_to.Description}";
+
+    private (Point From, Point To) Ends => _from.Stage.Memory.Once(this, nameof(Ends), FindEnds);
 
     public Joint Copy(Copier copier) =>
         new(_from.Canvas, copier.CopyOrSame(_from), copier.CopyOrSame(_to), _gap);

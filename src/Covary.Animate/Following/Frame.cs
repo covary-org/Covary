@@ -17,15 +17,17 @@ internal sealed class Frame : IFollowedPlace
         _margin = margin;
     }
 
-    public Point Middle => _inside.Bounds.Center;
+    public Point Middle => Inside.Center;
 
-    public double Width => _inside.Bounds.Width + 2 * _margin;
+    public double Width => Inside.Width + 2 * _margin;
 
-    public double Height => _inside.Bounds.Height + 2 * _margin;
+    public double Height => Inside.Height + 2 * _margin;
 
     public IReadOnlyList<Drawable> Followed => [_inside];
 
     public string Description => $"around the {_inside.Description}";
+
+    private Box Inside => _inside.Stage.Memory.Once(this, nameof(Inside), () => _inside.Bounds);
 
     public Frame Copy(Copier copier) => new(_inside.Canvas, copier.CopyOrSame(_inside), _margin);
 }

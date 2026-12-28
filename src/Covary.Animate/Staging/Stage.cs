@@ -17,6 +17,7 @@ internal sealed class Stage
     {
         Theme = theme;
         Animator = new Animator(Clock);
+        Memory = new ShortMemory(Clock);
         Camera = new Camera(this, width, height);
     }
 
@@ -25,6 +26,8 @@ internal sealed class Stage
     public Clock Clock { get; } = new();
 
     public Animator Animator { get; }
+
+    public ShortMemory Memory { get; }
 
     public Camera Camera { get; }
 

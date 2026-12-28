@@ -4,14 +4,20 @@ namespace Covary.Animate.Following;
 /// Which things have to be placed before which. Nothing may follow itself, not even through others: with a beside b and
 /// b beside a, neither would have a place.
 /// </summary>
-internal static class FollowingOrder
+/// <param name="leader">The one that others may go along with.</param>
+internal sealed class FollowingOrder(Drawable leader)
 {
+    // what has been found out, so that many things in a row do not each go through all those before them
+    private readonly Dictionary<Drawable, bool> _goesAlong = new() { [leader] = true };
+
     /// <summary>Throws if a thing cannot be put beside a target.</summary>
     public static void CheckCanFollow(Drawable thing, Drawable target)
     {
         if (thing == target)
             throw new ArgumentException($"The {thing.Description} cannot be put beside itself", nameof(target));
-        if (IsPlacedBy(target, thing))
+
+        var order = new FollowingOrder(thing);
+        if (target.Leaves.Any(order.GoesAlong))
         {
             throw new ArgumentException(
                 $"The {target.Description} goes where the {thing.Description} goes, so that cannot follow it as well",
@@ -20,7 +26,7 @@ internal static class FollowingOrder
 
         // such an arrow would stay behind, and there is no one box to put beside the target
         var stays = thing.Leaves.FirstOrDefault(
-            it => it.Placement.Followed.SelectMany(other => other.Leaves).Any(other => !IsPlacedBy(other, thing)));
+            it => it.Placement.Followed.SelectMany(other => other.Leaves).Any(other => !order.GoesAlong(other)));
         if (stays is not null && stays != thing)
         {
             throw new ArgumentException(
@@ -30,22 +36,15 @@ internal static class FollowingOrder
         }
     }
 
-    /// <summary>Whether a thing, or a member of it, goes where another goes.</summary>
-    private static bool IsPlacedBy(Drawable thing, Drawable other)
+    /// <summary>Whether a thing goes where the leader goes.</summary>
+    private bool GoesAlong(Drawable thing)
     {
-        var seen = new HashSet<Drawable>();
-        var waiting = new Stack<Drawable>(thing.Leaves);
-        while (waiting.TryPop(out var it))
-        {
-            if (it == other) return true;
-            if (!seen.Add(it)) continue;
+        if (_goesAlong.TryGetValue(thing, out var known)) return known;
 
-            // what follows others goes nowhere with its group or its plane
-            var followed = it.Placement.Followed.SelectMany(source => source.Leaves).ToArray();
-            foreach (var source in followed.Length > 0 ? followed : it.Surroundings.Carriers.Skip(1).Take(1))
-                waiting.Push(source);
-        }
+        // what follows others goes nowhere with its group or its plane
+        var followed = thing.Placement.Followed.SelectMany(source => source.Leaves).ToArray();
+        var before = followed.Length > 0 ? followed : thing.Surroundings.Carriers.Skip(1).Take(1);
 
-        return false;
+        return _goesAlong[thing] = before.Any(GoesAlong);
     }
 }

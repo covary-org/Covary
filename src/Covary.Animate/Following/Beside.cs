@@ -1,5 +1,6 @@
 using Covary.Animate.Drawing;
 using Covary.Animate.Geometry;
+using Covary.Animate.Timeline;
 using Covary.Numerics;
 
 namespace Covary.Animate.Following;
@@ -14,10 +15,6 @@ namespace Covary.Animate.Following;
 /// </remarks>
 internal sealed class Beside
 {
-    // where the thing is follows from its size, which is measured as if it were at (0, 0). Pictures are drawn side by
-    // side, so each thread measures for itself
-    private readonly ThreadLocal<bool> _isMeasuring = new();
-
     private readonly Drawable _thing;
     private readonly Side? _side;
     private readonly double _gap;
@@ -58,21 +55,15 @@ internal sealed class Beside
     /// <summary>How many times larger a label has become with its owner. Anything else keeps its size.</summary>
     public double Growth => _isLabel ? Target.Placement.Scale : 1;
 
+    /// <summary>Whether what it is beside keeps its place on the picture, and the thing with it.</summary>
+    public bool IsPinned => Memory.Once(this, nameof(IsPinned), () => Target.Placement.IsPinned);
+
     /// <summary>Takes the points of the thing to the scene, if it has not moved, turned or grown since.</summary>
-    public Similarity ToScene
-    {
-        get
-        {
-            var scale = Scale;
-            if (_isMeasuring.Value) return new Similarity((0, 0), angle: 0, scale);
+    public Similarity ToScene => Memory.IsAssumed(this)
+        ? new Similarity((0, 0), angle: 0, Scale)
+        : Memory.Once(this, nameof(ToScene), Place);
 
-            // the box is what goes beside the target. Its middle is not that of a thing that is held at a side
-            var (box, center) = Measure();
-            var middle = FindMiddle(box.Width, box.Height, _gap * scale / _thing.Canvas.Unit);
-
-            return new Similarity(middle - (box.Center - center), angle: 0, scale);
-        }
-    }
+    private ShortMemory Memory => _thing.Stage.Memory;
 
     /// <summary>How long a unit of the thing is on the scene.</summary>
     private double Scale
@@ -83,7 +74,7 @@ internal sealed class Beside
             var scale = Growth * canvas.OnScene.Scale;
 
             // what is pinned keeps its size when the camera comes closer, and so does what is beside it
-            return Target.Placement.IsPinned && !canvas.IsPinned
+            return IsPinned && !canvas.IsPinned
                 ? scale * canvas.Stage.Camera.FromPicture.Scale
                 : scale;
         }
@@ -93,17 +84,16 @@ internal sealed class Beside
     public Beside Copy(Drawable thing, Copier copier) =>
         new(thing, copier.CopyOrSame(Target), _side, _gap, _isLabel);
 
-    private (Box Box, Point Center) Measure()
+    private Similarity Place()
     {
-        _isMeasuring.Value = true;
-        try
-        {
-            return (_thing.Bounds, _thing.Placement.CenterOnScene);
-        }
-        finally
-        {
-            _isMeasuring.Value = false;
-        }
+        // where the thing goes follows from its size, so that is measured as if it were at (0, 0)
+        var (box, center) = Memory.Once(this, "Size", () => Memory.Assume(
+            this, () => (_thing.Bounds, _thing.Placement.CenterOnScene)));
+
+        // the box is what goes beside the target. Its middle is not that of a thing that is held at a side
+        var middle = FindMiddle(box.Width, box.Height, _gap * Scale / _thing.Canvas.Unit);
+
+        return new Similarity(middle - (box.Center - center), angle: 0, Scale);
     }
 
     /// <summary>Where the middle of a box goes, on the scene.</summary>
