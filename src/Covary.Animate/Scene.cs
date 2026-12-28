@@ -60,7 +60,7 @@ public sealed class Scene : ICanvas
         {
             _stage.Clock.Run?.NoteThatShownIsRead();
 
-            return _stage.Shown;
+            return _stage.Cast.Shown;
         }
     }
 
@@ -108,7 +108,7 @@ public sealed class Scene : ICanvas
     {
         _stage.Clock.RefuseWhileDrawing(nameof(Add));
 
-        foreach (var drawable in CheckOwn(drawables)) _stage.Show([.. drawable.WithLabels]);
+        foreach (var drawable in CheckOwn(drawables)) _stage.Cast.Show([.. drawable.WithLabels]);
     }
 
     /// <summary>Takes things away at once, with everything in them or on them. Throws if one is not there.</summary>
@@ -116,7 +116,7 @@ public sealed class Scene : ICanvas
     {
         _stage.Clock.RefuseWhileDrawing(nameof(Remove));
 
-        _stage.Remove(CheckOwn(drawables), _stage.Clock.Reached);
+        _stage.Cast.Remove(CheckOwn(drawables), _stage.Clock.Reached);
     }
 
     /// <summary>

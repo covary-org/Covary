@@ -11,7 +11,7 @@ internal static class SceneDrawing
     {
         var camera = stage.Camera.ToPicture;
 
-        return [.. stage.Everyone.SelectMany(Draw).Select(piece => piece.Map(camera)).Where(IsVisible)];
+        return [.. stage.Cast.Everyone.SelectMany(Draw).Select(piece => piece.Map(camera)).Where(IsVisible)];
     });
 
     private static IEnumerable<Piece> Draw(Drawable drawable)

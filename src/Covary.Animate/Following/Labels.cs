@@ -16,7 +16,7 @@ internal static class Labels
         if (!owner.IsFromHere) owner.Stage.Clock.RefuseWhileDrawing(nameof(Drawable.Label));
 
         label.Placement.Free.StartBeside(new Beside(label, owner, side, Gap, isLabel: true));
-        owner.Stage.AddLabel(owner, label);
+        owner.Stage.Cast.AddLabel(owner, label);
 
         return label;
     }

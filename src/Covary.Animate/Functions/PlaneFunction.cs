@@ -19,7 +19,7 @@ internal sealed class PlaneFunction(Func<Point, Point> map, Plane plane) : IScri
     public void StartAt(Moment start, IReadOnlyList<Point> samples) => (_start, _samples) = (start, samples);
 
     public bool IsNeededAt(Moment time) =>
-        _start <= time && (plane.IsFollowed || plane.Stage.IsAnythingThere(plane, time));
+        _start <= time && (plane.IsFollowed || plane.Stage.Cast.IsAnythingThere(plane, time));
 
     public int FindFingerprint()
     {

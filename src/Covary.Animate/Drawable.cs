@@ -321,7 +321,7 @@ public abstract class Drawable
         Stage.Animator.Make($"{Name}.{name}", timing =>
         {
             change(timing);
-            Stage.Animator.AfterPlay(() => Stage.CheckThere(this, timing.Start, "change"));
+            Stage.Animator.AfterPlay(() => Stage.Cast.CheckThere(this, timing.Start, "change"));
         });
 
     private void CheckLimits()
@@ -335,14 +335,14 @@ public abstract class Drawable
     private Animation Enter(string name, Func<Appearance, double, Appearance> partly) =>
         Stage.Animator.Make($"{Name}.{name}", timing =>
         {
-            Stage.Enter(WithLabels, partly, timing);
-            Stage.Animator.AfterPlay(() => Stage.CheckCarriersStay(WithLabels, timing.Start));
+            Stage.Cast.Enter(WithLabels, partly, timing);
+            Stage.Animator.AfterPlay(() => Stage.Cast.CheckCarriersStay(WithLabels, timing.Start));
         });
 
     private Animation Leave(string name, Func<Appearance, double, Appearance> partly) =>
         Stage.Animator.Make(
             $"{Name}.{name}",
-            timing => Stage.Leave(this, partly, timing),
+            timing => Stage.Cast.Leave(this, partly, timing),
 
             // what is in it or on it may be told to go in the same Play, and then does so in its own way
             goesLast: this is Animate.Shapes.Group or ICanvas);
