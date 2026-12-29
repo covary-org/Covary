@@ -57,9 +57,10 @@ public class IntegralTests
                 return Math.Exp(x);
             }, 0, 1);
 
-        // e^x is its own slope. 10 strips and their 20 halves have 7 points each, and both ends are looked at before
+        // e^x is its own slope. 10 strips and their 20 halves have 5 points each inside them, and the strips have 11
+        // edges. Both ends are looked at before
         Assert.Equal(Math.E - 1, area, 1e-15);
-        Assert.Equal(30 * 7 + 2, calls);
+        Assert.Equal(30 * 5 + 11 + 2, calls);
     }
 
     [Fact]

@@ -133,9 +133,14 @@ public static class Integral
             // if the errors add up to too much, at least one strip has more than an equal share of what is allowed
             // cutting from half a share leaves room for rounding in that sum
             var share = allowedError / strips.Count;
-            strips = strips
-                .SelectMany(strip => strip.Error <= share / 2 ? [strip] : Improve(strip, allowedError))
-                .ToList();
+            var next = new List<Strip>();
+            foreach (var strip in strips)
+            {
+                if (strip.Error <= share / 2) next.Add(strip);
+                else next.AddRange(Improve(strip, allowedError));
+            }
+
+            strips = next;
         }
 
         Strip[] Improve(Strip strip, double allowedError)
@@ -164,9 +169,12 @@ public static class Integral
     private static List<Strip> CutEvenly(Func<double, Point> pointAt, double from, double to, int count)
     {
         // Lerp makes the last edge exactly the end. Past it f may have no value, as with root(1 - x) at 1
-        double Edge(int i) => double.Lerp(from, to, i / (double)count);
+        double[] edges = [.. Enumerable.Range(0, count + 1).Select(i => double.Lerp(from, to, i / (double)count))];
+        Point[] points = [.. edges.Select(pointAt)];
 
-        return Enumerable.Range(0, count).Select(i => Strip.Measure(pointAt, Edge(i), Edge(i + 1))).ToList();
+        return Enumerable.Range(0, count)
+            .Select(i => Strip.Measure(pointAt, edges[i], edges[i + 1], points[i], points[i + 1]))
+            .ToList();
     }
 
     /// <summary>x, f(x), and the height of the curve whose area is added up, which is f(x) * dx/dt.</summary>
@@ -202,14 +210,14 @@ public static class Integral
         /// <summary>The size of the x furthest from 0, where the doubles of this strip are furthest apart.</summary>
         public double FurthestX => Math.Max(Math.Abs(Points[0].X), Math.Abs(Points[^1].X));
 
-        public static Strip Measure(Func<double, Point> pointAt, double left, double right)
+        /// <summary>Estimates the area from left to right. First and last are the points at these ends.</summary>
+        public static Strip Measure(Func<double, Point> pointAt, double left, double right, Point first, Point last)
         {
             var middle = (left + right) / 2;
             var halfWidth = (right - left) / 2;
             Point At(double place) => pointAt(middle + place * halfWidth);
 
-            Point[] points =
-                [pointAt(left), .. Places[1..^1].Select(At), pointAt(right)];
+            Point[] points = [first, At(Places[1]), At(Places[2]), At(Places[3]), At(Places[4]), At(Places[5]), last];
 
             var ends = points[0].Height + points[6].Height;
             var outer = points[1].Height + points[5].Height;
@@ -254,8 +262,8 @@ public static class Integral
         public Strip[] Halve(Func<double, Point> pointAt)
         {
             var middle = (Left + Right) / 2;
-            var left = Measure(pointAt, Left, middle);
-            var right = Measure(pointAt, middle, Right);
+            var left = Measure(pointAt, Left, middle, Points[0], Points[3]);
+            var right = Measure(pointAt, middle, Right, Points[3], Points[6]);
 
             // for a corner 0.249 or 0.700 of the way from the middle to an edge, the two estimates agree, though both
             // are wrong. But then the halves do not add up to the whole, so count that difference as an error too
