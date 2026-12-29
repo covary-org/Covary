@@ -58,8 +58,15 @@ internal readonly record struct Appearance(
     }
 }
 
-/// <summary>When something came in, and its place from the back to the front.</summary>
-internal readonly record struct Arrival(Moment Time, Rank Rank);
+/// <summary>When something came in.</summary>
+/// <param name="Time">When it did.</param>
+/// <param name="Rank">Its place from the back to the front among all that has come in.</param>
+/// <param name="Origin">What it is a copy of, if it is one that lay on the original when it was made.</param>
+internal readonly record struct Arrival(Moment Time, Rank Rank, Origin? Origin = null)
+{
+    /// <summary>Its place from the back to the front now, which for a copy goes by where it is.</summary>
+    public Rank Place => Origin is { } origin ? origin.PlaceOf(Rank, origin.IsClear) : Rank;
+}
 
 /// <summary>
 /// A place from the back to the front within a layer: what came in later is further to the front. What another thing

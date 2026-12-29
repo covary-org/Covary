@@ -24,6 +24,9 @@ internal sealed class Transformation(
     // while eight cards come out of one, they lie on top of each other nearly all of the way
     private const double WayTogether = 0.9;
 
+    // the part of the way after which a copy that one can see through is there in full
+    private const double WayToShow = 0.3;
+
     // what goes where, by how many changes the script had made when that was found out. It is for both as they are at
     // the start. If it were done for each picture, a square that turns meanwhile would jump from one corner to the next
     private readonly LastResult<int, Pair[]> _pairs = new(_ => stage.Clock.At(timing.Start, () => Pairing
@@ -104,7 +107,7 @@ internal sealed class Transformation(
     /// the order of the side with fewer pieces for as long as those are on top of each other. If both have as many, it
     /// is that of the first until halfway.
     /// </summary>
-    public IReadOnlyList<Layered> Drawn => stage.Memory.Once(this, nameof(Drawn), () =>
+    public IReadOnlyList<Layered> PiecesNow => stage.Memory.Once(this, nameof(PiecesNow), () =>
     {
         var all = new List<Between>();
         var (count, countOfNext) = (0, 0);
@@ -113,11 +116,18 @@ internal sealed class Transformation(
             // a function can give something else each time, such as a number that counts. With new pairs for each
             // picture, a digit that happens to match would jump to where it goes
             var (some, others) = (Draw(from), Draw(to));
-            var (mine, its) = (PiecesOf(some), PiecesOf(others));
+            var (mine, its) = (some.Select(ComingOff).ToArray(), PiecesOf(others));
             var morph = found.Fits(mine, its) ? found : new Morph(mine, its, onlyFades: true);
+            PieceOnTheWay[] pieces = [.. morph.At(mine, its, Fraction).Where(it => it.Piece.Opacity > 0)];
             (count, countOfNext) = (count + mine.Length, countOfNext + its.Length);
-            all.AddRange(morph.At(mine, its, Fraction).Where(it => it.Piece.Opacity > 0).Select(it => new Between(
-                it.From is { } i ? some[i].Place : null, it.To is { } k ? others[k].Place : null, it.Piece)));
+
+            // a copy stays among what was on top of the original until it is clear of that
+            var clear = some.Select(it => it.Arrival.Origin).Distinct()
+                .Where(origin => origin?.IsClearOfPlace(pieces.Select(it => it.Piece)) ?? false).ToHashSet();
+            all.AddRange(pieces.Select(it => new Between(
+                it.From is { } i ? some[i].PlaceIf(clear) : null,
+                it.To is { } k ? others[k].PlaceIf(clear) : null,
+                it.Piece)));
         }
 
         var timeOfNext = count.CompareTo(countOfNext) switch { < 0 => WayTogether, 0 => 0.5, _ => 1 - WayTogether };
@@ -171,18 +181,39 @@ internal sealed class Transformation(
         return [.. inOrder.Select(it => new Layered(it.Place!.Layer, it.Place.Rank, [it.Piece]))];
     }
 
-    private static (Place Place, Piece Piece)[] Draw(Drawable[] leaves) =>
+    private static Drawn[] Draw(Drawable[] leaves) =>
     [
         .. leaves
-            .SelectMany(leaf => leaf.Contents.Parts.Select(part => (Part: part, leaf.Presence.Now.Arrival.Rank)))
-            .SelectMany(it => SceneDrawing.DrawInFull(it.Part).Select(piece => (it.Part, it.Rank, Piece: piece)))
-            .Select((it, k) => (new Place(it.Part.Surroundings.LayerOnScene, it.Rank, k), it.Piece)),
+            .SelectMany(leaf => leaf.Contents.Parts.Select(part => (Part: part, leaf.Presence.Now.Arrival)))
+            .SelectMany(it => SceneDrawing.DrawInFull(it.Part).Select(piece => (it.Part, it.Arrival, Piece: piece)))
+            .Select((it, k) => new Drawn(it.Piece, it.Part.Surroundings.LayerOnScene, it.Arrival, k)),
     ];
 
-    private static Piece[] PiecesOf((Place Place, Piece Piece)[] all) => [.. all.Select(it => it.Piece)];
+    private static Piece[] PiecesOf(Drawn[] all) => [.. all.Select(it => it.Piece)];
+
+    /// <summary>
+    /// A piece of the first. What one can see through fades in if it is a copy that nobody has seen yet, or it would be
+    /// there twice at once.
+    /// </summary>
+    private Piece ComingOff(Drawn drawn)
+    {
+        if (drawn.Arrival.Origin is not { } origin || !stage.Clock.At(timing.Start, () => origin.IsUnseen))
+            return drawn.Piece;
+
+        return drawn.Piece.WithOpacities(opacity =>
+            opacity * drawn.Piece.Opacity < 1 ? opacity * Math.Clamp(Fraction / WayToShow, 0, 1) : opacity);
+    }
 
     /// <summary>What turns into what: things that come and go by themselves.</summary>
     private sealed record Pair(Drawable[] From, Drawable[] To, Morph Morph);
+
+    /// <summary>A piece of either side, with what its place from the back to the front goes by.</summary>
+    private readonly record struct Drawn(Piece Piece, int Layer, Arrival Arrival, int Number)
+    {
+        /// <summary>Its place if the copies of some things are clear of those.</summary>
+        public Place PlaceIf(IReadOnlySet<Origin?> clear) => new(
+            Layer, Arrival.Origin?.PlaceOf(Arrival.Rank, clear.Contains(Arrival.Origin)) ?? Arrival.Rank, Number);
+    }
 
     /// <summary>A piece on the way, with its place on the side whose order holds now, and on the other.</summary>
     private readonly record struct Between(Place? Place, Place? Other, Piece Piece);

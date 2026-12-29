@@ -39,7 +39,7 @@ internal sealed class Copier
                 + "come nor go. Copy it before or after that");
         }
 
-        if (there.Length > 0) stage.Cast.Show([.. there.Select(copier.CopyOrSame)]);
+        if (there.Length > 0) stage.Cast.ShowCopy(original, copy, [.. there.Select(copier.CopyOrSame)]);
 
         return copy;
     }

@@ -26,7 +26,7 @@ internal sealed class Cast(Clock clock)
     public IEnumerable<Drawable> ByArrival => _everyone
         .Select(drawable => (Drawable: drawable, Appearance: drawable.Presence.Now))
         .Where(it => it.Appearance.IsThere)
-        .OrderBy(it => it.Appearance.Arrival.Rank)
+        .OrderBy(it => it.Appearance.Arrival.Place)
         .Select(it => it.Drawable);
 
     /// <summary>
@@ -94,6 +94,22 @@ internal sealed class Cast(Clock clock)
     public void Show(IReadOnlyList<Drawable> drawables)
     {
         Enter(drawables, Appearance.AtOnce, Timing.Jump(clock.Reached));
+        CheckCarriersStay(drawables, clock.Reached);
+    }
+
+    /// <summary>Shows a copy of something at once, right on top of that.</summary>
+    /// <param name="original">What it is a copy of.</param>
+    /// <param name="copy">The copy, with everything in it.</param>
+    /// <param name="drawables">What is there of the copy, in the order of the original.</param>
+    public void ShowCopy(Drawable original, Drawable copy, IReadOnlyList<Drawable> drawables)
+    {
+        var top = original.Contents.WithLabels
+            .Select(it => it.Presence.Now)
+            .Where(it => it.IsThere)
+            .Max(it => it.Arrival.Place)!;
+        var origin = new Origin(original, copy, top);
+        foreach (var it in drawables)
+            Enter(it, Appearance.AtOnce, new Rank(clock.Reached, _arrivals++), Timing.Jump(clock.Reached), origin);
         CheckCarriersStay(drawables, clock.Reached);
     }
 
@@ -270,7 +286,12 @@ internal sealed class Cast(Clock clock)
     private static bool IsThere(Drawable drawable, Moment time) =>
         drawable.Contents.Leaves.Any(it => it.Presence.IsThereAt(time));
 
-    private void Enter(Drawable drawable, Func<Appearance, double, Appearance> partly, Rank rank, Timing timing)
+    private void Enter(
+        Drawable drawable,
+        Func<Appearance, double, Appearance> partly,
+        Rank rank,
+        Timing timing,
+        Origin? origin = null)
     {
         if (drawable.IsForOnePicture)
         {
@@ -279,7 +300,7 @@ internal sealed class Cast(Clock clock)
                 + "script");
         }
 
-        drawable.Presence.Enter(partly, rank, timing);
+        drawable.Presence.Enter(partly, rank, timing, origin);
         _everyone.Add(drawable);
         foreach (var carrier in drawable.Surroundings.Carriers) NoteUse(carrier);
     }

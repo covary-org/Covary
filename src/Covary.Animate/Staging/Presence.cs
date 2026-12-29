@@ -43,7 +43,9 @@ internal sealed class Presence(Drawable drawable, Properties properties)
     /// <param name="partly">What it looks like in full goes in, and what it looks like at a fraction comes out.</param>
     /// <param name="rank">Its place from the back to the front.</param>
     /// <param name="timing">When it comes, and how fast.</param>
-    public void Enter(Func<Appearance, double, Appearance> partly, Rank rank, Timing timing)
+    /// <param name="origin">What it is a copy of, if it comes in on top of that.</param>
+    public void Enter(
+        Func<Appearance, double, Appearance> partly, Rank rank, Timing timing, Origin? origin = null)
     {
         CheckTiming(timing);
         if (IsThereAt(timing.Start))
@@ -52,7 +54,7 @@ internal sealed class Presence(Drawable drawable, Properties properties)
                 $"The {drawable.Description} is on the scene already at {timing.Start}, so it cannot come in again");
         }
 
-        var full = Appearance.InFull(new Arrival(timing.Start, rank));
+        var full = Appearance.InFull(new Arrival(timing.Start, rank, origin));
         _appearance.Change((_, fraction) => partly(full, fraction), timing);
         _latest = timing;
     }

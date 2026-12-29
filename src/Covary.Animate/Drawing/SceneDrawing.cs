@@ -38,14 +38,15 @@ internal static class SceneDrawing
             if ((appearance.TurnsInto ?? appearance.ComesFrom) is { HasBegun: true } change)
             {
                 if (changes.Add(change))
-                    foreach (var it in change.Drawn) yield return it;
+                    foreach (var it in change.PiecesNow) yield return it;
             }
-            else if (appearance.ComesFrom is null && drawable.Surroundings.OpacityOnScene != 0 && appearance.CanBeSeen)
+            else if (appearance is { ComesFrom: null, CanBeSeen: true, Arrival.Origin: not { IsUnseen: true } }
+                && drawable.Surroundings.OpacityOnScene != 0)
             {
                 foreach (var part in drawable.Contents.Parts)
                 {
                     yield return new Layered(
-                        part.Surroundings.LayerOnScene, appearance.Arrival.Rank, DrawPart(part, appearance));
+                        part.Surroundings.LayerOnScene, appearance.Arrival.Place, DrawPart(part, appearance));
                 }
             }
         }
