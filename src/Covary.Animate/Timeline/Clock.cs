@@ -12,9 +12,6 @@ internal sealed class Clock
     /// <summary>How far the script has got.</summary>
     public Moment Reached { get; private set; }
 
-    /// <summary>How often the script has set something at once so far.</summary>
-    public int Jumps { get; private set; }
-
     /// <summary>How many changes the script has made so far. As long as it is the same, so is the film.</summary>
     public int Changes { get; private set; }
 
@@ -37,8 +34,13 @@ internal sealed class Clock
         if (time > Reached) Reached = time;
     }
 
-    /// <summary>Something has just been set, so what was read at this moment may not be true any more.</summary>
-    public void NoteJump() => Jumps++;
+    /// <summary>
+    /// Runs before anything is set at once, as what has been read at this moment may not be true after that.
+    /// </summary>
+    public Action? BeforeJump { get; set; }
+
+    /// <summary>The script is about to set something at the time that it has reached.</summary>
+    public void PrepareJump() => BeforeJump?.Invoke();
 
     /// <summary>A property has just been told to change, now or later.</summary>
     public void NoteChange() => Changes++;

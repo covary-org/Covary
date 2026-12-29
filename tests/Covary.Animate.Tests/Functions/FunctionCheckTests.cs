@@ -109,6 +109,29 @@ public class FunctionCheckTests
         Assert.Equal((1, 0), _scene.At(0.5, () => live.Center));
     }
 
+    [Fact]
+    public void Live_WhenTheVariableOfALoopIsSharedAndSomethingIsSetAfterIt_Throws()
+    {
+        for (var k = 0; k < 3; k++) _scene.Add(_scene.Live(() => _scene.Dot((k, 0))));
+
+        // what is set may change what a function gives, so they are asked again before that
+        var error = Assert.Throws<InvalidOperationException>(() => _dot.Center = (0, 0));
+        Assert.Contains("Live that first gave the Dot at (0, 0) gives something else at 0 s", error.Message);
+        Assert.Throws<InvalidOperationException>(() => _scene.Play(_dot.MoveTo((0, 0)).Over(0)));
+
+        var other = new Scene();
+        var dot = other.Dot((1, 2));
+        for (var k = 0; k < 3; k++)
+        {
+            var own = k;
+            other.Add(other.Live(() => other.Dot((own, dot.Center.Y))));
+        }
+
+        dot.Center = (0, 0);
+        other.Wait();
+        Assert.Equal(3, other.PictureAt(1).Pieces.Count);
+    }
+
     [Theory]
     [MemberData(nameof(Functions))]
     public void PictureAt_WhenOnlyNumbersChange_IsGiven(string what, string message)

@@ -54,6 +54,7 @@ internal sealed class Animator(Clock clock, FunctionCheck functions)
 
         var changes = animation.Schedule(clock.Reached, new Turn(this, _plays++, Outer: null));
         _unplayed.Remove(animation);
+        if (changes.Any(c => c.Timing.End == clock.Reached)) clock.PrepareJump();
         var easings = FindEasings(changes);
 
         // in the order of time, however they were written, as one may look at what those before it have done. A jump
@@ -71,7 +72,6 @@ internal sealed class Animator(Clock clock, FunctionCheck functions)
 
         foreach (var action in _afterPlay) action();
 
-        if (changes.Any(c => c.Timing.End == clock.Reached)) clock.NoteJump();
         foreach (var easing in easings.Values) functions.Add(easing);
     }
 

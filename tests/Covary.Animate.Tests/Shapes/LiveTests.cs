@@ -552,13 +552,6 @@ public class LiveTests
     [Fact]
     public void Live_WhenItNeedsItselfThroughOthers_SaysWhichWay()
     {
-        // through another function
-        Live? b = null;
-        var a = _scene.Live(() => _scene.Dot(b is null ? (1, 1) : b.Center));
-        b = _scene.Live(() => _scene.Dot(a.Center + (1, 0)));
-        AssertNeedsItself(
-            "Dot at (1, 1) needs its own answer, by way of the Live that first gave the Dot at (2, 1). Work", a);
-
         // through something that stands beside it
         var box = _scene.Rectangle((0, 0), 1, 1);
         var beside = _scene.Live(() => _scene.Dot(box.Center + (7, 0)));
@@ -575,6 +568,13 @@ public class LiveTests
         AssertNeedsItself("Dot at (0, 9) needs its own answer", member);
         AssertNeedsItself("Dot at (0, 9) needs its own answer", dot);
         AssertNeedsItself("Dot at (0, 9) needs its own answer", group);
+
+        // through another function
+        Live? b = null;
+        var a = _scene.Live(() => _scene.Dot(b is null ? (1, 1) : b.Center));
+        b = _scene.Live(() => _scene.Dot(a.Center + (1, 0)));
+        AssertNeedsItself(
+            "Dot at (1, 1) needs its own answer, by way of the Live that first gave the Dot at (2, 1). Work", a);
     }
 
     private static void AssertNeedsItself(string message, Drawable drawable)

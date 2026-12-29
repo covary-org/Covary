@@ -69,8 +69,8 @@ internal sealed class Track<T>(
             }
 
             clock.RefuseWhileDrawing($"Setting {name}");
+            clock.PrepareJump();
             ChangeTo(value, Timing.Jump(clock.Now));
-            clock.NoteJump();
         }
     }
 

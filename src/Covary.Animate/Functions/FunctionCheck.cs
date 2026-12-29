@@ -12,13 +12,16 @@ namespace Covary.Animate.Functions;
 /// last step, and that is one more, as long as the script changes nothing after the last Start. What goes wrong for
 /// only a part of a step can still get by.
 /// </remarks>
-internal sealed class FunctionCheck(Clock clock, ShortMemory memory)
+internal sealed class FunctionCheck
 {
+    private readonly Clock _clock;
+    private readonly ShortMemory _memory;
     private readonly List<IScriptFunction> _functions = [];
     private readonly List<Step> _steps = [];
 
-    // what those that are new gave as they were added. With this, the variable of a loop is found before it is over
-    private readonly List<(Answer Answer, int Jumps)> _first = [];
+    // what those that are new gave as they were added. They are asked again before anything is set, which may rightly
+    // change the answer, and before time goes on. This finds the variable that all rounds of a loop share
+    private readonly List<Answer> _first = [];
 
     private readonly Lock _lock = new();
     private int _checkedSteps;
@@ -26,21 +29,26 @@ internal sealed class FunctionCheck(Clock clock, ShortMemory memory)
     // the time that was still ahead at the last Start, and how many changes the script had made by then
     private (Step Step, int Changes)? _ahead;
 
+    public FunctionCheck(Clock clock, ShortMemory memory)
+    {
+        (_clock, _memory) = (clock, memory);
+        clock.BeforeJump = () => EndFirstAnswers(clock.Reached);
+    }
+
     /// <summary>Asks a function from now on.</summary>
     public void Add(IScriptFunction function)
     {
         _functions.Add(function);
 
         // what is shown can change at this moment, and that would not be its fault
-        var (answer, dependsOnShown) = clock.At(clock.Now, () => (Ask(function), clock.Run!.HasReadShown));
-        if (!dependsOnShown) _first.Add((answer, clock.Jumps));
+        var (answer, dependsOnShown) = _clock.At(_clock.Now, () => (Ask(function), _clock.Run!.HasReadShown));
+        if (!dependsOnShown) _first.Add(answer);
     }
 
     /// <summary>Asks all functions that a step needs, once the script has got to its end.</summary>
     public void EndStep(Moment start, Moment end)
     {
-        CheckFirstAnswers(start);
-        _first.Clear();
+        EndFirstAnswers(start);
         _ahead = null;
         _steps.Add(AskAll(start, end));
     }
@@ -50,7 +58,7 @@ internal sealed class FunctionCheck(Clock clock, ShortMemory memory)
     /// never gets there.
     /// </summary>
     public void LookAhead(Moment start, Moment end) =>
-        _ahead = end > start ? (AskAll(start, end), clock.Changes) : null;
+        _ahead = end > start ? (AskAll(start, end), _clock.Changes) : null;
 
     /// <summary>
     /// Throws if a function says something else than before. All steps are checked once, and the one with the picture
@@ -58,7 +66,7 @@ internal sealed class FunctionCheck(Clock clock, ShortMemory memory)
     /// </summary>
     public void CheckBeforePicture(Moment time)
     {
-        CheckFirstAnswers(clock.Reached);
+        Check(_clock.Reached, _first);
 
         // the first picture checks, and those that are drawn beside it wait for that
         lock (_lock)
@@ -71,23 +79,25 @@ internal sealed class FunctionCheck(Clock clock, ShortMemory memory)
             Check(current.Middle, current.Answers);
 
         // with a change after that, another answer may be right
-        if (_ahead is var (step, changes) && changes == clock.Changes) Check(step.Middle, step.Answers);
+        if (_ahead is var (step, changes) && changes == _clock.Changes) Check(step.Middle, step.Answers);
     }
 
     private Step AskAll(Moment start, Moment end)
     {
         var middle = new Moment(start.Microseconds + (end.Microseconds - start.Microseconds) / 2);
-        var answers = clock.At(middle, () => memory.Answer<Answer[]>(
+        var answers = _clock.At(middle, () => _memory.Answer<Answer[]>(
             () => [.. _functions.Where(function => function.IsNeededAt(middle)).Select(Ask)]));
 
         return new Step(start, middle, answers);
     }
 
-    // something that the script has set at the same moment may have changed an answer, and rightly so
-    private void CheckFirstAnswers(Moment time) => Check(
-        time, _first.Where(first => first.Jumps == clock.Jumps).Select(first => first.Answer));
+    private void EndFirstAnswers(Moment time)
+    {
+        Check(time, _first);
+        _first.Clear();
+    }
 
-    private void Check(Moment time, IEnumerable<Answer> answers) => clock.At(time, () => memory.Answer(() =>
+    private void Check(Moment time, IEnumerable<Answer> answers) => _clock.At(time, () => _memory.Answer(() =>
     {
         foreach (var answer in answers) Check(answer);
 
@@ -99,7 +109,7 @@ internal sealed class FunctionCheck(Clock clock, ShortMemory memory)
         if (Ask(answer.Function) == answer) return;
 
         throw new InvalidOperationException(
-            $"The {answer.Function.Description} gives something else at {clock.Now} than before. It reads a variable "
+            $"The {answer.Function.Description} gives something else at {_clock.Now} than before. It reads a variable "
             + "that has changed, or a random number. Use a Number, or a variable that stays the same");
     }
 
