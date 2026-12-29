@@ -119,11 +119,13 @@ internal sealed partial class FilmWriter(Scene scene, int height, int framesPerS
             foreach (var file in Directory.GetFiles(folder).Where(IsNumberedPicture)) File.Delete(file);
             foreach (var file in Directory.GetFiles(unfinished))
                 File.Move(file, Path.Combine(folder, Path.GetFileName(file)));
-            isNew = false;
         }
         finally
         {
-            Directory.Delete(isNew ? folder : unfinished, recursive: true);
+            Directory.Delete(unfinished, recursive: true);
+
+            // another film may have been saved here meanwhile
+            if (isNew && !Directory.EnumerateFileSystemEntries(folder).Any()) Directory.Delete(folder);
         }
     }
 
@@ -161,6 +163,6 @@ internal sealed partial class FilmWriter(Scene scene, int height, int framesPerS
 
     private static bool IsNumberedPicture(string path) => NumberedPicture.IsMatch(Path.GetFileName(path));
 
-    [GeneratedRegex(@"^picture-\d{5,}\.png$")]
+    [GeneratedRegex(@"^picture-[0-9]{5,}\.png\z")]
     private static partial Regex NumberedPicture { get; }
 }
