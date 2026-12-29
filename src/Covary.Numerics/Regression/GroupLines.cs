@@ -83,7 +83,7 @@ internal sealed class GroupLines
         var size = Lines[0].Columns.Columns;
         var identity = Matrix<double>.Identity(size);
 
-        // start as if heights and slopes varied alike, by one ratio of the variance between groups to that of the noise
+        // first take heights and slopes to vary alike, by one ratio of the variance between groups to that of the noise
         // a search only goes downhill, and there can be several lowest points, so look at the powers of 2 from 1e-6 to
         // 1e30 first. Noise below 1e-15 of y is only rounding, so no ratio is larger than that
         double AtPower(double k) => CriterionAt(Math.Pow(2, k / 2) * identity); // 2^k is a variance, so take its root
@@ -95,7 +95,7 @@ internal sealed class GroupLines
             .Prepend(0)
             .ToArray();
 
-        // with one height each, that is all there is to find
+        // with one height each, that is all there is to find. With slopes, it gives the size of the places below
         var best = deviations.MinBy(deviation => CriterionAt(deviation * identity));
         if (size == 1) return FitAt(best * identity);
 
