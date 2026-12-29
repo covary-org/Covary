@@ -21,6 +21,9 @@ internal sealed class Presence(Drawable drawable, Properties properties)
 
     public bool IsThereAt(Moment time) => _appearance.At(time).IsThere;
 
+    /// <summary>Its place from the back to the front. It has to be there at that time.</summary>
+    public Rank RankAt(Moment time) => _appearance.At(time).Arrival.Rank;
+
     /// <summary>Whether it was there before a time, and is not any more.</summary>
     public bool HasGoneBy(Moment time) => _latest <= time && !IsThereAt(time);
 
@@ -38,9 +41,9 @@ internal sealed class Presence(Drawable drawable, Properties properties)
 
     /// <summary>Lets it come in.</summary>
     /// <param name="partly">What it looks like in full goes in, and what it looks like at a fraction comes out.</param>
-    /// <param name="number">Its number among all arrivals.</param>
+    /// <param name="rank">Its place from the back to the front.</param>
     /// <param name="timing">When it comes, and how fast.</param>
-    public void Enter(Func<Appearance, double, Appearance> partly, int number, Timing timing)
+    public void Enter(Func<Appearance, double, Appearance> partly, Rank rank, Timing timing)
     {
         CheckTiming(timing);
         if (IsThereAt(timing.Start))
@@ -49,7 +52,7 @@ internal sealed class Presence(Drawable drawable, Properties properties)
                 $"The {drawable.Description} is on the scene already at {timing.Start}, so it cannot come in again");
         }
 
-        var full = Appearance.InFull(new Arrival(timing.Start, number));
+        var full = Appearance.InFull(new Arrival(timing.Start, rank));
         _appearance.Change((_, fraction) => partly(full, fraction), timing);
         _latest = timing.Start;
     }

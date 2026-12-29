@@ -16,28 +16,43 @@ internal static class SceneDrawing
         [
             .. stage.Cast.ByArrival
                 .SelectMany(FindParts)
-                .OrderBy(it => it.Part.Surroundings.LayerOnScene)
+                .OrderBy(it => LayerOf(it.Part, it.Appearance))
                 .SelectMany(it => Draw(it.Part, it.Appearance))
                 .Select(piece => piece.Map(camera))
                 .Where(IsVisible)
         ];
     });
 
+    /// <summary>What a part looks like now if it neither comes nor goes, in units of the scene.</summary>
+    public static IEnumerable<Piece> DrawInFull(Drawable part) =>
+        Finish(part, part.PiecesOnScene(), Appearance.InFull(default))
+            .Select(piece => piece with { Angle = part.Placement.OnScene.Angle });
+
     private static IEnumerable<(Drawable Part, Appearance Appearance)> FindParts(Drawable drawable)
     {
         var appearance = drawable.Presence.Now;
-        var opacity = drawable.Surroundings.OpacityOnScene * appearance.Opacity;
-        if (opacity == 0 || appearance.Drawn == 0 || appearance.Grown == 0) return [];
 
-        return drawable.Contents.Parts.Select(part => (part, appearance));
+        // what turns into something else is drawn as that from the start on, even if that cannot be seen yet
+        var isDrawn = appearance.ComesFrom?.HasBegun
+            ?? (appearance.TurnsInto is not { HasBegun: true }
+                && drawable.Surroundings.OpacityOnScene != 0 && appearance.CanBeSeen);
+
+        return isDrawn ? drawable.Contents.Parts.Select(part => (part, appearance)) : [];
     }
 
-    private static IEnumerable<Piece> Draw(Drawable part, Appearance appearance)
+    private static int LayerOf(Drawable part, Appearance appearance) =>
+        appearance.ComesFrom?.Parts[part].Layer ?? part.Surroundings.LayerOnScene;
+
+    private static IEnumerable<Piece> Draw(Drawable part, Appearance appearance) => appearance.ComesFrom is { } turning
+        ? turning.Parts[part].Pieces
+        : Finish(part, part.PiecesOnPicture(part.Stage.Camera.Zoom), appearance);
+
+    private static IEnumerable<Piece> Finish(Drawable part, IEnumerable<Piece> pieces, Appearance appearance)
     {
         var opacity = part.Surroundings.OpacityOnScene * appearance.Opacity;
         var size = FindSizeOfNow(part, appearance);
 
-        return part.PiecesOnPicture(part.Stage.Camera.Zoom)
+        return pieces
             .SelectMany(piece => Pen.FirstPart(piece, appearance.Drawn))
             .Select(piece => piece.Map(size) with { Opacity = piece.Opacity * opacity });
     }

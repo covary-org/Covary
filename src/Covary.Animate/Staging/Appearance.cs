@@ -10,18 +10,26 @@ namespace Covary.Animate.Staging;
 /// <param name="Drawn">The part of its lines that a pen has drawn, from 0 to 1.</param>
 /// <param name="Grown">Its size as a part of the full one. It can be above 1 for a moment.</param>
 /// <param name="GrowsWith">What it grows with: itself or its group. Null if it is not growing.</param>
+/// <param name="TurnsInto">The change in which it turns into something else, or null.</param>
+/// <param name="ComesFrom">The change in which something else turns into it, or null.</param>
 internal readonly record struct Appearance(
     bool IsThere,
     Arrival Arrival,
     double Opacity,
     double Drawn,
     double Grown,
-    Drawable? GrowsWith = null)
+    Drawable? GrowsWith = null,
+    Turning? TurnsInto = null,
+    Turning? ComesFrom = null)
 {
     public static Appearance Gone => default;
 
     /// <summary>Whether it is there and neither comes nor goes.</summary>
-    public bool IsInFull => IsThere && (Opacity, Drawn, Grown) == (1, 1, 1);
+    public bool IsInFull => IsThere && (Opacity, Drawn, Grown) == (1, 1, 1)
+        && TurnsInto is null && ComesFrom is null;
+
+    /// <summary>False if nothing has been drawn of it yet, or if it has not begun to fade in or to grow.</summary>
+    public bool CanBeSeen => Opacity != 0 && Drawn != 0 && Grown != 0;
 
     public static Appearance InFull(Arrival arrival) => new(IsThere: true, arrival, Opacity: 1, Drawn: 1, Grown: 1);
 
@@ -50,8 +58,17 @@ internal readonly record struct Appearance(
     }
 }
 
-/// <summary>When something came in, and its number among all arrivals, for those that came together.</summary>
-internal readonly record struct Arrival(Moment Time, int Number) : IComparable<Arrival>
+/// <summary>When something came in, and its place from the back to the front.</summary>
+internal readonly record struct Arrival(Moment Time, Rank Rank);
+
+/// <summary>
+/// A place from the back to the front within a layer: what came in later is further to the front. What another thing
+/// turns into takes the place of that.
+/// </summary>
+/// <param name="Time">When it came in, or the one whose place it has.</param>
+/// <param name="Number">Among all arrivals, for those that came together.</param>
+/// <param name="Part">For several that share the place of one.</param>
+internal readonly record struct Rank(Moment Time, int Number, int Part = 0) : IComparable<Rank>
 {
-    public int CompareTo(Arrival other) => (Time, Number).CompareTo((other.Time, other.Number));
+    public int CompareTo(Rank other) => (Time, Number, Part).CompareTo((other.Time, other.Number, other.Part));
 }

@@ -239,6 +239,17 @@ public abstract class Drawable
     }
 
     /// <summary>
+    /// Turns it into something that is not on the scene yet. Afterwards that is there and this is not. Shapes bend into
+    /// each other, groups go member by member, and letters that two texts share go to their new places.
+    /// </summary>
+    /// <remarks>
+    /// Both can move and change meanwhile. What comes takes the place of this from the back to the front, on its own
+    /// layer. To keep this one, turn a copy: <c>a.Copy().TurnInto(b)</c>. Throws if either is in or on the other, or if
+    /// something that stays follows this, such as an arrow to it.
+    /// </remarks>
+    public Animation TurnInto(Drawable other) => Turning.Make($"{Name}.{nameof(TurnInto)}", this, other);
+
+    /// <summary>
     /// Ends all that Bind has begun on it. Whatever was bound stays as it is now, and can be set and changed again.
     /// Throws if nothing is bound.
     /// </summary>

@@ -25,6 +25,13 @@ internal sealed class Expectations(Clock clock, Animator animator)
         if (time > clock.Reached) _later.Add((time, check));
     }
 
+    /// <summary>The same, but at once if the script is there already.</summary>
+    public void CheckOnceReached(Moment time, Action check)
+    {
+        if (time > clock.Reached) CheckWhenReached(time, check);
+        else check();
+    }
+
     /// <summary>
     /// Reads a place or a size that is worked out from many things. For a change that starts later, the place is
     /// compared again at that time, and not everything that it was worked out from: a new colour makes no difference.

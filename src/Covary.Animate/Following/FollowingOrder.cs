@@ -1,3 +1,5 @@
+using Covary.Animate.Timeline;
+
 namespace Covary.Animate.Following;
 
 /// <summary>
@@ -38,6 +40,36 @@ internal sealed class FollowingOrder(Drawable leader)
     /// What stays behind when a thing goes somewhere, because it follows something else: the thing or a member of it.
     /// </summary>
     public static Drawable? FindOneThatStays(Drawable thing) => new FollowingOrder(thing).FindOneThatStays();
+
+    /// <summary>
+    /// Throws if one of some things follows something, also through others, that has turned into another thing by a
+    /// time. It would go by an empty place.
+    /// </summary>
+    public static void CheckLeaders(IEnumerable<Drawable> followers, Moment time)
+    {
+        foreach (var follower in followers)
+        {
+            foreach (var leader in FindLeaders(follower, []))
+            {
+                if (leader.Stage.Cast.DescribeSuccessor(leader, time) is not { } successor) continue;
+
+                throw new InvalidOperationException(
+                    $"The {follower.Description} is on the scene at {time} and follows the {leader.Description}, "
+                    + $"which {successor}. Let the {follower.Kind} go by then");
+            }
+        }
+    }
+
+    /// <summary>All that a thing follows, also through others, but for those that are known already.</summary>
+    private static HashSet<Drawable> FindLeaders(Drawable follower, HashSet<Drawable> known)
+    {
+        foreach (var leader in follower.Placement.Followed.Where(known.Add))
+        {
+            foreach (var leaf in leader.Contents.Leaves) FindLeaders(leaf, known);
+        }
+
+        return known;
+    }
 
     private Drawable? FindOneThatStays() => leader.Contents.Leaves.FirstOrDefault(
         it => it.Placement.Followed.SelectMany(other => other.Contents.Leaves).Any(other => !GoesAlong(other)));

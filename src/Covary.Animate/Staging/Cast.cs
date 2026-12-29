@@ -1,3 +1,4 @@
+using Covary.Animate.Following;
 using Covary.Animate.Shapes;
 using Covary.Animate.Timeline;
 
@@ -13,8 +14,7 @@ internal sealed class Cast(Clock clock)
     private readonly HashSet<Drawable> _everyone = [];
     private int _arrivals;
 
-    // when each was last told to go with all that is in it or on it. A group has no Presence that could say so
-    private readonly Dictionary<Drawable, Timing> _departures = [];
+    private readonly Departures _departures = new();
 
     /// <summary>
     /// Who is there now, by when each came in. It has the members of a group one by one, so making a group changes
@@ -23,7 +23,7 @@ internal sealed class Cast(Clock clock)
     public IEnumerable<Drawable> ByArrival => _everyone
         .Select(drawable => (Drawable: drawable, Appearance: drawable.Presence.Now))
         .Where(it => it.Appearance.IsThere)
-        .OrderBy(it => it.Appearance.Arrival)
+        .OrderBy(it => it.Appearance.Arrival.Rank)
         .Select(it => it.Drawable);
 
     /// <summary>The same from the back to the front: by layer, and within a layer by when each came in.</summary>
@@ -44,18 +44,39 @@ internal sealed class Cast(Clock clock)
     /// </summary>
     public void Enter(IEnumerable<Drawable> drawables, Func<Appearance, double, Appearance> partly, Timing timing)
     {
-        foreach (var drawable in drawables)
-        {
-            if (drawable.IsForOnePicture)
-            {
-                throw new InvalidOperationException(
-                    $"The {drawable.Description} was made in a function that draws, and is gone after that. Make it in "
-                    + "the script");
-            }
+        foreach (var drawable in drawables) Enter(drawable, partly, new Rank(timing.Start, _arrivals++), timing);
+    }
 
-            drawable.Presence.Enter(partly, _arrivals++, timing);
-            _everyone.Add(drawable);
+    /// <summary>
+    /// Lets one thing go and another come, with something between them on the way. The second takes the place of the
+    /// first from the back to the front, so nothing jumps to the top. What else is on the first fades, and so do the
+    /// labels of both.
+    /// </summary>
+    public void TurnInto(Drawable first, Drawable second, Timing timing)
+    {
+        CheckThere(first, timing.Start, "turn into anything");
+        var leaves = first.Contents.Leaves
+            .Where(it => it.Presence.IsThereAt(timing.Start) && it.Presence.LeavingAfter(timing.Start) is null)
+            .ToHashSet();
+        var labels = first.Contents.WithLabels.Where(it => it.Presence.IsThereAt(timing.Start)).ToArray();
+        var rank = FindTop(leaves) ?? new Rank(timing.Start, _arrivals++);
+        var rankOfLabels = FindTop(labels) is { } top && top.CompareTo(rank) > 0 ? top : rank;
+
+        var turning = new Turning(first.Stage, first, second, leaves, timing);
+        Leave(first, it => leaves.Contains(it) ? turning.Hide : Appearance.FadePart, timing, successor: second);
+
+        foreach (var (k, it) in second.Contents.WithLabels.Index())
+        {
+            var isLabel = it.Surroundings.Owner is not null && it != second;
+            Enter(
+                it,
+                isLabel ? Appearance.FadePart : turning.Show,
+                (isLabel ? rankOfLabels : rank) with { Part = k + 1 },
+                timing);
         }
+
+        Rank? FindTop(IEnumerable<Drawable> drawables) => drawables
+            .Select(it => (Rank?)it.Presence.RankAt(timing.Start)).Max();
     }
 
     /// <summary>Shows things at once, at the time that the script has reached.</summary>
@@ -95,12 +116,13 @@ internal sealed class Cast(Clock clock)
             }
         }
 
+        FollowingOrder.CheckLeaders(drawables, arrival);
+
         foreach (var drawable in drawables)
         {
             foreach (var carrier in drawable.Surroundings.Carriers.Skip(1))
             {
-                if (_departures.TryGetValue(carrier, out var departure)
-                    && drawable.Presence.StaysPast(departure.End))
+                if (_departures.Of(carrier) is { } departure && drawable.Presence.StaysPast(departure.End))
                 {
                     throw new InvalidOperationException(
                         $"The {carrier.Description} goes {departure} and was to take along all that is in it or on "
@@ -111,11 +133,18 @@ internal sealed class Cast(Clock clock)
     }
 
     /// <summary>Lets a thing go with everything that is in it or on it.</summary>
-    public void Leave(Drawable drawable, Func<Appearance, double, Appearance> partly, Timing timing)
+    public void Leave(Drawable drawable, Func<Appearance, double, Appearance> partly, Timing timing) =>
+        Leave(drawable, _ => partly, timing, successor: null);
+
+    private void Leave(
+        Drawable drawable,
+        Func<Drawable, Func<Appearance, double, Appearance>> partlyOf,
+        Timing timing,
+        Drawable? successor)
     {
         CheckThere(drawable, timing.Start, "go");
-        var isGoing = _departures.TryGetValue(drawable, out var before) && before.End > timing.Start;
-        _departures[drawable] = timing;
+        var isGoing = _departures.Of(drawable)?.End > timing.Start;
+        _departures.Note(drawable, timing, successor);
 
         // what has been told to go by itself does so in its own way
         Drawable[] all = [.. FindIn(drawable)];
@@ -130,7 +159,7 @@ internal sealed class Cast(Clock clock)
                 $"Everything in the {drawable.Description} is going already at {timing.Start}");
         }
 
-        foreach (var it in leaving) it.Presence.Leave(partly, timing);
+        foreach (var it in leaving) it.Presence.Leave(partlyOf(it), timing);
         if (all.FirstOrDefault(it => it.Presence.StaysPast(timing.End) && !CanOutlast(drawable, it, timing))
             is { } stays)
         {
@@ -159,11 +188,22 @@ internal sealed class Cast(Clock clock)
         if (IsAnythingThere(drawable, time)) return;
 
         var reason = _everyone.Any(it => it.Surroundings.Carriers.Contains(drawable) && it.Presence.HasGoneBy(time))
-            ? "It has gone by then"
+            ? $"It {_departures.DescribeSuccessor(drawable, time) ?? "has gone by then"}"
             : "Add it first, or bring it in with Draw, FadeIn or Grow";
         throw new InvalidOperationException(
             $"The {drawable.Description} is not on the scene at {time}, so it cannot {what}. {reason}");
     }
+
+    /// <summary>
+    /// What to use in place of something that has turned into another thing by a time, for messages: turned into the
+    /// Circle at (1, 2) at 3 s. Null if it has not, or if it is back.
+    /// </summary>
+    public string? DescribeSuccessor(Drawable drawable, Moment time) =>
+        IsAnythingThere(drawable, time) ? null : _departures.DescribeSuccessor(drawable, time);
+
+    /// <summary>Throws if anything on the scene follows something that has turned into another thing.</summary>
+    public void CheckNothingFollowsWhatHasTurned(Moment time) =>
+        FollowingOrder.CheckLeaders(_everyone.Where(it => it.Presence.IsThereAt(time)), time);
 
     /// <summary>Whether a thing is on the scene at a time, or something in it or on it.</summary>
     public bool IsAnythingThere(Drawable drawable, Moment time) =>
@@ -190,6 +230,19 @@ internal sealed class Cast(Clock clock)
     // its labels do not count
     private static bool IsThere(Drawable drawable, Moment time) =>
         drawable.Contents.Leaves.Any(it => it.Presence.IsThereAt(time));
+
+    private void Enter(Drawable drawable, Func<Appearance, double, Appearance> partly, Rank rank, Timing timing)
+    {
+        if (drawable.IsForOnePicture)
+        {
+            throw new InvalidOperationException(
+                $"The {drawable.Description} was made in a function that draws, and is gone after that. Make it in the "
+                + "script");
+        }
+
+        drawable.Presence.Enter(partly, rank, timing);
+        _everyone.Add(drawable);
+    }
 
     private IEnumerable<Drawable> FindThere(Drawable drawable, Moment time) =>
         FindIn(drawable).Where(it => it.Presence.IsThereAt(time));

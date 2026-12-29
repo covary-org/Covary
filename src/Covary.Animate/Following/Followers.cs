@@ -22,11 +22,14 @@ internal sealed class Followers(Drawable drawable)
             it.Followers.Any = true;
     }
 
-    /// <summary>Throws unless something on this stage, or its camera, can go by where the thing is.</summary>
+    /// <summary>Throws unless something on this stage, or its camera, can go by where the thing is now.</summary>
     public void CheckCanHave(Stage stage)
     {
         if (drawable.Stage != stage)
             throw new ArgumentException($"The {drawable.Description} belongs to another scene");
+
+        if (stage.Cast.DescribeSuccessor(drawable, stage.Clock.Now) is { } successor)
+            throw new InvalidOperationException($"The {drawable.Description} {successor}");
 
         drawable.CheckLimits();
     }

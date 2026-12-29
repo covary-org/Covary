@@ -133,6 +133,7 @@ public class InAFunctionTests
         ("Drawable.Rotate", () => _dot.Rotate(1)),
         ("Drawable.ScaleBy", () => _dot.ScaleBy(2)),
         ("Drawable.Pulse", () => _dot.Pulse()),
+        ("Drawable.TurnInto", () => _dot.TurnInto(_hidden)),
         ("Drawable.Unbind", () => _dot.Unbind()),
         ("Drawable.Label", () => _dot.Label("a")),
         ("Drawable.Label", () => _dot.Label(() => "a")),
