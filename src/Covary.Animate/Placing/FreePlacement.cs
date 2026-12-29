@@ -218,16 +218,20 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     /// <param name="findArm">The arrow from there to its middle, before it was turned or grown.</param>
     /// <param name="name">Of the thing, for messages.</param>
     /// <param name="mover">What moves its middle, for messages.</param>
-    public void HoldAt(Func<Point> find, Func<Point> findArm, Func<string> name, string mover) => _anchor = new Anchor(
-        canvas.Stage,
-        properties,
-        _angle,
-        _scale,
-        find,
-        findArm,
-        ToCanvasArrow,
-        name,
-        mover);
+    public void HoldAt(Func<Point> find, Func<Point> findArm, Func<string> name, string mover)
+    {
+        _anchor = new Anchor(
+            canvas.Stage,
+            properties,
+            _angle,
+            _scale,
+            find,
+            findArm,
+            ToCanvasArrow,
+            name,
+            mover);
+        properties.BeforeUnbind = _anchor.PrepareUnbind;
+    }
 
     /// <summary>Puts it beside something from now on. It can move away from there, and keeps that distance.</summary>
     public void KeepBeside(Beside place)
@@ -296,7 +300,7 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
         return carried.MapBackArrow(canvas.MapBackArrow(carried.Map(arrow)));
     }
 
-    // one that is bound goes on turning about where the middle was when that began
+    // a function that is bound may turn it at any time, and the anchor sees to that by itself
     private void TurnAboutMiddle()
     {
         if (properties.Draft is not { Binding: not null }) _anchor?.TurnAboutMiddle(properties.Draft?.Change);

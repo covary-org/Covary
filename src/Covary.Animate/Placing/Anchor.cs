@@ -13,6 +13,9 @@ namespace Covary.Animate.Placing;
 /// It still turns and grows about its middle. If that is at M when it begins to, and the arm from the anchor to it is
 /// a, then the anchor is at M - LRa from then on. R is how far it has been turned and grown, and L takes an arrow in it
 /// to the one on its canvas, which is another one if that has been stretched. Longer words change none of M, L and a.
+///
+/// Nobody knows when a function that is bound turns it further. So while one says what R is, M is worked out for the
+/// words of each moment, as if R were still what it was before.
 /// </remarks>
 /// <param name="stage">The one that the thing is on.</param>
 /// <param name="properties">Of the thing.</param>
@@ -39,10 +42,14 @@ internal sealed class Anchor(
     private readonly Track<Pivot> _pivot =
         properties.AddSwitch("Anchor", new Pivot((0, 0), (0, 0), LinearMap.Identity));
 
+    // whether a function says how far the thing is turned or grown now
+    private bool IsTurnBound => angle.IsBoundAt(stage.Clock.Now) || scale.IsBoundAt(stage.Clock.Now);
+
     /// <summary>Where it is now, if the thing has not been moved.</summary>
     public Point Now => Read(() =>
     {
         var pivot = _pivot.Now;
+        if (IsTurnBound) return find() + FindMiddle(pivot, track => track.Now) - ArmOnCanvas;
 
         return find() + (pivot.Arm == (0, 0) ? pivot.Middle : pivot.FindAnchor(angle.Now, scale.Now));
     });
@@ -68,11 +75,18 @@ internal sealed class Anchor(
         if ((arm, map) == (pivot.Arm, pivot.ToCanvas)) return;
 
         // without what the function of a change has set already, as that is only there at its end
-        var middle = Read(() => _pivot.At(now).FindAnchor(angle.At(now), scale.At(now))
-            + map.Map(new Similarity((0, 0), angle.At(now), scale.At(now)).Map(arm)));
+        var middle = Read(() => FindMiddle(_pivot.At(now), track => track.At(now)));
         var next = new Pivot(middle, arm, map);
         if (change is { } timing) _pivot.ChangeTo(next, Timing.Jump(timing.Start) with { Turn = timing.Turn });
         else _pivot.Now = next;
+    }
+
+    /// <summary>
+    /// Runs before all bindings of the thing end, and lets it turn about where its middle is then.
+    /// </summary>
+    public void PrepareUnbind()
+    {
+        if (IsTurnBound) TurnAboutMiddle(change: null);
     }
 
     /// <summary>
@@ -96,6 +110,22 @@ internal sealed class Anchor(
                 $"The {name()} goes to a fixed place {timing}, but {mover} moves it by ({way.X:0.##}, {way.Y:0.##}) "
                 + "meanwhile, so it would end somewhere else. MoveBy goes along with that");
         });
+    }
+
+    /// <summary>
+    /// Where the middle is with the words as they are now. What a function says about the angle and the scale does not
+    /// count, as the thing turns about this point.
+    /// </summary>
+    /// <param name="pivot">The one of now.</param>
+    /// <param name="read">Reads the angle and the scale if they are not bound.</param>
+    private Point FindMiddle(Pivot pivot, Func<Track<double>, double> read)
+    {
+        var (turned, grown) = (FindUnbound(angle), FindUnbound(scale));
+
+        return pivot.FindAnchor(turned, grown) + toCanvas(new Similarity((0, 0), turned, grown).Map(findArm()));
+
+        double FindUnbound(Track<double> track) =>
+            track.IsBoundAt(stage.Clock.Now) ? track.BeforeBinding(stage.Clock.Now) : read(track);
     }
 
     private Point Read(Func<Point> read) => stage.Expectations.Read(

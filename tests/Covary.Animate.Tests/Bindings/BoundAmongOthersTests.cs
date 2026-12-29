@@ -354,6 +354,45 @@ public class BoundAmongOthersTests
     }
 
     [Fact]
+    public void Bind_ForTheAngleAndScaleOfWordsThatGetLonger_TurnsThemAboutTheirMiddleOfThatMoment()
+    {
+        var length = _scene.Number(1);
+        var plane = _scene.Plane((-9, 9), (-9, 9));
+        var word = plane.Text((0, 0), () => new string('0', (int)length.Value), anchor: Side.Left);
+        word.Bind(t => (t.Angle, t.Scale) = (_x, 1 + _x));
+        _scene.Add(plane, word);
+        _scene.Play(length.To(4), plane.Apply(Matrix<double>.From([[1, 0.5], [0, 1]])));
+        _scene.Play(word.MoveTo((1, 1)));
+
+        // turning and growing leave the middle there
+        _scene.Play(_x.To(1.5));
+        Near.Equal((1, 1), word.Center);
+        Near.Equal((1.5, 1), word.Bounds.Center);
+
+        // nor does it jump when that ends, or when it goes on by hand
+        word.Unbind();
+        Near.Equal((1, 1), word.Center);
+        _scene.Play(word.Rotate(1), word.ScaleBy(2));
+        Near.Equal((1, 1), word.Center);
+        Near.Equal((1, 1), _scene.At(2.5, () => word.Center));
+    }
+
+    [Fact]
+    public void Bind_ForWordsWhoseAngleAndScaleGoBySeparateFunctions_KeepsTheirMiddle()
+    {
+        var word = _scene.Text((0, 0), "fox", anchor: Side.Left);
+        var middle = word.Center;
+
+        word.Bind(t => t.Angle = _x).Bind(t => t.Scale = 1 + _x);
+        _x.Value = 2;
+        Near.Equal(middle, word.Center);
+
+        word.Unbind();
+        Near.Equal(middle, word.Center);
+        Near.Equal(middle, word.Bounds.Center);
+    }
+
+    [Fact]
     public void Bind_ForSomethingKeptBesideAnother_LeavesItThere()
     {
         var word = _scene.Text((0, 0), "a").NextTo(_dot, Side.Right).Bind(t => t.Opacity = _x / 4);
