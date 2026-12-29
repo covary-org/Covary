@@ -28,6 +28,7 @@ public sealed class NonlinearRegression
     // which is 1 unless one was given
     private readonly Qr<double> _jacobian;
     private readonly Vector<double> _errors;
+    private readonly double _noise;
     private readonly bool _isExact;
 
     private NonlinearRegression(
@@ -35,6 +36,7 @@ public sealed class NonlinearRegression
         Vector<double> parameters,
         Vector<double> scaledResiduals,
         Qr<double> jacobian,
+        double rounding,
         Vector<double> errors,
         double[] x)
     {
@@ -47,6 +49,10 @@ public sealed class NonlinearRegression
 
         // variance = sum_i((residual_i / error_i)^2) / degrees of freedom, as in LinearRegression
         ResidualStandardDeviation = scaledResiduals.Norm / Math.Sqrt(DegreesOfFreedom);
+
+        // y is rounded, so its noise is never 0, even if the curve meets every point. Otherwise a parameter that the
+        // points hardly settle could have a standard error of 0
+        _noise = Math.Max(ResidualStandardDeviation, rounding / Math.Sqrt(x.Length));
 
         // rounding a parameter moves the curve by up to about 1e-16 * parameter * its derivative. So compare the noise
         // with those terms too, as in LinearRegression: a circle has the value 0 at every point, but large terms
@@ -95,6 +101,11 @@ public sealed class NonlinearRegression
     /// If the curve is tiny beside a constant, such as 1e-12 beside 1, leave the constant out of y from the start.
     /// Adding it rounds the curve away, and subtracting it afterwards does not bring that back. Below
     /// $2 \times 10^{-14}$ of the constant, the parameters can be refused.
+    /// </para>
+    /// <para>
+    /// Pass y as y, and not inside the curve, as in curve - y = 0. Fit cannot see how a large constant in there rounds:
+    /// beside 10000 it can stop at the answer and say that it did not converge. Beside 100 or more, flat points can
+    /// give a rate that is made of rounding.
     /// </para>
     /// <para>
     /// Measure x from near the points, such as seconds since the first. Far from 0 beside its range the terms cancel,
@@ -156,12 +167,12 @@ public sealed class NonlinearRegression
         var errors = Vector<double>.From(standardErrors);
 
         // a copy of p for each point, because the curve may change the one it is given
-        var (parameters, scaledResiduals, jacobian) = LevenbergMarquardt.Fit(
+        var (parameters, scaledResiduals, jacobian, rounding) = LevenbergMarquardt.Fit(
             p => Vector<Dual>.Create(places.Length, i => curve(places[i], p[..]) / errors[i]),
             Vector<double>.Create(values.Length, i => values[i] / errors[i]),
             Vector<double>.From(initial));
 
-        return new NonlinearRegression(curve, parameters, scaledResiduals, jacobian, errors, places);
+        return new NonlinearRegression(curve, parameters, scaledResiduals, jacobian, rounding, errors, places);
     }
 
     /// <summary>The value of the curve at x.</summary>
@@ -179,9 +190,8 @@ public sealed class NonlinearRegression
     /// say little about it. If you are sure of the size of your errors, divide this by ResidualStandardDeviation, and
     /// go 1.96 of those each way for a 95% interval.
     /// <para>
-    /// If the curve passes through every point, this is 0 or nearly 0, which says nothing about how well they settle
-    /// the parameter. Fit from a few initial guesses, and compare the answers. It can also be far too small where the
-    /// curve jumps between two points, and other guesses may not show that. Points on the way up do.
+    /// If the curve passes through every point, this only counts the rounding of y and of the curve. It can still be
+    /// far too small where the curve jumps between two points. Points on the way up show how steep it is.
     /// </para>
     /// </remarks>
     public double StandardErrorOfParameter(int parameter)
@@ -196,7 +206,7 @@ public sealed class NonlinearRegression
         // so this is the standard error of a slope in LinearRegression
         var onlyThisOne = Vector<double>.Create(_parameters.Length, j => j == parameter ? 1 : 0);
 
-        return ResidualStandardDeviation * Math.Sqrt(_jacobian.Leverage(onlyThisOne));
+        return _noise * Math.Sqrt(_jacobian.Leverage(onlyThisOne));
     }
 
     /// <summary>A confidence interval for the true value of a parameter. Parameters are counted from 0.</summary>
@@ -216,7 +226,7 @@ public sealed class NonlinearRegression
 
     /// <summary>How far the curve at x is likely to be from the true curve there.</summary>
     public double StandardErrorAt(double x) =>
-        ResidualStandardDeviation * Math.Sqrt(_jacobian.Leverage(At(x).Gradient));
+        _noise * Math.Sqrt(_jacobian.Leverage(At(x).Gradient));
 
     /// <summary>
     /// A confidence interval for the true curve at this x alone. New points often fall outside it: for those, use

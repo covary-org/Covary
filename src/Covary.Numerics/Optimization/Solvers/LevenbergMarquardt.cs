@@ -15,14 +15,15 @@ internal static class LevenbergMarquardt
     private static readonly double SmallestDamping = Rounding.MachineEpsilon<double>();
 
     /// <summary>
-    /// The curve gives one value for each value in y. The Qr is that of its Jacobian at the parameters found.
+    /// The curve gives one value for each value in y. The Qr is that of its Jacobian at the parameters found, and
+    /// Rounding is how far rounding can move all the points together, as the length of a vector like the residuals.
     /// </summary>
     /// <exception cref="CalculationException">
     /// The curve is not finite at the initial parameters, or the search does not converge. Or the points do not settle
     /// a parameter: rounding hides what it does, or it can change by a tenth, and by 10 standard errors, while the
     /// others make up for it.
     /// </exception>
-    public static (Vector<double> Parameters, Vector<double> Residuals, Qr<double> Jacobian) Fit(
+    public static (Vector<double> Parameters, Vector<double> Residuals, Qr<double> Jacobian, double Rounding) Fit(
         Func<Vector<Dual>, Vector<Dual>> curve, Vector<double> y, Vector<double> initial)
     {
         // Gauss-Newton: near the parameters p, the curve is close to linear in a step d, with J its Jacobian:
@@ -150,7 +151,7 @@ internal static class LevenbergMarquardt
     /// Takes one last step if it helps, after checking that no other parameters nearby give the same curve, to within
     /// rounding. Null if |r| is not flat yet. A maximum is flat too, so a start exactly on one stays there.
     /// </summary>
-    private static (Vector<double> Parameters, Vector<double> Residuals, Qr<double> Jacobian)? Finish(
+    private static (Vector<double> Parameters, Vector<double> Residuals, Qr<double> Jacobian, double Rounding)? Finish(
         Func<Vector<Dual>, Vector<Dual>> curve,
         Vector<double> y,
         Vector<double> parameters,
@@ -177,20 +178,20 @@ internal static class LevenbergMarquardt
         var ofValues = Rounding.MachineEpsilon<double>() * Math.Max(y.Norm, residuals.Norm);
         var ofParameters = Rounding.MachineEpsilon<double>() * Enumerable.Range(0, parameters.Length)
             .Sum(j => Math.Abs(parameters[j]) * jacobian.Column(j).Norm);
+        var rounding = (ofValues + ofParameters) / 2; // to the nearest double, so at most half of the gap
 
         // the Gauss-Newton step d would still lower |r| by about |J * d|^2 / (2 * |r|). At a minimum that is lost in
         // the rounding. Allow 1000 times that of the values, as a curve can round many times, and 10 times the other
         var step = qr.SolveOnce(residuals);
-        var rounding = 1000 * ofValues + 10 * ofParameters;
-        if ((jacobian * step).SquaredNorm > rounding * residuals.Norm) return null;
+        var room = 1000 * ofValues + 10 * ofParameters;
+        if ((jacobian * step).SquaredNorm > room * residuals.Norm) return null;
 
-        // rounding to the nearest double moves the curve by at most half of the gap between doubles
-        CheckSettled(curve, parameters, jacobian, (ofValues + ofParameters) / 2);
+        CheckSettled(curve, parameters, jacobian, rounding);
 
         // |r| is flat at its minimum, so it only shows half of the digits of the parameters. This step finds the rest
         var answer = parameters + step;
         var answerResiduals = y - Jacobian.ValueAt(curve, answer);
-        if (answerResiduals.Norm <= residuals.Norm + rounding)
+        if (answerResiduals.Norm <= residuals.Norm + room)
         {
             // exp(-b) comes closer and closer to 0 as b grows. Each step adds 1 to b, and makes its column e times
             // shorter. Near an answer the last step hardly changes J
@@ -204,16 +205,16 @@ internal static class LevenbergMarquardt
 
             // the standard errors need the derivatives at the answer, and not those of one step before it
             var atAnswer = Qr<double>.TryFactorize(last, out dependent) ?? throw NotDistinct(dependent, answer);
-            CheckSettledTogether(curve, y, answer, answerResiduals, last, atAnswer, (ofValues + ofParameters) / 2);
+            CheckSettledTogether(curve, y, answer, answerResiduals, last, atAnswer, rounding);
 
-            return (answer, answerResiduals, atAnswer);
+            return (answer, answerResiduals, atAnswer, rounding);
         }
 
         // the step leaves out the second derivatives of the curve. They matter where the points are far from it, and
         // the step can then be too long and make the fit a little worse, so keep the parameters from before it
         // a hundredth of a standard error raises |r| by less than 1e-4 of itself. If it rises by more, rounding alone
         // moves the parameters far, so the points do not settle them. False for NaN, which is refused too
-        if (answerResiduals.Norm <= residuals.Norm * (1 + 1e-4)) return (parameters, residuals, qr);
+        if (answerResiduals.Norm <= residuals.Norm * (1 + 1e-4)) return (parameters, residuals, qr, rounding);
 
         throw NotConverged(parameters);
     }

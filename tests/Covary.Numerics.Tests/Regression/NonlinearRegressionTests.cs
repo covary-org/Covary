@@ -235,6 +235,39 @@ public class NonlinearRegressionTests
         Assert.Equal(0, fit.StandardErrorOfParameter(1), 1e-14);
     }
 
+    [Theory]
+    [InlineData(1e-6)]
+    [InlineData(1)]
+    [InlineData(1e6)]
+    public void StandardErrors_WhenThereIsNoNoise_CountTheRoundingOfY(double unit)
+    {
+        // the mean of four times 2. Half a gap between doubles is 1.1e-16 of 2, for y and again for the parameter, so
+        // the noise is 4.4e-16, and the mean of four has half of that
+        var fit = NonlinearRegression.Fit(
+            [1, 2, 3, 4], [2 * unit, 2 * unit, 2 * unit, 2 * unit], (x, p) => p[0], [unit]);
+
+        Assert.Equal(0, fit.ResidualStandardDeviation);
+        Assert.Equal(1, fit.StandardErrorOfParameter(0) / unit / Math.Pow(2, -52), 1e-12);
+        Assert.Equal(1, fit.StandardErrorAt(9) / unit / Math.Pow(2, -52), 1e-12);
+    }
+
+    [Theory]
+    [InlineData(56, 5.6, 100, 10, new[] { 2.1, 58.8, 5.65 })]
+    [InlineData(65.9, 6.1, 0, 9, new[] { 2.1, 65, 6.2 })]
+    public void StandardErrors_WhenAnSJumpsWithoutNoise_ShowThatTheRateIsNotKnown(
+        double rate, double middle, double constant, int points, double[] initial)
+    {
+        // many pairs of a rate and a middle go through these points. The rates found are 61 and 46, and used to have
+        // errors of 0 and 1.8
+        double[] x = [.. Enumerable.Range(0, points).Select(i => (double)i)];
+        double[] y = [.. x.Select(t => 2 / (1 + Math.Exp(-rate * (t - middle))) + constant)];
+
+        var fit = NonlinearRegression.Fit(x, y, (t, p) => S(t, p[0], p[1], p[2]) + constant, initial);
+
+        Assert.InRange(fit.StandardErrorOfParameter(1), fit.Parameters[1] / 2, double.MaxValue);
+        Assert.Equal(rate, fit.Parameters[1], fit.StandardErrorOfParameter(1));
+    }
+
     [Fact]
     public void Intervals_WhenTheCurvePassesThroughEveryPoint_ThrowWherePredictDoesNot()
     {
@@ -475,6 +508,23 @@ public class NonlinearRegressionTests
         }
 
         static Dual Curve(double x, Vector<Dual> p) => p[0] * Dual.Exp(-p[1] * x) + p[2];
+    }
+
+    [Fact]
+    public void Fit_WhenAConstantIsHiddenInTheCurve_CanStopAtTheAnswerAndThrow()
+    {
+        // -3 * exp(-t) + 10000. Written as curve - y = 0, Fit sees only 0, and not that 10000 is rounded. This is the
+        // limit in the remarks. Written as curve = y, the same fit is found
+        double[] x = [0, 1, 2, 3, 4, 5, 6];
+        double[] y = [.. x.Select(t => -3 * Math.Exp(-t) + 10000)];
+        double[] start = [-2.7, 1 / 0.9];
+        static Dual Curve(double t, Vector<Dual> p) => p[0] * Dual.Exp(-p[1] * t) + 10000;
+
+        AssertClose([-3, 1], NonlinearRegression.Fit(x, y, Curve, start).Parameters, 1e-11);
+
+        var error = Assert.Throws<CalculationException>(
+            () => NonlinearRegression.Fit(x, new double[7], (t, p) => Curve(t, p) - y[(int)t], start));
+        Assert.StartsWith("The fit did not converge, and stopped near [-3, 1]", error.Message);
     }
 
     [Fact]
