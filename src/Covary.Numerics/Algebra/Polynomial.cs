@@ -115,24 +115,34 @@ public sealed class Polynomial
     }
 
     /// <summary>
-    /// The definite integral, which is the exact area between the curve and the x axis. Area below the axis counts as
-    /// negative.
+    /// The definite integral, $\int_a^b p(x)\,dx$, which is the area between the curve and the x axis. Area below the
+    /// axis counts as negative.
     /// </summary>
+    /// <remarks>
+    /// This is a formula and not an estimate, so only rounding is left: about $2 \times 10^{-16}$ for each coefficient,
+    /// of the area under $|a_0| + |a_1 x| + \dots + |a_n x^n|$. Digits are lost where those terms cancel, as in
+    /// $x^2 - 2000x + 10^6$ near 1000, which is $(x - 1000)^2$.
+    /// </remarks>
     public double Integral(double from, double to)
     {
         CheckFinite(from, nameof(from));
         CheckFinite(to, nameof(to));
 
-        // x^(i + 1) / (i + 1) has the derivative x^i, so it is the antiderivative. The area is how much that changes:
-        // x^2 from 1 to 2 is 2^3 / 3 - 1^3 / 3 = 7/3
-        var coefficients = new double[Degree + 2];
-        for (var power = 0; power <= Degree; power++)
+        // on two sides of 0, this is the area from 0 to one end less that from 0 to the other
+        if (Math.Sign(from) * Math.Sign(to) < 0) return Integral(0, to) - Integral(0, from);
+
+        // x^3 / 3 has the derivative x^2, so the area under x^2 from a to b is (b^3 - a^3) / 3. Far from 0 that
+        // subtracts two large numbers, so take out b - a first, which leaves the mean height (b^2 + ab + a^2) / 3
+        // Horner's method at a gives the numbers in front of its powers of b, here 1/3, a/3 and a^2/3
+        var coefficient = 0.0;
+        var meanHeight = 0.0;
+        for (var power = Degree; power >= 0; power--)
         {
-            coefficients[power + 1] = _coefficients[power] / (power + 1);
+            coefficient = coefficient * from + _coefficients[power] / (power + 1);
+            meanHeight = meanHeight * to + coefficient;
         }
 
-        var antiderivative = new Polynomial(coefficients);
-        return antiderivative.At(to) - antiderivative.At(from);
+        return (to - from) * meanHeight;
     }
 
     // ----- roots ------
