@@ -171,6 +171,30 @@ public class AxesTests
         Assert.Equal(number.Width, box.Width, 1e-12); // and the line around it is wider
     }
 
+    [Fact]
+    public void ZoomTo_WhenAnAxisGoesToTheEdge_LetsWhatDependsOnThatFade()
+    {
+        // the x axis is in the middle at first, and at the lower edge in the end. Only there is a 0 beside each axis,
+        // and the label is below the numbers and not at the right end
+        var axes = _scene.Axes(x: (-2, 2), y: (-1, 1), xLabel: "x");
+        _scene.Add(axes);
+        _scene.Play(axes.ZoomTo((0, 2), (0, 1)).With(Easing.Linear));
+
+        Assert.Equal([1], OpacitiesOf("x", 0));
+        Assert.Equal([0.25, 0.75], OpacitiesOf("x", 0.75).Order());
+        Assert.Equal([1], OpacitiesOf("x", 1));
+        Assert.Empty(OpacitiesOf("0.0", 0));
+        Assert.All(OpacitiesOf("0.0", 0.999), opacity => Assert.InRange(opacity, 0.99, 1));
+        Assert.Equal([1, 1], OpacitiesOf("0.0", 1));
+
+        double[] OpacitiesOf(string words, double time) =>
+        [
+            .. _scene.PictureAt(time).Pieces.OfType<Silhouette>()
+                .Where(piece => piece.Words == words)
+                .Select(piece => Math.Round(piece.Opacity, 12)),
+        ];
+    }
+
     [Theory]
     [InlineData(1, 3, -3.5)]
     [InlineData(-3, -1, 3.5)]

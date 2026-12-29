@@ -13,10 +13,13 @@ namespace Covary.Animate.Graphs;
 /// <param name="Length">From one end to the other.</param>
 /// <param name="Level">How far it is above the middle or, for the y axis, to the right of it.</param>
 /// <param name="IsVertical">Whether it is the y axis.</param>
-/// <param name="IsCrossed">Whether the other axis goes on past it, so that a number there would be on a line.</param>
+/// <param name="PartCrossed">
+/// 1 if the other axis goes on past it, so that a number there would be on a line, and 0 if not. It is between them on
+/// the way from one to the other.
+/// </param>
 /// <param name="Theme">Says how large words and lines are.</param>
 internal sealed record Ruler(
-    Limits Limits, double Length, double Level, bool IsVertical, bool IsCrossed, Theme Theme)
+    Limits Limits, double Length, double Level, bool IsVertical, double PartCrossed, Theme Theme)
 {
     // the axes are there to help, so they are quieter than what is on them
     private const double LinePerLineWidth = 0.6;
@@ -65,10 +68,16 @@ internal sealed record Ruler(
     /// out, and so is the one where the axes cross. If a graph can run through them, they are in front of it, and each
     /// is on a plate.
     /// </summary>
-    public IEnumerable<Piece> Numbers(double crossing) => Limits.FindMarks(FindStep)
-        .Where(it => !IsCrossed || Math.Abs(it.Tick.Value - crossing) > 1e-9 * Limits.Width)
-        .SelectMany(it => (IsCrossed ? PutInFront(NumberAt(it.Tick)) : [NumberAt(it.Tick)])
-            .Select(piece => piece.Faded(it.Opacity)));
+    public IEnumerable<Piece> Numbers(double crossing)
+    {
+        return Limits.FindMarks(FindStep)
+            .Select(it => (it.Tick, Opacity: it.Opacity * (IsAtCrossing(it.Tick) ? 1 - PartCrossed : 1)))
+            .Where(it => it.Opacity > 0)
+            .SelectMany(it => (PartCrossed > 0 ? PutInFront(NumberAt(it.Tick)) : [NumberAt(it.Tick)])
+                .Select(piece => piece.Faded(it.Opacity)));
+
+        bool IsAtCrossing(Tick tick) => Math.Abs(tick.Value - crossing) <= 1e-9 * Limits.Width;
+    }
 
     /// <summary>A name at 0, 1, 2 and so on, below a line that is that far from the middle.</summary>
     public IEnumerable<Piece> Names(IReadOnlyList<string> names, double level) => names.Index()
@@ -78,18 +87,17 @@ internal sealed record Ruler(
 
     /// <summary>
     /// What the axis is about: above the y axis, and to the right of the x axis or, if that is at the lower edge,
-    /// centered below its numbers.
+    /// centered below its numbers. It fades over from one place to the other.
     /// </summary>
-    public Piece Label(string label)
+    public IEnumerable<Piece> Label(string label)
     {
-        var (at, anchor) = (IsVertical, IsCrossed) switch
-        {
-            (true, _) => (PointAt(1, 0) + (0, LabelGap), Side.Below),
-            (_, true) => (PointAt(1, 0) + (LabelGap, 0), Side.Left),
-            _ => (PointAt(0.5, 0) - (0, MarkLength + Gap + NumberSize), Side.Above),
-        };
+        if (IsVertical) return [WriteAt(PointAt(1, 0) + (0, LabelGap), Side.Below)];
+        var beside = WriteAt(PointAt(1, 0) + (LabelGap, 0), Side.Left);
+        var below = WriteAt(PointAt(0.5, 0) - (0, MarkLength + Gap + NumberSize), Side.Above);
 
-        return Write(label, at, LabelSize, anchor, NumberFamily);
+        return new[] { beside.Faded(PartCrossed), below.Faded(1 - PartCrossed) }.Where(piece => piece.Opacity > 0);
+
+        Silhouette WriteAt(Point at, Side anchor) => Write(label, at, LabelSize, anchor, NumberFamily);
     }
 
     /// <summary>

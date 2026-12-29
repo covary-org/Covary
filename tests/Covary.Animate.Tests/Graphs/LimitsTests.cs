@@ -49,6 +49,20 @@ public class LimitsTests
     }
 
     [Fact]
+    public void FindMarks_WhenAMarkIsAtAnEnd_FadesItInBeforeTheEndGetsThere()
+    {
+        // from 0 to 2 up to 0 to 4, so the 4 is outside of the axis until the very end
+        var (narrow, wide) = (new Limits((0, 2), "x"), new Limits((0, 4), "x"));
+
+        Assert.Equal([0, 0, 0.5], new[] { 0.5, 0.9, 0.978 }.Select(OpacityOfFour), (a, b) => Math.Abs(a - b) < 0.05);
+        Assert.InRange(OpacityOfFour(1 - 1e-6), 0.9999, 1);
+        Assert.Equal(1, OpacityOfFour(1));
+
+        double OpacityOfFour(double t) => Limits.Lerp(narrow, wide, t).FindMarks((_, _) => 1)
+            .SingleOrDefault(it => it.Tick.Value == 4).Opacity;
+    }
+
+    [Fact]
     public void FindMarks_WithEverySecond_CountsFromZero()
     {
         var marks = new Limits((-3, 3), "x").FindMarks((_, _) => 2);

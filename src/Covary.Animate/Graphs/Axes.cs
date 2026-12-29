@@ -125,13 +125,13 @@ public sealed class Axes : FlatCoordinates
         var (crossingX, crossingY) = (_xNames is null ? _x.Now.Nearest(0) : _x.Now.Min, _y.Now.Nearest(0));
         var level = (_y.Now.FractionOf(crossingY) - 0.5) * height;
         var x = new Ruler(
-            _x.Now, width, level, IsVertical: false, IsCrossed: crossingY > _y.Now.Min, Stage.Theme);
+            _x.Now, width, level, IsVertical: false, PartCrossed: _y.Now.PartOf(IsZeroAboveMin), Stage.Theme);
         var y = new Ruler(
             _y.Now,
             height,
             (_x.Now.FractionOf(crossingX) - 0.5) * width,
             IsVertical: true,
-            IsCrossed: crossingX > _x.Now.Min,
+            PartCrossed: _xNames is null ? _x.Now.PartOf(IsZeroAboveMin) : 0,
             Stage.Theme);
 
         List<Piece> pieces = [x.Line, y.Line];
@@ -142,10 +142,12 @@ public sealed class Axes : FlatCoordinates
         }
 
         if (_xNames is not null) pieces.AddRange(x.Names(_xNames, level: -height / 2));
-        if (_xLabel is not null) pieces.Add(x.Label(_xLabel));
-        if (_yLabel is not null) pieces.Add(y.Label(_yLabel));
+        if (_xLabel is not null) pieces.AddRange(x.Label(_xLabel));
+        if (_yLabel is not null) pieces.AddRange(y.Label(_yLabel));
 
         return pieces;
+
+        static bool IsZeroAboveMin(Limits limits) => limits.Nearest(0) > limits.Min;
     }
 
     internal override Drawable CopyShape(Copier copier) =>

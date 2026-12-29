@@ -13,8 +13,8 @@ internal sealed class Limits
     private const double Crowded = 0.3;
     private const double Roomy = 0.7;
 
-    // of the width, for a mark on one of the ends
-    private const double Rounding = 1e-9;
+    // of the width. On the way to others, a mark that is no further outside than this has not quite gone yet
+    private const double RoomOutside = 0.03;
 
     private readonly (Limits From, Limits To, double Fraction)? _way;
 
@@ -69,6 +69,14 @@ internal sealed class Limits
     /// <summary>The value on the axis that is closest to one.</summary>
     public double Nearest(double value) => Math.Clamp(value, Min, Max);
 
+    /// <summary>
+    /// How much one sees of what is only there for some limits, from 0 to 1. On the way between those that have it and
+    /// those that do not, it fades.
+    /// </summary>
+    public double PartOf(Func<Limits, bool> isThere) => _way is var (from, to, fraction)
+        ? double.Lerp(from.PartOf(isThere), to.PartOf(isThere), fraction)
+        : isThere(this) ? 1 : 0;
+
     /// <summary>The marks between the ends, and how much one sees of each, from 0 to 1.</summary>
     /// <param name="every">
     /// Gives the step between those marks that are shown, from the marks of some limits. With 2, every other one is.
@@ -82,16 +90,21 @@ internal sealed class Limits
         string[] old = [.. before.Select(tick => tick.Label)];
         string[] next = [.. after.Select(tick => tick.Label)];
 
-        // what both have stays, the other old ones go, and the other new ones come
+        // what both have stays, the other old ones go, and the other new ones come. One at an end is outside nearly all
+        // of the way
         return before
             .Select(tick => (Tick: tick, Opacity: next.Contains(tick.Label) ? 1 : (1 - fraction) * RoomFor(from)))
             .Concat(after
                 .Where(tick => !old.Contains(tick.Label))
                 .Select(tick => (Tick: tick, Opacity: fraction * RoomFor(to))))
-            .Where(it => it.Opacity > 0 && FractionOf(it.Tick.Value) is >= -Rounding and <= 1 + Rounding);
+            .Select(it => (it.Tick, Opacity: it.Opacity * PartInside(FractionOf(it.Tick.Value))))
+            .Where(it => it.Opacity > 0);
 
         double RoomFor(Limits home) =>
             Math.Clamp((home.Width / Width - Crowded) / (Roomy - Crowded), 0, 1);
+
+        static double PartInside(double fraction) =>
+            Math.Clamp(1 - Math.Max(-fraction, fraction - 1) / RoomOutside, 0, 1);
 
         Tick[] Choose(Limits home)
         {
