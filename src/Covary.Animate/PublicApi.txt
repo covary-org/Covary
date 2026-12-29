@@ -121,6 +121,7 @@ namespace Covary.Animate
         public double Z { get; init; }
         public Covary.Animate.Point Cross(Covary.Animate.Point other) { }
         public double Dot(Covary.Animate.Point other) { }
+        public override string ToString() { }
         public static Covary.Animate.Point Polar(double radius, double angle) { }
         public static Covary.Animate.Point op_Implicit(Covary.Numerics.LinearAlgebra.Vector<double> vector) { }
         public static Covary.Animate.Point op_Implicit(System.Numerics.Complex number) { }

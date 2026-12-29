@@ -1,3 +1,4 @@
+using System.Globalization;
 using Covary.Numerics.LinearAlgebra;
 using Complex = System.Numerics.Complex;
 
@@ -52,6 +53,23 @@ public class PointTests
         Assert.Equal((0, 0, 1), x.Cross(y));
         Assert.Equal((0, 0, -1), y.Cross(x));
         Assert.Equal((-3, 6, -3), new Point(1, 2, 3).Cross((4, 5, 6)));
+    }
+
+    [Fact]
+    public void ToString_WhenAnyCultureIsSet_IsWhatOneWouldWriteInAScript()
+    {
+        var culture = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE"); // which writes 1,5
+        try
+        {
+            Assert.Equal("(3, 3)", new Point(3, 3).ToString());
+            Assert.Equal("at (-1.5, 1E-07)", $"at {new Point(-1.5, 1e-7)}");
+            Assert.Equal("(3, 3, 1)", new Point(3, 3, 1).ToString());
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = culture;
+        }
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Covary.Numerics.LinearAlgebra;
 using Complex = System.Numerics.Complex;
 
@@ -66,6 +67,11 @@ public readonly record struct Point(double X, double Y, double Z = 0)
 
     /// <summary>The place of a complex number in the plane: x + iy is at (x, y).</summary>
     public static implicit operator Point(Complex number) => new(number.Real, number.Imaginary);
+
+    /// <summary>As it is written in a script: (1, 2) or, if the Z is not 0, (1, 2, 3).</summary>
+    public override string ToString() => Z == 0
+        ? string.Create(CultureInfo.InvariantCulture, $"({X}, {Y})")
+        : string.Create(CultureInfo.InvariantCulture, $"({X}, {Y}, {Z})");
 
     /// <summary>Part of the way from one point to another in a straight line, and exactly the second at 1.</summary>
     internal static Point Lerp(Point from, Point to, double t) => new(
