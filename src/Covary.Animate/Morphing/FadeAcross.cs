@@ -4,8 +4,8 @@ using Covary.Animate.Geometry;
 namespace Covary.Animate.Morphing;
 
 /// <summary>
-/// Fades one piece out and another in, while both go from the place of the first to that of the second and take on its
-/// size. This is for words and shapes, which cannot bend into each other.
+/// Fades some pieces out and others in, while all go from the place of the first to that of the second and take on its
+/// size. This is for what cannot bend into each other, such as words and shapes.
 /// </summary>
 internal sealed class FadeAcross : PartialMorph
 {
@@ -24,20 +24,27 @@ internal sealed class FadeAcross : PartialMorph
     public override IEnumerable<(int To, Piece Piece)> At(
         IReadOnlyList<Piece> from, IReadOnlyList<Piece> to, double fraction)
     {
+        var (first, second) = (BoxOf(from), BoxOf(to));
+
+        // what goes is drawn with the last of what comes, on top of the rest
         return
         [
-            (0, Bring(from[0], to[0], fraction).Faded(Leaving(fraction))),
-            (0, Bring(to[0], from[0], 1 - fraction).Faded(Coming(fraction))),
+            .. from.Select(it => (to.Count - 1, Bring(it, first, second, fraction).Faded(Leaving(fraction)))),
+            .. to.Select((it, k) => (k, Bring(it, second, first, 1 - fraction).Faded(Coming(fraction)))),
         ];
+
+        static Box BoxOf(IReadOnlyList<Piece> pieces) => Box.Around([.. pieces.SelectMany(piece => piece.Extent)]);
     }
 
     /// <summary>
     /// A piece a fraction of the way to where another is, and to its size. A shape is stretched to it, and a word is
     /// only made as large as fits.
     /// </summary>
-    public static Piece Bring(Piece piece, Piece other, double fraction)
+    public static Piece Bring(Piece piece, Piece other, double fraction) =>
+        Bring(piece, Box.Around(piece.Extent), Box.Around(other.Extent), fraction);
+
+    private static Piece Bring(Piece piece, Box box, Box target, double fraction)
     {
-        var (box, target) = (Box.Around(piece.Extent), Box.Around(other.Extent));
         var (x, y) = (Ratio(box.Width, target.Width), Ratio(box.Height, target.Height));
         var center = Point.Lerp(box.Center, target.Center, fraction);
 

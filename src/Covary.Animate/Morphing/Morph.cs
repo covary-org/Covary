@@ -8,17 +8,29 @@ namespace Covary.Animate.Morphing;
 /// </summary>
 /// <remarks>
 /// Outlines bend into each other. Letters that two texts have in common go to their new places, and the others fade, as
-/// nobody can read a letter that is half another. For the same reason words fade over to a shape.
+/// nobody can read a letter that is half another. For the same reason words fade over to a shape, and so does a grid,
+/// whose lines are one thing.
 /// </remarks>
 internal sealed class Morph
 {
     private readonly List<PartOnTheWay> _parts = [];
-    private readonly (Type Kind, int Count)[] _from;
-    private readonly (Type Kind, int Count)[] _to;
+    private readonly object[] _from;
+    private readonly object[] _to;
 
-    public Morph(IReadOnlyList<Piece> from, IReadOnlyList<Piece> to)
+    /// <param name="from">What goes.</param>
+    /// <param name="to">What comes.</param>
+    /// <param name="onlyFades">Whether nothing bends or travels, for what is something else in each picture.</param>
+    public Morph(IReadOnlyList<Piece> from, IReadOnlyList<Piece> to, bool onlyFades = false)
     {
         (_from, _to) = (FormOf(from), FormOf(to));
+
+        // one grid turns into another line by line, but not into anything else
+        if (onlyFades || from.All(IsOfGrid) != to.All(IsOfGrid))
+        {
+            PartialMorph fade = from.Concat(to).All(IsText) ? LetterMorph.OnlyFading : new FadeAcross();
+            _parts.Add(new PartOnTheWay(PieceIndex.All(from), PieceIndex.All(to), fade, One, One));
+            return;
+        }
 
         foreach (var (some, others) in ShareByFamily(from, to))
         {
@@ -38,7 +50,7 @@ internal sealed class Morph
     private static OverlappingCopy One { get; } = new(1, IsMain: true);
 
     /// <summary>
-    /// Whether it also holds for these: as many pieces of the same kinds, with as many points and letters.
+    /// Whether it also holds for these: as many pieces of the same kinds, with as many points, and the same letters.
     /// </summary>
     public bool Fits(IReadOnlyList<Piece> from, IReadOnlyList<Piece> to) =>
         FormOf(from).SequenceEqual(_from) && FormOf(to).SequenceEqual(_to);
@@ -78,11 +90,16 @@ internal sealed class Morph
         int Start(int length, int k) => (int)(((long)k * length + count - 1) / count);
     }
 
-    /// <summary>The same for pieces, within each family if both sides have the same ones.</summary>
+    /// <summary>
+    /// The same for pieces, within each family if both sides have the same ones. The pieces of a formula stay together,
+    /// as any of them can go to any place.
+    /// </summary>
     private static IEnumerable<(PieceIndex[] From, PieceIndex[] To)> ShareByFamily(
         IReadOnlyList<Piece> from, IReadOnlyList<Piece> to)
     {
         var (mine, its) = (PieceIndex.All(from), PieceIndex.All(to));
+        if (from.Count > 1 && to.Count > 1 && from.Concat(to).All(IsText)) return [(mine, its)];
+
         var families = from.Select(piece => piece.Family).ToHashSet();
         if (!families.SetEquals(to.Select(piece => piece.Family))) return Share(mine, its);
 
@@ -94,22 +111,43 @@ internal sealed class Morph
     private void AddPairs(
         PieceIndex[] some, PieceIndex[] others, IReadOnlyList<Piece> from, IReadOnlyList<Piece> to)
     {
-        foreach (var (first, second) in Share(some, others))
+        foreach (var (one, other) in Share(some, others))
         {
-            // of several, the one in the middle has the shortest way
-            foreach (var a in first)
+            // each has a part of its own, or all are copies. Of several, the one in the middle has the shortest way
+            var (first, second) = (CutLine(one, from, other, to), CutLine(other, to, one, from));
+            var isAlone = first.Length == second.Length;
+            foreach (var (a, b) in isAlone ? first.Zip(second) : first.SelectMany(_ => second, (a, b) => (a, b)))
             {
-                foreach (var b in second)
-                {
-                    _parts.Add(new PartOnTheWay(
-                        [a],
-                        [b],
-                        PartialMorph.Between(a.In(from), b.In(to)),
-                        OfFirst: new OverlappingCopy(second.Length, IsMain: b == second[second.Length / 2]),
-                        OfSecond: new OverlappingCopy(first.Length, IsMain: a == first[first.Length / 2])));
-                }
+                _parts.Add(new PartOnTheWay(
+                    [a],
+                    [b],
+                    PartialMorph.Between(a.In(from), b.In(to)),
+                    OfFirst: isAlone ? One : new OverlappingCopy(second.Length, IsMain: b == second[second.Length / 2]),
+                    OfSecond: isAlone ? One : new OverlappingCopy(first.Length, IsMain: a == first[first.Length / 2])));
             }
         }
+    }
+
+    /// <summary>
+    /// A line in as many parts as several shapes turn into it, or come out of it, so that each has its own. Several
+    /// lines keep it whole, as one sees the way of each.
+    /// </summary>
+    private static PieceIndex[] CutLine(
+        PieceIndex[] one, IReadOnlyList<Piece> pieces, PieceIndex[] several, IReadOnlyList<Piece> others)
+    {
+        if (several.Length == 1 || one is not [var only] || only.In(pieces) is not Line line
+            || several.Any(index => index.In(others) is Line))
+        {
+            return one;
+        }
+
+        var whole = new MeasuredLine(line.Points, isClosed: false);
+        double count = several.Length;
+
+        return
+        [
+            .. several.Select((_, k) => only with { Places = [.. whole.PlacesBetween(k / count, (k + 1) / count)] }),
+        ];
     }
 
     /// <summary>The letters of a text one by one, so that each of several shapes gets some of them.</summary>
@@ -126,7 +164,7 @@ internal sealed class Morph
     /// </summary>
     private static bool AreCopies(Piece[] first, Piece[] second)
     {
-        if (first.Length == second.Length) return false;
+        if (first.Length > 1 == second.Length > 1) return false;
         var letters = new LetterMorph(first, second);
 
         return second.Length > 1
@@ -137,15 +175,18 @@ internal sealed class Morph
 
     private static bool IsText(Piece piece) => piece is Silhouette;
 
-    private static (Type, int)[] FormOf(IReadOnlyList<Piece> pieces) =>
+    private static bool IsOfGrid(Piece piece) => piece.Family != 0;
+
+    // how many points there are, or which letters. The same letter has the same lines wherever it is
+    private static object[] FormOf(IReadOnlyList<Piece> pieces) =>
     [
-        .. pieces.Select(piece => (piece.GetType(), piece switch
+        .. pieces.SelectMany(piece => piece switch
         {
-            Line line => line.Points.Count,
-            Area area => area.Corners.Count,
-            Silhouette text => text.Parts.Count,
-            _ => 1,
-        })),
+            Line line => [typeof(Line), line.Points.Count],
+            Area area => [typeof(Area), area.Corners.Count],
+            Silhouette text => [typeof(Silhouette), .. text.Parts.Select(part => part.Lines)],
+            _ => (object[])[piece.GetType()],
+        }),
     ];
 
     /// <summary>What a part of the pieces turns into, and whether those are one of several copies.</summary>

@@ -9,35 +9,56 @@ namespace Covary.Animate.Staging;
 /// </summary>
 internal static class Pairing
 {
-    /// <summary>Pairs members with members, until there is only one thing left on a side.</summary>
+    /// <summary>
+    /// Pairs members with members, until there is only one thing left on a side. The pieces of a formula stay
+    /// together, as their letters say which word goes where.
+    /// </summary>
+    /// <param name="first">What goes.</param>
+    /// <param name="second">What comes.</param>
+    /// <param name="leaves">What is there of the first. Some members may not have come in yet, or be gone.</param>
     public static IEnumerable<(Drawable[] From, Drawable[] To)> Of(
-        Drawable[] from, Drawable[] to, IReadOnlySet<Drawable> leaves)
+        Drawable first, Drawable second, IReadOnlySet<Drawable> leaves)
     {
-        // some members may not have come in yet, or be gone already
-        Drawable[][] mine = [.. from.Select(it => MembersOf(it, leaves.Contains))];
-        Drawable[][] its = [.. to.Select(it => MembersOf(it, _ => true))];
-        var count = mine.Concat(its).Select(members => members.Length).Distinct().ToArray();
+        return Pair([first], [second]);
 
-        // one card into three: its picture goes to the pictures of all three, and its words to all words
-        if ((from.Length == 1 || to.Length == 1) && count is [> 0 and var same])
+        IEnumerable<(Drawable[] From, Drawable[] To)> Pair(Drawable[] from, Drawable[] to)
         {
-            return Enumerable.Range(0, same).SelectMany(k => Of(
-                [.. mine.Select(members => members[k])], [.. its.Select(members => members[k])], leaves));
+            Drawable[] mine = [.. from.SelectMany(it => it.Contents.Leaves).Where(leaves.Contains)];
+            Drawable[] its = [.. to.SelectMany(it => it.Contents.Leaves)];
+            if (mine.Concat(its).All(leaf => leaf is Text)) return [(mine, its)];
+
+            // one card into a row of them: only the row is taken apart, so that the card goes to each
+            var (some, others) = (MembersOf(from), MembersOf(to));
+            var (isRow, isOtherRow) = (IsRow(some), IsRow(others));
+            if (isRow != isOtherRow) return Pair(isRow ? some[0] : from, isOtherRow ? others[0] : to);
+
+            // then its picture goes to the pictures of all, and its words to all words
+            if ((from.Length == 1 || to.Length == 1)
+                && some.Concat(others).Select(members => members.Length).Distinct().ToArray() is [> 0 and var count])
+            {
+                return Enumerable.Range(0, count).SelectMany(
+                    k => Pair([.. some.Select(members => members[k])], [.. others.Select(members => members[k])]));
+            }
+
+            if (some is [{ Length: > 0 } only]) from = only;
+            if (others is [{ Length: > 0 } single]) to = single;
+
+            return from.Length > 1 && to.Length > 1
+                ? Morph.Share(from, to).SelectMany(both => Pair(both.From, both.To))
+                : [(mine, its)];
         }
 
-        if (from.Length == 1 && mine[0].Length > 0) from = mine[0];
-        if (to.Length == 1 && its[0].Length > 0) to = its[0];
-        if (from.Length > 1 && to.Length > 1)
-            return Morph.Share(from, to).SelectMany(both => Of(both.From, both.To, leaves));
-
-        return
+        Drawable[][] MembersOf(Drawable[] all) =>
         [
-            ([.. from.SelectMany(it => it.Contents.Leaves).Where(leaves.Contains)],
-                [.. to.SelectMany(it => it.Contents.Leaves)]),
+            .. all.Select(it => it is Group group
+                ? group.Members.Where(member => member.Contents.Leaves.Any(IsThere)).ToArray()
+                : []),
         ];
 
-        static Drawable[] MembersOf(Drawable drawable, Func<Drawable, bool> isWanted) => drawable is Group group
-            ? [.. group.Members.Where(member => member.Contents.Leaves.Any(isWanted))]
-            : [];
+        // all of the second is there once it has come
+        bool IsThere(Drawable leaf) => leaves.Contains(leaf) || !first.Contents.Leaves.Contains(leaf);
+
+        static bool IsRow(Drawable[][] members) =>
+            members is [{ Length: > 0 } only] && only.All(member => member is Group);
     }
 }

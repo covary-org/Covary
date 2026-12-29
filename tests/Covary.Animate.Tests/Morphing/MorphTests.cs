@@ -8,6 +8,7 @@ namespace Covary.Animate.Tests.Morphing;
 public class MorphTests
 {
     private static readonly SceneColor Glass = SceneColor.Blue.WithOpacity(0.5);
+    private static readonly Stroke Thin = new(SceneColor.Ink, 1);
 
     [Theory]
     [InlineData(5, 3, "2 2 1", "1 1 1")]
@@ -247,15 +248,72 @@ public class MorphTests
     }
 
     [Fact]
+    public void At_FromAGridToAShape_FadesItAsOneThing()
+    {
+        Piece[] grid = [.. Enumerable.Range(0, 5).Select(k => new Line([(k, 0), (k, 4)], Thin) { Family = 1 })];
+        Piece[] circle = [new Disc((10, 2), 1, SceneColor.Blue)];
+
+        foreach (var (from, to, fraction) in new[] { (grid, circle, 0.3), (circle, grid, 0.7) })
+        {
+            // each line only once, and closer together as all of them become 2 wide
+            var lines = new Morph(from, to).At(from, to, fraction).Select(it => it.Piece).Where(it => it.Opacity > 0);
+            Assert.Equal(5, lines.Count());
+            Assert.All(lines, it => Assert.Equal(0.5, it.Opacity, 1e-12));
+            Near.Equal(new Box(2.7, 0.3, 6.1, 3.7), Box.Around([.. lines.SelectMany(it => it.Extent)]));
+        }
+    }
+
+    [Fact]
+    public void At_FromSeveralSpotsToOneLine_GivesEachAPartOfIt()
+    {
+        Piece[] spots = [.. Enumerable.Range(0, 4).Select(k => new Disc((k, 5), 0.1, SceneColor.Red))];
+        Piece[] arrow = [new Line([(0, 0), (4, 0), (4, 4)], Thin, HeadSize: 1)];
+
+        // nearly there, the parts are 2 long and follow each other. Only the last has the head
+        var parts = new Morph(spots, arrow).At(spots, arrow, 0.9999).Select(it => it.Piece).ToArray();
+        var boxes = parts.OfType<Area>().Select(it => Box.Around([.. it.Corners.Select(Round)]));
+        Assert.Equal([new Box(0, 0, 2, 0), new Box(2, 0, 4, 0), new Box(4, 0, 4, 2), new Box(4, 2, 4, 4)], boxes);
+        Assert.Equal([(4, 2), (4, 4)], Assert.Single(parts.OfType<Line>()).Points.Select(Round));
+
+        // the line goes on moving after that has been found out
+        Piece[] longer = [new Line([(0, 0), (8, 0), (8, 1)], Thin)];
+        var back = new Morph(longer, spots).At([new Line([(0, 1), (8, 1), (8, 2)], Thin)], spots, 0.0001);
+        Assert.All(back, it => Assert.InRange(Box.Around(it.Piece.Extent).Bottom, 0.999, 2));
+
+        // several lines keep it whole
+        Piece[] lines = [.. Enumerable.Range(0, 3).Select(k => new Line([(0, k), (4, k)], Thin))];
+        Assert.All(
+            new Morph(lines, longer).At(lines, longer, 0.9999),
+            it => Assert.Equal(8, Box.Around(it.Piece.Extent).Width, 1e-2));
+
+        static Point Round(Point point) => (Math.Round(point.X, 2) + 0.0, Math.Round(point.Y, 2) + 0.0);
+    }
+
+    [Fact]
+    public void At_ForPiecesOfAFormula_CarriesEachToItsNewPlace()
+    {
+        Piece[] first = [.. "y-c=mx".Select((letter, k) => Words($"{letter}", (k, 2)))];
+        Piece[] second = [.. "y=mx+c".Select((letter, k) => Words($"{letter}", (k, 0)))];
+
+        var full = new Morph(first, second).At(first, second, 0.5).Where(it => it.Piece.Opacity == 1 && IsSeen(it));
+
+        // y stays, and =, m and x go two to the left
+        Assert.Equal(
+            [(0, (0, 1)), (1, (2, 1)), (2, (3, 1)), (3, (4, 1))],
+            full.Select(it => (it.To, Box.Around(it.Piece.Extent).Center)));
+    }
+
+    [Fact]
     public void Fits_WhenTheyOnlyMove_IsTrueAndOtherwiseNot()
     {
         Piece[] first = [new Disc((0, 0), 1, Glass), Words("ab", (0, 0))];
         Piece[] second = [new Line([(0, 0), (1, 0)], new Stroke(Glass, 1)), Words("c", (0, 0))];
         var morph = new Morph(first, second);
 
-        Assert.True(morph.Fits([new Disc((5, 5), 2, SceneColor.Red), Words("xy", (3, 3))], second));
+        Assert.True(morph.Fits([new Disc((5, 5), 2, SceneColor.Red), Words("ab", (3, 3))], second));
         Assert.False(morph.Fits([first[0]], second));
         Assert.False(morph.Fits([first[0], Words("abc", (0, 0))], second));
+        Assert.False(morph.Fits([first[0], Words("ac", (0, 0))], second));
         Assert.False(morph.Fits(first, [new Line([(0, 0), (1, 0), (2, 0)], new Stroke(Glass, 1)), second[1]]));
         Assert.False(morph.Fits(second, first));
     }

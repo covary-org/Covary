@@ -18,6 +18,11 @@ internal sealed class LetterMorph : PartialMorph
     public LetterMorph(IReadOnlyList<Piece> from, IReadOnlyList<Piece> to) =>
         _traveling = [.. FindRuns(LettersOf(from), LettersOf(to)).SelectMany(run => run)];
 
+    private LetterMorph() => _traveling = [];
+
+    /// <summary>One in which all letters fade, whatever the texts say.</summary>
+    public static LetterMorph OnlyFading { get; } = new();
+
     /// <summary>Whether letters go to one of the second texts, by its number.</summary>
     public bool HasAnyTo(int text) => _traveling.Any(it => it.To.Text == text);
 

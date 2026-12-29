@@ -32,7 +32,7 @@ internal sealed class Transformation
     {
         _stage = stage;
         _timing = timing;
-        _pairs = [.. Pairing.Of([first], [second], leaves)];
+        _pairs = [.. Pairing.Of(first, second, leaves)];
         _morphs = new LastResult<int, Morph[]>(_ => FindMorphs());
     }
 
@@ -86,9 +86,10 @@ internal sealed class Transformation
             foreach (var part in to.SelectMany(leaf => leaf.Contents.Parts))
                 drawn[part] = new StandIn([], LayerOf(fraction < 0.5 && first.Length > 0 ? first[^1].Part : part));
 
-            // a function can give something of another kind each time, and a plane more or fewer lines
+            // a function can give something else each time, such as a number that counts. With new pairs for each
+            // picture, a digit that happens to match would jump to where it goes
             var (mine, its) = (PiecesOf(first), PiecesOf(second));
-            var morph = found.Fits(mine, its) ? found : new Morph(mine, its);
+            var morph = found.Fits(mine, its) ? found : new Morph(mine, its, onlyFades: true);
             foreach (var (k, piece) in morph.At(mine, its, fraction).Where(it => it.Piece.Opacity > 0))
                 drawn[second.Length > 0 ? second[k].Part : to[0].Contents.Parts.First()].Pieces.Add(piece);
         }

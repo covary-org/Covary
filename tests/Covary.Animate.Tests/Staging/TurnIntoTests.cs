@@ -261,6 +261,25 @@ public class TurnIntoTests
     }
 
     [Fact]
+    public void TurnInto_ForANumberThatCounts_LetsNoDigitJump()
+    {
+        var x = _scene.Number(0);
+        var counter = _scene.Text((-4, 0), () => $"{x:F0}");
+        _scene.Add(counter);
+        _scene.Play(counter.TurnInto(_scene.Text((4, 0), "42")).With(Easing.Linear), x.To(42).With(Easing.Linear));
+
+        // all go in one line, also where the counter happens to have a 4 or a 2, as at 0.1 and 0.5
+        for (var time = 0.02; time < 1; time += 0.02)
+        {
+            foreach (var word in _scene.PictureAt(time).Pieces.OfType<Silhouette>())
+            {
+                Assert.Equal(-4 + 8 * time, word.Place.Center.X, 1e-6);
+                Assert.InRange(word.Opacity, 0, 0.99);
+            }
+        }
+    }
+
+    [Fact]
     public void TurnInto_ForAPlane_FadesWhatIsOnIt()
     {
         var plane = _scene.Plane((-1, 1), (-1, 1));
@@ -284,14 +303,14 @@ public class TurnIntoTests
     }
 
     [Fact]
-    public void TurnInto_WhenALiveGivesAnotherKind_IsStillBothAtItsEnds()
+    public void TurnInto_WhenALiveGivesAnotherKind_FadesFromThenOn()
     {
         var x = _scene.Number(0);
         var live = _scene.Live(() => x < 0.5 ? _scene.Dot((0, 0)) : _scene.Rectangle((0, 0), 1 + x, 1));
         _scene.Add(live);
         _scene.Play(live.TurnInto(_circle), x.To(1));
 
-        foreach (var time in new[] { 0.1, 0.49, 0.51, 0.9 }) Assert.Single(_scene.PictureAt(time).Pieces);
+        Assert.Equal([1, 1, 2, 1], new[] { 0.1, 0.49, 0.51, 0.9 }.Select(time => _scene.PictureAt(time).Pieces.Count));
         Assert.Equal([_circle], _scene.Shown);
     }
 
