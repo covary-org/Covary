@@ -31,10 +31,14 @@ public static class Derivative
     /// has values that far out.
     /// </param>
     /// <remarks>
-    /// Detail finer than about an eighth of largestStep can be missed. A slope that is small beside $|f(x)| / h$, where
-    /// h is largestStep, keeps fewer digits: 5 at $10^{-8}$ of it and 4 at $3 \times 10^{-9}$, and below that it can
-    /// throw. It is given as 0 if f moves by at most two gaps between doubles, or if rounding hides it and slopes
-    /// further out are $10^7$ times larger.
+    /// Detail finer than about an eighth of largestStep can be missed, and then the slope is that of the curve without
+    /// it. A slope that is small beside $|f(x)| / h$, where h is largestStep, keeps fewer digits: 5 at $10^{-8}$ of it
+    /// and 4 at $3 \times 10^{-9}$, and below that it can throw. It is given as 0 if f moves by at most two gaps
+    /// between doubles, or if rounding hides it and slopes further out are $10^7$ times larger.
+    /// <para>
+    /// Far from 0, f can round x itself, as in $\sin(2 \pi t)$ for a large t. Then the slope keeps about 6 digits if
+    /// largestStep is $10^{-7} |x|$, 4 at $10^{-9} |x|$, and below that it can throw. Count x from a point nearby.
+    /// </para>
     /// <para>
     /// Calculate f in double, and without large numbers that cancel: rounding can hide the slope of a float, or of
     /// <c>1e9 + Math.Sin(x) - 1e9</c>. This usually throws, but the estimates can agree by accident, and then the slope
@@ -44,8 +48,8 @@ public static class Derivative
     /// </remarks>
     /// <exception cref="CalculationException">
     /// The estimates do not agree, as at a corner or a jump. They may differ by $10^{-7}$ of the steepest slope nearby,
-    /// and by up to $10^{-4}$ of the slope at x where $f(x)$ is large beside it. Or the rounding of f hides the
-    /// slope, or f is not finite at a point it uses.
+    /// and by up to $10^{-4}$ of the slope at x where $f(x)$ is large beside it or x is far from 0. Or the rounding of
+    /// f hides the slope, or f is not finite at a point it uses.
     /// </exception>
     public static double At(Func<double, double> f, double x, double largestStep) =>
         At(f, x, largestStep, allowedError: 0);
@@ -68,6 +72,7 @@ public static class Derivative
         var steepest = new double[MostSteps]; // the steeper side at each step, before extrapolation
         var lastVisible = 0; // the shortest step where f moved by clearly more than its rounding error
         double? largestHidden = null; // set if rounding could hide a slope as large as this
+        double? withRoundedX = null; // the first slope that agrees as far as the rounding of x allows
         double[] left = [];
         double[] right = [];
 
@@ -109,6 +114,14 @@ public static class Derivative
                 if (slopeError <= AccuracyBesideRounding * Math.Abs(slope)) allowed = Math.Max(allowed, slopeError);
                 else if (HaveConverged(previousLeft, left, previousRight, right, slopeError))
                     largestHidden ??= Math.Abs(slope) + slopeError;
+
+                // f can round x as well, by up to half a gap between doubles. At t = 1e6 that moves sin(2 * pi * t) by
+                // 4e-10, and then the slopes agree to fewer digits. But t - 1e6 is exact, so first look for a slope
+                // with all its digits at the shorter steps
+                var errorWithX = slopeError + 10 * (Rounding.GapAt(x) / 2) * steepest[i] / step;
+                if (errorWithX <= AccuracyBesideRounding * Math.Abs(slope)
+                    && HaveConverged(previousLeft, left, previousRight, right, Math.Max(allowed, errorWithX)))
+                    withRoundedX ??= slope;
             }
 
             // dividing by a shorter step makes rounding matter more, and then agreement proves nothing
@@ -123,15 +136,19 @@ public static class Derivative
         // more if f is flatter. With any slope at x itself they would stop shrinking
         if (steepest[lastVisible] < Accuracy * steepest[Math.Max(0, lastVisible - 12)]) return 0;
 
+        if (withRoundedX is { } found) return found;
+
         if (largestHidden is { } hidden)
             throw new CalculationException(
                 $"The estimates of f'({x}) do not converge: the rounding of f({x}) = {valueAtX} could hide a slope " +
                 $"as large as {hidden:G2}. Take a large constant out of f, or use a longer largestStep");
 
+        // below this step, the rounding of x is more than the slopes may differ by
+        var isFar = 10 * Rounding.GapAt(x) > Accuracy * largestStep / 8;
+        var advice = isFar ? "Count x from a point nearby" : $"Use a largestStep well below {largestStep}";
         throw new CalculationException(
             $"The estimates of f'({x}) do not converge: {left[^1]:G6} from the left and {right[^1]:G6} from the " +
-            $"right. Use a largestStep well below {largestStep}, unless f has a corner or a jump, or is rounded, as " +
-            "a float is");
+            $"right. {advice}, unless f has a corner or a jump, or is rounded, as a float is");
     }
 
     /// <summary>Whether the best estimate has stopped moving on each side, and both sides agree.</summary>

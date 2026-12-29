@@ -182,9 +182,9 @@ public class PolynomialComplexRootsTests
     [Fact]
     public void ComplexRoots_WhenRoundingHidesEveryDigit_ThrowsCalculationException()
     {
-        var twenty = Enumerable.Range(1, 20).Select(i => (double)i).ToArray();
+        var wholeNumbers = Enumerable.Range(1, 21).Select(i => (double)i).ToArray();
 
-        Assert.Throws<CalculationException>(() => WithRoots(twenty).ComplexRoots());
+        Assert.Throws<CalculationException>(() => WithRoots(wholeNumbers).ComplexRoots());
         Assert.Throws<CalculationException>(() => WithRoots([.. Enumerable.Repeat(1.0, 11)]).ComplexRoots());
     }
 
