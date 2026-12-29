@@ -1,0 +1,303 @@
+# The signs that are not letters, for SymbolTable.cs and make_font_data.py. Each line has the character, the class of
+# its atom, which decides the space around it, and the commands for it, without their backslash. If a character has
+# several lines, somebody who types it gets the first.
+
+# Greek letters, whose capitals are upright
+α ordinary alpha
+β ordinary beta
+γ ordinary gamma
+δ ordinary delta
+ϵ ordinary epsilon
+ε ordinary varepsilon
+ζ ordinary zeta
+η ordinary eta
+θ ordinary theta
+ϑ ordinary vartheta
+ι ordinary iota
+κ ordinary kappa
+ϰ ordinary varkappa
+λ ordinary lambda
+μ ordinary mu
+ν ordinary nu
+ξ ordinary xi
+ο ordinary omicron
+π ordinary pi
+ϖ ordinary varpi
+ρ ordinary rho
+ϱ ordinary varrho
+σ ordinary sigma
+ς ordinary varsigma
+τ ordinary tau
+υ ordinary upsilon
+ϕ ordinary phi
+φ ordinary varphi
+χ ordinary chi
+ψ ordinary psi
+ω ordinary omega
+Α ordinary Alpha
+Β ordinary Beta
+Γ ordinary Gamma
+Δ ordinary Delta
+Ε ordinary Epsilon
+Ζ ordinary Zeta
+Η ordinary Eta
+Θ ordinary Theta
+Ι ordinary Iota
+Κ ordinary Kappa
+Λ ordinary Lambda
+Μ ordinary Mu
+Ν ordinary Nu
+Ξ ordinary Xi
+Ο ordinary Omicron
+Π ordinary Pi
+Ρ ordinary Rho
+Σ ordinary Sigma
+Τ ordinary Tau
+Υ ordinary Upsilon
+Φ ordinary Phi
+Χ ordinary Chi
+Ψ ordinary Psi
+Ω ordinary Omega
+
+# signs that are spaced like a letter
+. ordinary
+/ ordinary
+\ ordinary backslash
+@ ordinary
+" ordinary
+| ordinary vert
+‖ ordinary | Vert
+% ordinary %
+# ordinary #
+$ ordinary $
+& ordinary &
+_ ordinary _
+∞ ordinary infty
+∂ ordinary partial
+∇ ordinary nabla
+∀ ordinary forall
+∃ ordinary exists
+∄ ordinary nexists
+∅ ordinary emptyset varnothing
+ℏ ordinary hbar
+ℓ ordinary ell
+ℜ ordinary Re
+ℑ ordinary Im
+ℵ ordinary aleph
+℘ ordinary wp
+⊤ ordinary top
+∠ ordinary angle
+∡ ordinary measuredangle
+△ ordinary triangle
+□ ordinary square Box
+■ ordinary blacksquare
+¬ ordinary neg lnot
+′ ordinary prime
+° ordinary degree
+♠ ordinary spadesuit
+♡ ordinary heartsuit
+♢ ordinary diamondsuit
+♣ ordinary clubsuit
+♭ ordinary flat
+♮ ordinary natural
+♯ ordinary sharp
+√ ordinary surd
+𝚤 ordinary imath
+𝚥 ordinary jmath
+
+# operations between two things
++ binary
+− binary
+± binary pm
+∓ binary mp
+× binary times
+÷ binary div
+⋅ binary cdot
+∗ binary ast
+⋆ binary star
+∘ binary circ
+• binary bullet
+⊕ binary oplus
+⊖ binary ominus
+⊗ binary otimes
+⊘ binary oslash
+⊙ binary odot
+∩ binary cap
+∪ binary cup
+⊎ binary uplus
+⊓ binary sqcap
+⊔ binary sqcup
+∖ binary setminus
+∧ binary wedge land
+∨ binary vee lor
+⊻ binary veebar
+† binary dagger
+‡ binary ddagger
+⋄ binary diamond
+▷ binary triangleright
+◁ binary triangleleft
+⋉ binary ltimes
+⋊ binary rtimes
+≀ binary wr
+⨿ binary amalg
+
+# relations
+= relation
+< relation lt
+> relation gt
+∶ relation
+≤ relation le leq
+≥ relation ge geq
+⩽ relation leqslant
+⩾ relation geqslant
+≠ relation ne neq
+≡ relation equiv
+≈ relation approx
+∼ relation sim
+≃ relation simeq
+≅ relation cong
+≊ relation approxeq
+∝ relation propto varpropto
+≪ relation ll
+≫ relation gg
+≲ relation lesssim
+≳ relation gtrsim
+≺ relation prec
+≻ relation succ
+⪯ relation preceq
+⪰ relation succeq
+≍ relation asymp
+≐ relation doteq
+≜ relation triangleq
+≔ relation coloneqq
+≕ relation eqqcolon
+∈ relation in
+∉ relation notin
+∋ relation ni
+⊂ relation subset
+⊃ relation supset
+⊆ relation subseteq
+⊇ relation supseteq
+⊊ relation subsetneq
+⊋ relation supsetneq
+⊏ relation sqsubset
+⊐ relation sqsupset
+⊑ relation sqsubseteq
+⊒ relation sqsupseteq
+∣ relation mid
+∤ relation nmid
+∥ relation parallel
+∦ relation nparallel
+⟂ relation perp
+⊢ relation vdash
+⊣ relation dashv
+⊨ relation vDash
+⊧ relation models
+∴ relation therefore
+∵ relation because
+≮ relation nless
+≯ relation ngtr
+≰ relation nleq
+≱ relation ngeq
+≁ relation nsim
+≇ relation ncong
+≉ relation napprox
+≢ relation nequiv
+⊄ relation nsubset
+⊅ relation nsupset
+⊈ relation nsubseteq
+⊉ relation nsupseteq
+⋈ relation bowtie
+
+# signs of both kinds
+⊥ ordinary bot
+
+# arrows
+→ relation to rightarrow
+← relation gets leftarrow
+↔ relation leftrightarrow
+⇒ relation Rightarrow
+⇐ relation Leftarrow
+⇔ relation Leftrightarrow
+⟶ relation longrightarrow
+⟵ relation longleftarrow
+⟷ relation longleftrightarrow
+⟹ relation Longrightarrow
+⟸ relation Longleftarrow
+⟺ relation Longleftrightarrow
+↦ relation mapsto
+⟼ relation longmapsto
+↪ relation hookrightarrow
+↩ relation hookleftarrow
+↠ relation twoheadrightarrow
+↣ relation rightarrowtail
+⇀ relation rightharpoonup
+⇁ relation rightharpoondown
+↼ relation leftharpoonup
+↽ relation leftharpoondown
+⇌ relation rightleftharpoons
+↑ relation uparrow
+↓ relation downarrow
+↕ relation updownarrow
+⇑ relation Uparrow
+⇓ relation Downarrow
+⇕ relation Updownarrow
+↗ relation nearrow
+↘ relation searrow
+↖ relation nwarrow
+↙ relation swarrow
+↛ relation nrightarrow
+↚ relation nleftarrow
+⇏ relation nRightarrow
+⇎ relation nLeftrightarrow
+⇝ relation rightsquigarrow leadsto
+
+# brackets
+( opening
+[ opening lbrack
+{ opening { lbrace
+⟨ opening langle
+⌊ opening lfloor
+⌈ opening lceil
+⟦ opening llbracket
+| opening lvert
+‖ opening lVert
+) closing
+] closing rbrack
+} closing } rbrace
+⟩ closing rangle
+⌋ closing rfloor
+⌉ closing rceil
+⟧ closing rrbracket
+| closing rvert
+‖ closing rVert
+! closing
+? closing
+
+# punctuation, and dots, which have a little space on both sides
+, punctuation
+; punctuation
+: punctuation
+… inner ldots dotsc hdots
+⋯ inner cdots dotsb dotsm
+⋮ relation vdots
+⋱ inner ddots
+
+# large signs. The limits of the first kind go above and below it
+∑ operator sum
+∏ operator prod
+∐ operator coprod
+⋃ operator bigcup
+⋂ operator bigcap
+⋁ operator bigvee
+⋀ operator bigwedge
+⨁ operator bigoplus
+⨂ operator bigotimes
+⨀ operator bigodot
+⨆ operator bigsqcup
+⨄ operator biguplus
+∫ integral int
+∬ integral iint
+∭ integral iiint
+∮ integral oint
+∯ integral oiint
