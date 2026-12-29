@@ -12,6 +12,9 @@ internal sealed class Properties(string owner, Clock clock, ShortMemory memory, 
     // the functions that say now what some of them are
     private readonly List<Binding> _bindings = [];
 
+    /// <summary>For messages, such as Dot.</summary>
+    public string Owner => owner;
+
     /// <summary>
     /// What is being set on the thing, if a function is running that was given it. Null at any other time.
     /// </summary>

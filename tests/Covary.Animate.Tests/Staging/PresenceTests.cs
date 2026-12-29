@@ -193,7 +193,7 @@ public class PresenceTests
         _scene.Play(circle.Grow().With(overshoot), _dot.FadeIn().With(overshoot));
 
         var error = Assert.Throws<InvalidOperationException>(() => _scene.PictureAt(0.75));
-        Assert.Contains("Dot.Appearance.Opacity", error.Message);
+        Assert.Contains("The easing takes Dot.Opacity out of its range at 0.75 s. Dot.Opacity must be", error.Message);
 
         Assert.Equal(1.125, _scene.At(0.75, () => circle.Presence.Now.Grown));
     }

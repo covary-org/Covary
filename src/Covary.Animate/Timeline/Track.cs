@@ -252,7 +252,7 @@ internal sealed class Track<T>(
         catch (ArgumentException error)
         {
             throw new InvalidOperationException(
-                $"The easing takes {name} out of its range at {time}. {error.Message}", error);
+                $"The easing takes {error.ParamName} out of its range at {time}. {error.Message}", error);
         }
     }
 

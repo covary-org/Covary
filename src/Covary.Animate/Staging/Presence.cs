@@ -9,7 +9,8 @@ namespace Covary.Animate.Staging;
 internal sealed class Presence(Drawable drawable, Properties properties)
 {
     private readonly Track<Appearance> _appearance =
-        properties.Add("Appearance", Appearance.Gone, (_, to, _) => to, Appearance.Check);
+        properties.Add(
+            "Appearance", Appearance.Gone, (_, to, _) => to, (it, _) => Appearance.Check(it, properties.Owner));
 
     // the last time it was told to come or to go, or null if it never was
     private Timing? _latest;

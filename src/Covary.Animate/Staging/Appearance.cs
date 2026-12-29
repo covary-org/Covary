@@ -52,11 +52,12 @@ internal readonly record struct Appearance(
     /// <summary>For what comes or goes in no time.</summary>
     public static Appearance AtOnce(Appearance full, double _) => full;
 
-    public static void Check(Appearance appearance, string name)
+    /// <summary>Throws if an easing has gone too far, and names what a script would call it.</summary>
+    public static void Check(Appearance appearance, string owner)
     {
-        ValueChecks.CheckFromZeroToOne(appearance.Opacity, $"{name}.Opacity");
-        ValueChecks.CheckFromZeroToOne(appearance.Drawn, $"{name}.Drawn");
-        ValueChecks.CheckNotNegative(appearance.Grown, $"{name}.Grown");
+        ValueChecks.CheckFromZeroToOne(appearance.Opacity, $"{owner}.{nameof(Drawable.Opacity)}");
+        ValueChecks.CheckFromZeroToOne(appearance.Drawn, $"{owner}.{nameof(Drawable.Draw)}");
+        ValueChecks.CheckNotNegative(appearance.Grown, $"{owner}.{nameof(Drawable.Grow)}");
     }
 }
 
