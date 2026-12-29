@@ -112,10 +112,10 @@ public class TexReaderErrorTests
         string Nest(int depth) => string.Concat(Enumerable.Repeat(open, depth)) + "x"
             + string.Concat(Enumerable.Repeat(close, depth));
 
-        Assert.NotEmpty(new Formula(Nest(50)).Marks);
+        Assert.NotEmpty(new Formula(Nest(30)).Marks);
 
-        var error = Assert.Throws<FormatException>(() => new Formula(Nest(51)));
-        Assert.Contains("More than 50 things are nested", error.Message);
+        var error = Assert.Throws<FormatException>(() => new Formula(Nest(31)));
+        Assert.Contains("More than 30 things are nested", error.Message);
         Assert.Throws<FormatException>(() => new Formula(Nest(100_000)));
     }
 }

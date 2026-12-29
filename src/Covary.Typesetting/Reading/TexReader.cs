@@ -11,7 +11,7 @@ internal sealed partial class TexReader
 {
     // a formula that is read by a person has perhaps five. Each level needs some of the stack, here and in the layout,
     // and a program whose stack is full cannot catch that
-    private const int DeepestNesting = 50;
+    private const int DeepestNesting = 30;
 
     private readonly string _tex;
     private int _at;

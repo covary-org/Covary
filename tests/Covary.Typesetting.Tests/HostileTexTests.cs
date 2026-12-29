@@ -72,19 +72,20 @@ public class HostileTexTests
     [InlineData(@"\hat{", "}^2")]
     public void Formula_WhenNestedAsDeepAsAllowed_NeedsLittleOfTheStack(string open, string close)
     {
-        var tex = string.Concat(Enumerable.Repeat(open, 50)) + "x" + string.Concat(Enumerable.Repeat(close, 50));
+        var tex = string.Concat(Enumerable.Repeat(open, 30)) + "x" + string.Concat(Enumerable.Repeat(close, 30));
 
-        // a thread has 1 MB or more, and one of a program on a phone 512 KB. A full stack would end the test run
+        // a thread has 1 MB or more, and one of a program on a phone 512 KB. Matrices need the most, about
+        // 140 KB on Arm and more on x64. A full stack would end the test run
         var marks = 0;
         var thread = new Thread(() => marks = new Formula(tex).Marks.Count, maxStackSize: 256 * 1024);
         thread.Start();
         thread.Join();
 
-        Assert.True(marks >= 50);
+        Assert.True(marks >= 30);
     }
 
     [Theory]
-    [InlineData(@"\left( \frac{1}{", @"} \right)", 25)] // the bracket has as much room above the axis as below it
+    [InlineData(@"\left( \frac{1}{", @"} \right)", 15)] // the bracket has as much room above the axis as below it
     [InlineData(@"\overrightarrow{\hspace{99em}", "}", 11)]
     public void Formula_WhenABracketOrAnArrowWouldBeHuge_IsRefused(string open, string close, int depth)
     {
@@ -93,7 +94,7 @@ public class HostileTexTests
 
         Assert.NotEmpty(new Formula(Nest(5)).Marks);
 
-        // 25 levels need a bracket of about a million em, which would be put together from millions of pieces
+        // each level takes a bracket about twice as long, and that would soon be put together from millions of pieces
         var error = Assert.Throws<FormatException>(() => new Formula(Nest(depth)));
         Assert.Contains("longer than 1000 em, at index", error.Message);
     }
