@@ -93,7 +93,7 @@ public class TextTests
 
         var error = Assert.Throws<InvalidOperationException>(
             () => _scene.Play(word.MoveTo((0, 0)), word.Change(w => w.Size = 2)));
-        Assert.Contains("a change of its Size or its plane moves it by (-1.21, 0) meanwhile", error.Message);
+        Assert.Contains("a change of its words, its Size or its plane moves it by (-1.21, 0) meanwhile", error.Message);
 
         // without an anchor there is nothing in the way
         var other = _scene.Text((0, 0), "fox");

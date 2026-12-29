@@ -233,6 +233,7 @@ namespace Covary.Animate.Shapes
     {
         public double LineWidth { get; set; }
         public Covary.Animate.Point At(double fraction) { }
+        public Covary.Animate.Animation ChangeTo(System.Collections.Generic.IEnumerable<Covary.Animate.Point> points) { }
     }
     public sealed class Dot : Covary.Animate.Shapes.Shape
     {
@@ -264,7 +265,10 @@ namespace Covary.Animate.Shapes
                 "Y"})] System.Func<double, double, System.ValueTuple<double, double>> f) { }
         public Covary.Animate.Point ToScene(Covary.Animate.Point point) { }
     }
-    public sealed class Polygon : Covary.Animate.Shapes.FilledShape { }
+    public sealed class Polygon : Covary.Animate.Shapes.FilledShape
+    {
+        public Covary.Animate.Animation ChangeTo(System.Collections.Generic.IEnumerable<Covary.Animate.Point> corners) { }
+    }
     public sealed class Rectangle : Covary.Animate.Shapes.FilledShape
     {
         public double Height { get; set; }
@@ -285,5 +289,6 @@ namespace Covary.Animate.Shapes
     public sealed class Text : Covary.Animate.Shapes.Shape
     {
         public double Size { get; set; }
+        public Covary.Animate.Animation ChangeTo(string text) { }
     }
 }

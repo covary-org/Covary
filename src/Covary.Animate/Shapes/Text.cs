@@ -1,6 +1,7 @@
 using Covary.Animate.Drawing;
 using Covary.Animate.Geometry;
 using Covary.Animate.Lettering;
+using Covary.Animate.Morphing;
 using Covary.Animate.Staging;
 using Covary.Animate.Timeline;
 using Covary.Numerics;
@@ -16,17 +17,16 @@ public sealed class Text : Shape
     // for messages, where a whole paragraph would hide the rest
     private const int LongestName = 30;
 
-    private readonly string _words;
     private readonly Side? _anchor;
-    private readonly Typesetting _typesetting;
+    private readonly Track<Wording> _wording;
+    private readonly Found<Wording, Morph> _morph = new((from, to) => new Morph(from.Pieces, to.Pieces));
     private readonly Track<double> _size;
 
     internal Text(ICanvas canvas, Point at, string words, SceneColor color, double? size, Side? anchor = null)
         : base(canvas, at, color)
     {
-        _words = words;
         _anchor = anchor;
-        _typesetting = Typesetting.Set(words, anchor);
+        _wording = Properties.Add(nameof(ChangeTo), Wording.Of(words, anchor), Mix);
         _size = Properties.Add(
             nameof(Size), size ?? canvas.Stage.Theme.TextSize, double.Lerp, ValueChecks.CheckPositive);
 
@@ -34,9 +34,9 @@ public sealed class Text : Shape
         {
             Placement.Free.HoldAt(
                 find: () => (0, 0),
-                findArm: () => Growth.Map(_typesetting.Box.Center),
+                findArm: () => Growth.Map(_wording.Now.Box.Center),
                 () => Description,
-                mover: "a change of its Size or its plane");
+                mover: "a change of its words, its Size or its plane");
         }
     }
 
@@ -50,7 +50,7 @@ public sealed class Text : Shape
     {
         get
         {
-            var words = _words.ReplaceLineEndings(" ");
+            var words = _wording.At(Stage.Clock.Now).Words.ReplaceLineEndings(" ");
             var shown = words.Length > LongestName ? words[..LongestName] + "..." : words;
 
             return $"Text \"{shown}\"";
@@ -60,15 +60,37 @@ public sealed class Text : Shape
     // from the typesetting, where a line is 1 high
     private Similarity Growth => Similarity.ScaleAbout((0, 0), Size / Canvas.Unit);
 
-    internal override IReadOnlyList<Piece> OwnPieces() =>
-    [
-        new Silhouette(_typesetting.Letters, _typesetting.Box, Growth, Color)
-        {
-            WordOf = _typesetting.WordOf,
-            Words = _words,
-        },
-    ];
+    /// <summary>
+    /// Changes what it says. Letters that stay go to their new places, and the others fade. An anchor stays where it
+    /// is, and so does the middle if there is none. Throws if a letter has no outline.
+    /// </summary>
+    public Animation ChangeTo(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        var wording = Wording.Of(text, _anchor);
 
-    internal override Drawable CopyShape(Copier copier) =>
-        new Text(copier.CopyOrSame(Canvas), (0, 0), _words, Color, Size, _anchor);
+        return MakeChange(nameof(ChangeTo), timing => _wording.ChangeTo(wording, timing));
+    }
+
+    internal override IReadOnlyList<Piece> OwnPieces()
+    {
+        var (growth, color) = (Growth, Color);
+
+        return [.. _wording.Now.Pieces.Select(piece => piece with { Place = growth, Color = color })];
+    }
+
+    internal override Drawable CopyShape(Copier copier)
+    {
+        var copy = new Text(copier.CopyOrSame(Canvas), (0, 0), "", Color, Size, _anchor);
+        copy._wording.StartAt(_wording.Now);
+
+        return copy;
+    }
+
+    private Wording Mix(Wording from, Wording to, double fraction) => fraction switch
+    {
+        0 => from,
+        1 => to,
+        _ => from.Toward(to, _morph.Between(from, to), fraction),
+    };
 }
