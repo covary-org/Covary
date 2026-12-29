@@ -57,16 +57,22 @@ public static class CanvasExtensions
             new Joint(canvas, from, to, gap));
 
         /// <summary>An arrow from (0, 0), as a vector is usually drawn.</summary>
-        public Arrow Arrow(Point to, SceneColor? color = null, double? lineWidth = null) =>
-            canvas.Arrow((0, 0), to, color, lineWidth);
+        public Arrow Arrow(Point to, SceneColor? color = null, double? lineWidth = null, bool dashed = false) =>
+            canvas.Arrow((0, 0), to, color, lineWidth, dashed);
 
         /// <summary>An arrow from one point to another.</summary>
-        public Arrow Arrow(Point from, Point to, SceneColor? color = null, double? lineWidth = null) => new(
+        public Arrow Arrow(
+            Point from,
+            Point to,
+            SceneColor? color = null,
+            double? lineWidth = null,
+            bool dashed = false) => new(
             canvas,
             from,
             to,
             color ?? SceneColor.Ink,
-            lineWidth ?? ArrowPerLineWidth * canvas.Stage.Theme.LineWidth);
+            lineWidth ?? ArrowPerLineWidth * canvas.Stage.Theme.LineWidth,
+            dashed);
 
         /// <summary>
         /// An arrow from the edge of one thing to the edge of another. It follows them, as a segment between them does.
@@ -76,12 +82,14 @@ public static class CanvasExtensions
             Drawable to,
             SceneColor? color = null,
             double? lineWidth = null,
+            bool dashed = false,
             double gap = 0.05) => new(
             canvas,
             (0, 0),
             (0, 0),
             color ?? SceneColor.Ink,
             lineWidth ?? ArrowPerLineWidth * canvas.Stage.Theme.LineWidth,
+            dashed,
             new Joint(canvas, from, to, gap));
 
         /// <summary>

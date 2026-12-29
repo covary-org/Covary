@@ -17,7 +17,7 @@ public class CopyTests
         [
             _scene.Dot((1, 2), SceneColor.Rust, radius: 0.3),
             _scene.Segment((0, 0), (1, 3), SceneColor.Blue, lineWidth: 7, dashed: true),
-            _scene.Arrow((0, 0), (1, 3), SceneColor.Blue, lineWidth: 7),
+            _scene.Arrow((0, 0), (1, 3), SceneColor.Blue, lineWidth: 7, dashed: true),
             _scene.Curve([(0, 0), (1, 3), (5, 2)], SceneColor.Green, lineWidth: 2, dashed: true, arrow: true),
             _scene.Text((1, 2), "two\nlines", SceneColor.Red, size: 0.8, anchor: Side.Left),
         ];

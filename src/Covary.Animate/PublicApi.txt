@@ -37,9 +37,9 @@ namespace Covary.Animate
             public Covary.Animate.Shapes.Dot Dot(Covary.Animate.Point center, Covary.Animate.SceneColor? color = default, double radius = 0.09) { }
             public Covary.Animate.Shapes.Segment Segment(Covary.Animate.Point from, Covary.Animate.Point to, Covary.Animate.SceneColor? color = default, double? lineWidth = default, bool dashed = false) { }
             public Covary.Animate.Shapes.Segment Segment(Covary.Animate.Drawable from, Covary.Animate.Drawable to, Covary.Animate.SceneColor? color = default, double? lineWidth = default, bool dashed = false, double gap = 0) { }
-            public Covary.Animate.Shapes.Arrow Arrow(Covary.Animate.Point to, Covary.Animate.SceneColor? color = default, double? lineWidth = default) { }
-            public Covary.Animate.Shapes.Arrow Arrow(Covary.Animate.Point from, Covary.Animate.Point to, Covary.Animate.SceneColor? color = default, double? lineWidth = default) { }
-            public Covary.Animate.Shapes.Arrow Arrow(Covary.Animate.Drawable from, Covary.Animate.Drawable to, Covary.Animate.SceneColor? color = default, double? lineWidth = default, double gap = 0.05) { }
+            public Covary.Animate.Shapes.Arrow Arrow(Covary.Animate.Point to, Covary.Animate.SceneColor? color = default, double? lineWidth = default, bool dashed = false) { }
+            public Covary.Animate.Shapes.Arrow Arrow(Covary.Animate.Point from, Covary.Animate.Point to, Covary.Animate.SceneColor? color = default, double? lineWidth = default, bool dashed = false) { }
+            public Covary.Animate.Shapes.Arrow Arrow(Covary.Animate.Drawable from, Covary.Animate.Drawable to, Covary.Animate.SceneColor? color = default, double? lineWidth = default, bool dashed = false, double gap = 0.05) { }
             public Covary.Animate.Shapes.Circle Circle(Covary.Animate.Point center, double radius, Covary.Animate.SceneColor? fill = default, Covary.Animate.SceneColor? outline = default, double? lineWidth = default, bool dashed = false) { }
             public Covary.Animate.Shapes.Rectangle Rectangle(Covary.Animate.Point center, double width, double height, Covary.Animate.SceneColor? fill = default, Covary.Animate.SceneColor? outline = default, double? lineWidth = default, bool dashed = false) { }
             public Covary.Animate.Shapes.Rectangle Rectangle(Covary.Animate.Point corner, Covary.Animate.Point opposite, Covary.Animate.SceneColor? fill = default, Covary.Animate.SceneColor? outline = default, double? lineWidth = default, bool dashed = false) { }
