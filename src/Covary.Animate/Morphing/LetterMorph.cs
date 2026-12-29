@@ -41,27 +41,10 @@ internal sealed class LetterMorph : PartialMorph
         Silhouette[] mine = [.. from.Cast<Silhouette>()];
         Silhouette[] its = [.. to.Cast<Silhouette>()];
 
-        foreach (var (k, letters, leader) in _leaving)
-        {
-            var place = leader is { } number
-                ? FindMove(number, it => mine[it.From.Text], it => it.From.Number).After(mine[k].Place)
-                : Similarity.Lerp(mine[k].Place, its[PartnerOf(k, mine, its)].Place, fraction);
-            var rest = mine[k].Only(letters) with { Place = place };
-
-            // with the last text that comes out of this one, or the shape under that one would hide it
-            yield return new PieceOnTheWay(
-                k, ((k + 1) * its.Length - 1) / mine.Length, rest.Faded(FadeAcross.Leaving(fraction)));
-        }
-
-        foreach (var (k, letters, leader) in _coming)
-        {
-            var partner = PartnerOf(k, its, mine);
-            var place = leader is { } number
-                ? FindMove(number, it => its[it.To.Text], it => it.To.Number).After(its[k].Place)
-                : Similarity.Lerp(mine[partner].Place, its[k].Place, fraction);
-            var rest = its[k].Only(letters) with { Place = place };
-            yield return new PieceOnTheWay(partner, k, rest.Faded(FadeAcross.Coming(fraction)));
-        }
+        foreach (var it in _leaving)
+            yield return new PieceOnTheWay(it.Text, PartnerOf(it.Text, mine, its), Fade(it, mine, its, fraction));
+        foreach (var it in _coming)
+            yield return new PieceOnTheWay(PartnerOf(it.Text, its, mine), it.Text, Fade(it, its, mine, 1 - fraction));
 
         foreach (var together in _traveling.GroupBy(it => (From: it.From.Text, To: it.To.Text, it.OfFrom, it.OfTo)))
         {
@@ -70,16 +53,26 @@ internal sealed class LetterMorph : PartialMorph
             yield return new PieceOnTheWay(first, second, Carry((Silhouette)a, (Silhouette)b, together, fraction));
         }
 
-        // what takes a letter from its place in one of the texts to where it is now
-        Similarity FindMove(int number, Func<Traveler, Silhouette> textOf, Func<Traveler, int> numberOf)
+        // some letters of a side that fade, a distance away from there
+        Piece Fade(Company company, Silhouette[] side, Silhouette[] other, double distance)
         {
-            var it = _traveling[number];
-            var (a, b) = (mine[it.From.Text], its[it.To.Text]);
-            var spot = Point.Lerp(
-                a.Place.Map(a.Parts[it.From.Number].Offset), b.Place.Map(b.Parts[it.To.Number].Offset), fraction);
-            var (text, now) = (textOf(it), Similarity.Lerp(a.Place, b.Place, fraction));
+            var own = side[company.Text];
+            var place = company.Leader is { } leader
+                ? FindMove(_traveling[leader], isFirst: side == mine).After(own.Place)
+                : Similarity.Lerp(own.Place, other[PartnerOf(company.Text, side, other)].Place, distance);
 
-            return text.Place.To(now, text.Parts[numberOf(it)].Offset, spot);
+            return (own.Only(company.Letters) with { Place = place }).Faded(FadeAcross.Leaving(distance));
+        }
+
+        // what takes a letter from its place in the first or the second text to where it is now
+        Similarity FindMove(Traveler it, bool isFirst)
+        {
+            var (a, b) = (mine[it.From.Text], its[it.To.Text]);
+            var (offset, next) = (a.Parts[it.From.Number].Offset, b.Parts[it.To.Number].Offset);
+            var spot = Point.Lerp(a.Place.Map(offset), b.Place.Map(next), fraction);
+            var now = Similarity.Lerp(a.Place, b.Place, fraction);
+
+            return isFirst ? a.Place.To(now, offset, spot) : b.Place.To(now, next, spot);
         }
     }
 

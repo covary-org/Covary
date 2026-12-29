@@ -216,16 +216,15 @@ public class MorphTests
     }
 
     [Fact]
-    public void At_FromOneTextToSeveral_LetsItFadeWithTheLast()
+    public void At_FromOneTextToSeveral_LetsItFadeOnTheWayToTheOneInTheMiddle()
     {
-        // each of the three has a shape under it, which is drawn over what belongs to the one before
         var token = Words("token", (0, 0));
         Piece[] words = [Words("a", (-3, 0)), Words("b", (0, 1)), Words("c", (3, 0))];
 
         var (_, to, piece) = new Morph([token], words).At([token], words, 0.1).First();
 
-        Assert.Equal((2, 5), (to, ((Silhouette)piece).Parts.Count));
-        Near.Equal((0, 0.1), ((Silhouette)piece).Place.Center); // on its way to the one in the middle
+        Assert.Equal((1, 5), (to, ((Silhouette)piece).Parts.Count));
+        Near.Equal((0, 0.1), ((Silhouette)piece).Place.Center);
     }
 
     [Fact]
