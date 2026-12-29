@@ -76,6 +76,40 @@ public class IntegralLimitsTests
         }
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2020)]
+    [InlineData(1.7e9)]
+    public void Between_ForAStaircaseWithAnyNumberOfSteps_FindsTheArea(double start)
+    {
+        // floor(k * x) climbs by 1 at 1/k, 2/k and so on, and the n-th step is 1 - n/k wide. Two steps in one strip can
+        // look alike from its middle, as for k = 38.5
+        for (var k = 1.1; k <= 120; k += start == 0 ? 0.1 : 0.5)
+        {
+            var area = Enumerable.Range(1, (int)k).Sum(n => 1 - n / k);
+            var gap = Math.BitIncrement(start) - start;
+
+            var found = Integral.Between(x => Math.Floor(k * (x - start)), start, start + 1);
+
+            Assert.True(
+                Math.Abs(found - area) <= 1e-10 * (1 + area) + 2 * gap * k, $"{k} steps: {found:R}, not {area:R}");
+        }
+    }
+
+    [Fact]
+    public void Between_WhenEqualStepsAreAtRandomPlaces_FindsTheArea()
+    {
+        // of all steps, those of one size hide best, as their heights add up to the same on both sides of a strip
+        var random = new Random(1);
+        for (var i = 0; i < 500; i++)
+        {
+            double[] places = [.. Enumerable.Range(0, 1 + i % 40).Select(_ => random.NextDouble())];
+            var area = places.Sum(place => 1 - place);
+
+            Assert.Equal(area, Integral.Between(x => places.Count(place => place <= x), 0, 1), 1e-10 * (1 + area));
+        }
+    }
+
     [Fact]
     public void Between_WhenOnlyALittleOfARangeCounts_FindsItToTheGapBetweenDoubles()
     {

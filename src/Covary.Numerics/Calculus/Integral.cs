@@ -178,6 +178,10 @@ public static class Integral
         private static readonly double[] Places =
             [-1, -Math.Sqrt(2 / 3.0), -Math.Sqrt(1 / 5.0), 0, Math.Sqrt(1 / 5.0), Math.Sqrt(2 / 3.0), 1];
 
+        // the places of a strip in one of its halves: -0.82 is -0.63 in the left half, which goes from -1 to 0
+        private static readonly double[][] WeightsInHalf =
+            [.. Places.Select(place => LagrangeWeights(2 * place - Math.Sign(place)))];
+
         /// <summary>How far f moves inside the strip.</summary>
         public double Climb
         {
@@ -257,11 +261,40 @@ public static class Integral
             // are wrong. But then the halves do not add up to the whole, so count that difference as an error too
             var change = Math.Abs(left.Area + right.Area - Area);
 
+            // all of these weigh both sides of a middle alike, so they can agree for heights of 0, 0, 1, 1, 1, 2 and 2,
+            // wherever between the points the two jumps are. But this strip has seen two more points of each half, at
+            // uneven places, and the curve through the 7 points of the half has to pass through them
+            var missedLeft = Math.Max(Missed(left, 1), Missed(left, 2));
+            var missedRight = Math.Max(Missed(right, 4), Missed(right, 5));
+
+            // points of a half are less than a quarter of its width apart, so a jump that lies elsewhere between two of
+            // them moves the area by at most that times its height
+            var quarter = Math.Abs(middle - Left) / 4;
+
             return
             [
-                left with { Error = Math.Max(left.Error, change) },
-                right with { Error = Math.Max(right.Error, change) }
+                left with { Error = Math.Max(left.Error, Math.Max(change, quarter * missedLeft)) },
+                right with { Error = Math.Max(right.Error, Math.Max(change, quarter * missedRight)) }
             ];
         }
+
+        /// <summary>How far the curve through the points of a half is from point i of this strip.</summary>
+        private double Missed(Strip half, int i)
+        {
+            var height = 0.0;
+            for (var j = 0; j < Places.Length; j++) height += WeightsInHalf[i][j] * half.Points[j].Height;
+
+            return Math.Abs(height - Points[i].Height);
+        }
+
+        /// <summary>
+        /// The polynomial through the 7 points is a sum of their heights at any place, each times one of these.
+        /// </summary>
+        private static double[] LagrangeWeights(double place) =>
+        [
+            // 1 at its own point, and 0 at the others: (place - a) / (own - a) * (place - b) / (own - b) and so on
+            .. Places.Select(own => Places.Where(other => other != own)
+                .Aggregate(1.0, (product, other) => product * (place - other) / (own - other)))
+        ];
     }
 }
