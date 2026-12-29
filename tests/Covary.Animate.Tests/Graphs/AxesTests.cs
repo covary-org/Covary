@@ -85,6 +85,17 @@ public class AxesTests
     }
 
     [Fact]
+    public void WhatIsOnThem_WhenItIsPinned_StaysWhenTheCameraLeavesThem()
+    {
+        var dot = _axes.Dot((3, 6));
+        dot.Pinned = true;
+        _scene.Add(_axes, dot);
+        _scene.Play(_scene.Camera.ZoomTo((100, 0), 16));
+
+        Near.Equal((3, -1), Assert.Single(_scene.PictureAt(1).Pieces.OfType<Disc>()).Center);
+    }
+
+    [Fact]
     public void Words_OnThem_AreNeverCut()
     {
         _scene.Add(_axes.Text((2, -5), "below"));

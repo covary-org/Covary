@@ -422,7 +422,9 @@ public abstract class Drawable
         Contents.Shapes.SelectMany(it =>
         {
             var onScene = own(it).Select(piece => piece.Map(it.Placement.OnScene));
-            if (it.Canvas.Edges is not { } edges) return onScene;
+
+            // what is pinned keeps its place on the picture, and is not where the axes are any more
+            if (it.Canvas.Edges is not { } edges || (it.Placement.IsPinned && !it.Canvas.IsPinned)) return onScene;
             var part = it.PartWithOwner;
 
             return onScene.SelectMany(edges.Cut).Select(piece => part < 1 ? piece.Faded(part) : piece);

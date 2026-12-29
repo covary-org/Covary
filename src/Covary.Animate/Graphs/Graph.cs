@@ -131,9 +131,9 @@ public sealed class Graph : Shape
     /// <summary>Part of the way from one function to another.</summary>
     internal static Func<double, double> Mix(
         Func<double, double> from, Func<double, double> to, double fraction) => fraction switch
-    {
-        0 => from,
-        1 => to,
-        _ => x => double.Lerp(from(x), to(x), fraction),
-    };
+        {
+            0 => from,
+            1 => to,
+            _ => x => double.Lerp(from(x), to(x), fraction),
+        };
 }
