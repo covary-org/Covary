@@ -1,9 +1,10 @@
 using Covary.Numerics.Algebra;
 using Covary.Numerics.Distributions;
 using Covary.Numerics.LinearAlgebra;
+using Covary.Numerics.Statistics;
 using static Covary.Numerics.ValueChecks;
 
-namespace Covary.Numerics.Statistics;
+namespace Covary.Numerics.HypothesisTests;
 
 // the tests of a whole distribution, and not only of its mean or its variance
 public static partial class HypothesisTest

@@ -1,6 +1,7 @@
 using Covary.Numerics.Distributions;
+using Covary.Numerics.Statistics;
 
-namespace Covary.Numerics.Statistics;
+namespace Covary.Numerics.HypothesisTests;
 
 public static partial class HypothesisTest
 {

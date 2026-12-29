@@ -1,7 +1,7 @@
+using Covary.Numerics.HypothesisTests;
 using Covary.Numerics.LinearAlgebra;
-using Covary.Numerics.Statistics;
 
-namespace Covary.Numerics.Tests.Statistics.HypothesisTests;
+namespace Covary.Numerics.Tests.HypothesisTests;
 
 /// <summary>
 /// What counts as a tie, as a total that adds up, or as a probability that fell, right below and right above each

@@ -1,8 +1,9 @@
+using Covary.Numerics.HypothesisTests;
 using Covary.Numerics.Statistics;
 using static Covary.Numerics.Tests.Distributions.Shared.SamplingAssertions;
 using static Covary.Numerics.Tests.LinearAlgebra.MatrixAssertions;
 
-namespace Covary.Numerics.Tests.Statistics;
+namespace Covary.Numerics.Tests.HypothesisTests;
 
 public class MultipleTestingTests
 {

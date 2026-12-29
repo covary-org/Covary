@@ -1,7 +1,7 @@
 using Covary.Numerics.Distributions;
 using Covary.Numerics.SpecialFunctions;
 
-namespace Covary.Numerics.Statistics;
+namespace Covary.Numerics.HypothesisTests;
 
 /// <summary>
 /// The studentized range: the largest minus the smallest of several values from one normal distribution, over an

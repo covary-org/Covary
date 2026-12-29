@@ -1,10 +1,10 @@
 using Covary.Numerics.Arithmetic;
 using Covary.Numerics.Distributions;
+using Covary.Numerics.HypothesisTests;
 using Covary.Numerics.LinearAlgebra;
-using Covary.Numerics.Statistics;
 using static Covary.Numerics.Tests.Distributions.Shared.SamplingAssertions;
 
-namespace Covary.Numerics.Tests.Statistics.HypothesisTests;
+namespace Covary.Numerics.Tests.HypothesisTests;
 
 public class HypothesisTestCountTests
 {

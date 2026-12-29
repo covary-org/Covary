@@ -1,4 +1,4 @@
-namespace Covary.Numerics.Statistics;
+namespace Covary.Numerics.HypothesisTests;
 
 /// <summary>
 /// How surprising some values would be under a null hypothesis, such as "the two groups have the same mean".

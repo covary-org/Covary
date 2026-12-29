@@ -1,8 +1,9 @@
 using System.Numerics.Tensors;
 using Covary.Numerics.Distributions;
+using Covary.Numerics.Statistics;
 using static Covary.Numerics.ValueChecks;
 
-namespace Covary.Numerics.Statistics;
+namespace Covary.Numerics.HypothesisTests;
 
 /// <summary>
 /// Tests whether values differ from what a null hypothesis expects by more than chance explains: t-tests, chi-squared

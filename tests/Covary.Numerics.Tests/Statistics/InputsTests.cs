@@ -1,4 +1,5 @@
 using System.Globalization;
+using Covary.Numerics.HypothesisTests;
 using Covary.Numerics.LinearAlgebra;
 using Covary.Numerics.Regression;
 using Covary.Numerics.Statistics;

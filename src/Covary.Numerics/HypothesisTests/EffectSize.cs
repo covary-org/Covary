@@ -1,7 +1,8 @@
 using Covary.Numerics.Distributions;
+using Covary.Numerics.Statistics;
 using static Covary.Numerics.ValueChecks;
 
-namespace Covary.Numerics.Statistics;
+namespace Covary.Numerics.HypothesisTests;
 
 /// <summary>
 /// How large a difference is, without units, so that studies that measured in different ways can be compared. A p-value

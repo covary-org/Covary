@@ -1,8 +1,9 @@
 using System.Numerics.Tensors;
 using Covary.Numerics.Distributions;
+using Covary.Numerics.Statistics;
 using static Covary.Numerics.ValueChecks;
 
-namespace Covary.Numerics.Statistics;
+namespace Covary.Numerics.HypothesisTests;
 
 // the tests that use the order of the values, and not their distances
 public static partial class HypothesisTest

@@ -1,7 +1,9 @@
 using Covary.Numerics.Distributions;
+using Covary.Numerics.Statistics;
+using static Covary.Numerics.Statistics.TwoMeans;
 using static Covary.Numerics.ValueChecks;
 
-namespace Covary.Numerics.Statistics;
+namespace Covary.Numerics.HypothesisTests;
 
 public static partial class HypothesisTest
 {

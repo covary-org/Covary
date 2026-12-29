@@ -1,8 +1,8 @@
 using Covary.Numerics.Distributions;
-using Covary.Numerics.Statistics;
+using Covary.Numerics.HypothesisTests;
 using static Covary.Numerics.Tests.Distributions.Shared.SamplingAssertions;
 
-namespace Covary.Numerics.Tests.Statistics;
+namespace Covary.Numerics.Tests.HypothesisTests;
 
 public class EffectSizeTests
 {

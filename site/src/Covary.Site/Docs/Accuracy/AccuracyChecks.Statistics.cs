@@ -1,3 +1,4 @@
+using Covary.Numerics.HypothesisTests;
 using Covary.Numerics.Statistics;
 
 namespace Covary.Site.Docs.Accuracy;

@@ -1,6 +1,6 @@
 using Covary.Numerics.Distributions;
+using Covary.Numerics.HypothesisTests;
 using Covary.Numerics.LinearAlgebra;
-using Covary.Numerics.Statistics;
 
 namespace Covary.Numerics.Tests.Distributions.Shared;
 

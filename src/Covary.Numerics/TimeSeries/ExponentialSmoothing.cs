@@ -1,5 +1,6 @@
 using System.Numerics.Tensors;
 using Covary.Numerics.Calculus;
+using Covary.Numerics.HypothesisTests;
 using Covary.Numerics.LinearAlgebra;
 using Covary.Numerics.Optimization;
 using Covary.Numerics.Statistics;

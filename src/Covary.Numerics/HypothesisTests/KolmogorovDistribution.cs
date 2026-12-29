@@ -1,4 +1,4 @@
-namespace Covary.Numerics.Statistics;
+namespace Covary.Numerics.HypothesisTests;
 
 /// <summary>
 /// The Kolmogorov distribution: the largest distance between the cumulative probability of a continuous distribution

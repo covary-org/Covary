@@ -1,6 +1,6 @@
 using static Covary.Numerics.ValueChecks;
 
-namespace Covary.Numerics.Statistics;
+namespace Covary.Numerics.HypothesisTests;
 
 /// <summary>
 /// Adjusts the p-values of many tests, so that each can be compared with 0.05 as if it were the only one. Without this,

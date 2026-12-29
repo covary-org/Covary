@@ -1,4 +1,6 @@
-namespace Covary.Numerics.Statistics;
+using Covary.Numerics.Statistics;
+
+namespace Covary.Numerics.HypothesisTests;
 
 /// <summary>How the means of two groups differ, when every pair of several groups is compared.</summary>
 /// <param name="First">The index of one group.</param>

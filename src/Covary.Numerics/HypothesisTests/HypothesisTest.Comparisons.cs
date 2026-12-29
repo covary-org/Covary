@@ -1,6 +1,8 @@
+using Covary.Numerics.Statistics;
+using static Covary.Numerics.Statistics.TwoMeans;
 using static Covary.Numerics.ValueChecks;
 
-namespace Covary.Numerics.Statistics;
+namespace Covary.Numerics.HypothesisTests;
 
 // the tests that say which of several groups differ
 public static partial class HypothesisTest

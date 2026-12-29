@@ -1,4 +1,5 @@
 using Covary.Data;
+using Covary.Numerics.HypothesisTests;
 using Covary.Numerics.Regression;
 using Covary.Numerics.Statistics;
 using Covary.Plots;
