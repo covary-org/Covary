@@ -67,6 +67,18 @@ public class LabelTests
     }
 
     [Fact]
+    public void Label_OfWhatOneCanSeeThrough_IsInItsColorInFull()
+    {
+        var axes = _scene.Axes((-1, 1), (0, 1));
+
+        Assert.Equal(SceneColor.Blue, axes.FillUnder(x => x * x).Label("area").Color); // at an opacity of 0.35
+        Assert.Equal(SceneColor.Red, axes.Function(x => x, SceneColor.Red.WithOpacity(0.5)).Label("line").Color);
+
+        var faint = SceneColor.Red.WithOpacity(0.5);
+        Assert.Equal(faint, axes.Dot((0, 0)).Label("a", color: faint).Color); // as the script says
+    }
+
+    [Fact]
     public void Label_OfWhatIsThere_CanComeInByItselfIfItIsToldToAtOnce()
     {
         _scene.Add(_box);

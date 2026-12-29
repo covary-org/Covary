@@ -348,9 +348,10 @@ public abstract class Drawable
     }
 
     /// <summary>
-    /// Writes something beside it, in the colour it has now. Inside a fill that has room for the words, that is Ink or
-    /// Background, whichever stands out more. The label comes, goes, moves and grows with it, and always reads from
-    /// left to right. Without a side it is beyond the tip of an arrow, at the right end of a curve, or above the rest.
+    /// Writes something beside it, in the colour it has now, with an opacity of 1. Inside a fill that has room for the
+    /// words, that is Ink or Background, whichever stands out more. The label comes, goes, moves and grows with it, and
+    /// always reads from left to right. Without a side it is beyond the tip of an arrow, at the right end of a curve,
+    /// or above the rest.
     /// </summary>
     /// <remarks>
     /// If the thing is on the scene already, the label shows at once. To bring it in, say so before any time passes:

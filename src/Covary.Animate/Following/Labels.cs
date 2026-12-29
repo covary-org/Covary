@@ -12,12 +12,13 @@ internal static class Labels
     private const double FreePerLine = 0.4;
 
     /// <summary>
-    /// The colour of a label if nobody says. Beside its owner it is that of the owner, which would hide it inside.
-    /// There it is Ink or, if that stands out less from the fill, Background.
+    /// The colour of a label if nobody says. Beside its owner it is that of the owner, but in full, as thin letters
+    /// that one can see through are hard to read. Inside, that would hide it. There it is Ink or, if that stands out
+    /// less from the fill, Background.
     /// </summary>
     public static SceneColor ColorOn(Drawable owner, Side? side, string words, double? size)
     {
-        if (side != Side.Inside) return owner.ColorOfLabel;
+        if (side != Side.Inside) return owner.ColorOfLabel.WithOpacity(1);
         if (owner.ColorInside is not { } fill) return SceneColor.Ink;
 
         // around a spot that is smaller than the words, one would not see any that have the colour of the background
