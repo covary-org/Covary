@@ -59,14 +59,14 @@ internal static class LevenbergMarquardt
             // for x in seconds since 1970, a + b * x hardly changes if b grows while a falls: over 4 seconds, by about
             // 1e-9 of what b does alone. Any damping above the square of that, 1e-18, leaves only tiny steps that way
             var next = residuals.Norm <= smallestGap ? null
-                : damping == SmallestDamping ? WholeStep() ?? CloserCurve()
+                : damping == SmallestDamping ? StraightStep() ?? CloserCurve()
                 : CloserCurve();
             if (next is null)
             {
                 if (Finish(curve, y, parameters, residuals, jacobian, largest) is { } answer) return answer;
 
                 // the rounding of the curve can also hide what a short step gains, and more damping makes that worse
-                next = WholeStep() ?? throw NotConverged(parameters);
+                next = StraightStep() ?? throw NotConverged(parameters);
             }
 
             (parameters, residuals) = next.Value;
@@ -74,19 +74,25 @@ internal static class LevenbergMarquardt
             // Transtrum and Sethna suggest these factors, 2 up and 3 down
             damping = Math.Max(damping / 3, SmallestDamping);
 
-            // the Gauss-Newton step, without damping. It can be so long that only luck brings the curve closer, so the
-            // curve has to go where J says, to within a tenth of the step. That of a line always does. In exp(-b), a
-            // step that adds 1 to b misses by a third. Null if it does not work
-            (Vector<double> Parameters, Vector<double> Residuals)? WholeStep()
+            // the Gauss-Newton step, without damping. It can be so long that only luck brings the curve closer: in
+            // exp(-b), a step that adds 1 to b misses what J says by a third. So halve it until the curve goes where J
+            // says, to within a tenth. Null if no such step brings the curve closer
+            (Vector<double> Parameters, Vector<double> Residuals)? StraightStep()
             {
                 if (Qr<double>.TryFactorize(jacobian, out _)?.SolveOnce(residuals) is not { } d) return null;
 
-                var change = jacobian * d;
-                var trial = parameters + d;
-                var trialResiduals = y - Jacobian.ValueAt(curve, trial);
-                var isStraight = (residuals - change - trialResiduals).Norm <= change.Norm / 10;
+                for (; ; d /= 2)
+                {
+                    var change = jacobian * d;
+                    var promised = (residuals / residuals.Norm).Dot(change); // as in CloserCurve
+                    if (!(promised > Rounding.MachineEpsilon<double>() * residuals.Norm)) return null;
 
-                return isStraight && trialResiduals.Norm < residuals.Norm ? (trial, trialResiduals) : null;
+                    var trial = parameters + d;
+                    var trialResiduals = y - Jacobian.ValueAt(curve, trial);
+                    var isStraight = (residuals - change - trialResiduals).Norm <= change.Norm / 10;
+                    if (isStraight && trialResiduals.Norm < residuals.Norm - promised / 4)
+                        return (trial, trialResiduals);
+                }
             }
 
             // raises the damping until a step brings the curve closer, or returns null if none does

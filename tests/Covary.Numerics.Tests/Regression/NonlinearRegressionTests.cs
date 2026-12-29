@@ -1446,6 +1446,28 @@ public class NonlinearRegressionTests
     }
 
     [Fact]
+    public void Fit_WhenTheColumnOfTheRateShrinks_StillFindsHowSteepTheSIs()
+    {
+        // from a middle of 2.1 the search passes places where the rate does 1e10 times as much as at the answer. Damped
+        // steps are measured by that, and were 1e-5 of the one needed. The points at 1 and 3 are only 1.4e-11 from 0
+        // and 1, so rounding leaves the fifth digit of a rate of 25 open
+        double[] x = [0, 1, 2, 3, 4];
+        foreach (var unit in new[] { 1e-6, 1, 1e6 })
+        {
+            foreach (var rate in new[] { 10, 20, 25 })
+            {
+                double[] y = [.. x.Select(t => 1 / (1 + Math.Exp(-rate * (t - 2))))];
+
+                var p = NonlinearRegression.Fit(
+                    [.. x.Select(t => t * unit)], y, (t, p) => S(t, p[0], p[1], p[2]),
+                    [1.1, rate / unit, 2.1 * unit]).Parameters;
+
+                AssertClose([1, rate, 2], [p[0], p[1] * unit, p[2] / unit], 5e-4);
+            }
+        }
+    }
+
+    [Fact]
     public void Fit_WhenTwoJumpsAreUnsettled_Throws()
     {
         // one S jumps between 2 and 3, and one between 6 and 7. Each leaves its own rate and middle open
