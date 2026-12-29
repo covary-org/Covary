@@ -51,6 +51,16 @@ public class SvgPictureTests
     }
 
     [Fact]
+    public void ToSvg_WhenAnArrowIsDashed_HasDashesInItsLineAndAFullHead()
+    {
+        _scene.Add(_scene.Curve([(0, 0), (3, 0)], lineWidth: 4, dashed: true, arrow: true));
+
+        var parts = Drawn("g").Elements().ToArray();
+        AssertHas(parts[0], ("stroke-dasharray", "14 10"));
+        AssertHas(parts[1], ("stroke-dasharray", null));
+    }
+
+    [Fact]
     public void ToSvg_WhenAnOutlineIsDashed_ScalesTheDashesInTheSameWay()
     {
         _scene.Add(_scene.Rectangle((0, 0), 1, 1, SceneColor.Blue, SceneColor.Ink, lineWidth: 8, dashed: true));
