@@ -63,8 +63,6 @@
 . ordinary
 / ordinary
 \ ordinary backslash
-@ ordinary
-" ordinary
 | ordinary vert
 ‖ ordinary | Vert
 % ordinary %

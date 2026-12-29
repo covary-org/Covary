@@ -5,7 +5,7 @@ namespace Covary.Typesetting.Fonts;
 /// <summary>One shape of the font, such as x, or the x for scripts. Lengths are in em, and y goes upwards.</summary>
 internal sealed class Glyph(
     int number, double width, double italicCorrection, double? accentPosition,
-    double height, double depth, double left, double right, string outline)
+    double height, double depth, string outline)
 {
     // most glyphs are never drawn, so a line of numbers is only read for those that are
     private readonly Lazy<IReadOnlyList<IReadOnlyList<CubicBezier>>> _outline = new(() => ReadOutline(outline));
@@ -27,11 +27,6 @@ internal sealed class Glyph(
 
     /// <summary>How far it goes down from the baseline.</summary>
     public double Depth => depth;
-
-    /// <summary>
-    /// From its left edge to its right edge, which are not where it starts and where the next one does.
-    /// </summary>
-    public double InkWidth => right - left;
 
     public IReadOnlyList<IReadOnlyList<CubicBezier>> Outline => _outline.Value;
 

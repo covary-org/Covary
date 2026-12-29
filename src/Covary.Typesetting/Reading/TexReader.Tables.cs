@@ -1,3 +1,4 @@
+using System.Text;
 using Covary.Typesetting.Fonts;
 
 namespace Covary.Typesetting.Reading;
@@ -121,17 +122,17 @@ internal sealed partial class TexReader
         SkipSpaces();
         var start = _at;
         var columns = ReadName(@"\begin{array}");
-        var (alignments, rules) = ("", new List<int>());
+        var (alignments, rules) = (new StringBuilder(), new List<int>());
         foreach (var column in columns.Where(column => !char.IsWhiteSpace(column)))
         {
-            if (column is 'l' or 'c' or 'r') alignments += column;
+            if (column is 'l' or 'c' or 'r') alignments.Append(column);
             else if (column == '|' && !rules.Contains(alignments.Length)) rules.Add(alignments.Length);
             else throw Error(start, $"The columns of an array are l, c and r, with | for a line, and not {columns}");
         }
 
         if (alignments.Length == 0) throw Error(start, "An array needs at least one column, such as {c}");
 
-        return TableFormat.Array(alignments, rules);
+        return TableFormat.Array(alignments.ToString(), rules);
     }
 
     private Table ReadSubstack(string command)

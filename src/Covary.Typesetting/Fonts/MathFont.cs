@@ -118,10 +118,9 @@ internal sealed class MathFont
     // its number, width, italic correction and place for an accent, then its left, lowest, right and highest edge
     private void AddGlyph(string[] words)
     {
-        var (left, bottom, right, top) = (Length(words[5]), Length(words[6]), Length(words[7]), Length(words[8]));
         _glyphs[Number(words[1])] = new Glyph(
             Number(words[1]), Length(words[2]), Length(words[3]), words[4] == "-" ? null : Length(words[4]),
-            height: top, depth: -bottom, left, right, outline: words.Length > 9 ? words[9] : "");
+            height: Length(words[8]), depth: -Length(words[6]), outline: words.Length > 9 ? words[9] : "");
     }
 
     // such as 2369,0,500,1495,once: a glyph, its two connectors, its length, and whether it repeats

@@ -45,18 +45,44 @@ public class MathFontTests
     }
 
     [Fact]
-    public void Outline_StaysInsideTheEdgesOfItsGlyph()
+    public void Outline_OfAFullStop_IsFourQuartersOfACircle()
     {
-        // the edges are in the file, and the outline is a list of steps, so a lost step would show here
-        foreach (var letter in "agQ&8(\u221a\u2211\u222b\u2192")
-        {
-            var glyph = Font.Find(letter);
-            var points = glyph.Outline.SelectMany(line => line).Select(curve => curve.From).ToArray();
+        // the points of the original font, in thousandths of an em, from its right edge upwards
+        CubicBezier Quarter(params int[] points) => new(
+            (points[0] / 1000.0, points[1] / 1000.0), (points[2] / 1000.0, points[3] / 1000.0),
+            (points[4] / 1000.0, points[5] / 1000.0), (points[6] / 1000.0, points[7] / 1000.0));
 
-            Assert.Equal(glyph.Height, points.Max(point => point.Y), 9);
-            Assert.Equal(glyph.Depth, -points.Min(point => point.Y), 9);
-            Assert.Equal(glyph.InkWidth, points.Max(point => point.X) - points.Min(point => point.X), 9);
-        }
+        CubicBezier[] expected =
+        [
+            Quarter(192, 53, 192, 82, 168, 106, 139, 106),
+            Quarter(139, 106, 110, 106, 86, 82, 86, 53),
+            Quarter(86, 53, 86, 24, 110, 0, 139, 0),
+            Quarter(139, 0, 168, 0, 192, 24, 192, 53),
+        ];
+        Assert.Equal(expected, Assert.Single(Font.Find('.').Outline));
+    }
+
+    [Theory] // the left and the right edge of each, in thousandths of an em, are from the original font
+    [InlineData('a', 32, 483)]
+    [InlineData('g', 28, 485)]
+    [InlineData('Q', 56, 727)]
+    [InlineData('&', 42, 727)]
+    [InlineData('8', 42, 457)]
+    [InlineData('(', 101, 332)]
+    [InlineData('\u221a', 73, 853)]
+    [InlineData('\u2211', 56, 999)]
+    [InlineData('\u222b', 56, 609)]
+    [InlineData('\u2192', 58, 943)]
+    public void Outline_ReachesTheEdgesOfItsGlyph(char letter, int left, int right)
+    {
+        // an outline is a list of steps, so a lost one would show here
+        var glyph = Font.Find(letter);
+        var points = glyph.Outline.SelectMany(line => line).Select(curve => curve.From).ToArray();
+
+        Assert.Equal(glyph.Height, points.Max(point => point.Y), 9);
+        Assert.Equal(glyph.Depth, -points.Min(point => point.Y), 9);
+        Assert.Equal(left / 1000.0, points.Min(point => point.X), 9);
+        Assert.Equal(right / 1000.0, points.Max(point => point.X), 9);
     }
 
     [Theory]

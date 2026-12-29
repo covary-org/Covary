@@ -237,11 +237,13 @@ internal sealed partial class TexReader
         return node;
     }
 
-    private int InAlphabet(int character, int start)
+    private int InAlphabet(int character, int start) => InAlphabet(character, start, _alphabet);
+
+    private int InAlphabet(int character, int start, Alphabet alphabet)
     {
         var letter = char.ConvertFromUtf32(character);
-        if (_alphabet.Convert(character) is not { } converted)
-            throw Error(start, $"There is no {letter} for \\{_alphabet.Command}");
+        if (alphabet.Convert(character) is not { } converted)
+            throw Error(start, $"There is no {letter} for \\{alphabet.Command}");
         if (!MathFont.Shared.Has(converted))
             throw Error(start, $"The font has no glyph for {(character < ' ' ? "" : letter + " ")}(U+{character:X4})");
 

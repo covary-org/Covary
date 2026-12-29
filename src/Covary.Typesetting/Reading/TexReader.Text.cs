@@ -111,12 +111,7 @@ internal sealed partial class TexReader
         if (isBold && !(letter < 0x80 && char.IsAsciiLetterOrDigit((char)letter)))
             throw Error(start, $"There is no bold {char.ConvertFromUtf32(letter)} for {command}");
 
-        var outer = _alphabet;
-        _alphabet = alphabet;
-        var converted = InAlphabet(letter, start);
-        _alphabet = outer;
-
-        return converted;
+        return InAlphabet(letter, start, alphabet);
     }
 
     /// <summary>
