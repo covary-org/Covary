@@ -47,6 +47,10 @@ public static class Nuts
     /// refuses to answer. That is why targetAcceptance is 0.95 here, and not the usual 0.8. If steps still diverge, try
     /// 0.99, and then write the model in another way, or narrow the prior of a value that goes far out.
     /// </para>
+    /// <para>
+    /// A chain whose start falls beyond a limit begins at its mirror image inside. Beside a log density of about
+    /// $10^{10}$, rounding can hide that a gradient is wrong. The draws are still right, but far slower.
+    /// </para>
     /// </remarks>
     /// <example>
     /// <code>
@@ -176,36 +180,52 @@ public static class Nuts
         var firstSteps = start.FirstSteps(y);
         for (var i = 0; i < y.Length; i++)
         {
-            // a very short distance can drown in rounding, so try a longer one too. An even longer one could step over
-            // the whole peak, where a wrong gradient can fit by chance
-            if (Fits(1e-5, out _, out _) || Fits(1e-3, out var derivative, out var estimate)) continue;
-
-            throw new CalculationException(
-                $"The gradient by p[{i}] is {derivative:G4} at p = {limits.FromFree(y)}, but the values nearby " +
-                $"say {estimate:G4}. Check the gradient, or let Gradient.ByReverseMode work it out");
-
-            bool Fits(double shareOfFirstStep, out double derivative, out double estimate)
+            // over a short distance rounding hides more, and over a long one the density bends more. Stop at the first
+            // that is clear and fits. If there is none, trust the one with the least doubt
+            var best = new Comparison(0, 0, Doubt: double.PositiveInfinity);
+            foreach (var share in (ReadOnlySpan<double>)[1e-5, 1e-4, 1e-3])
             {
-                // move y and not x, which could pass a limit. Doubles near y are up to 2e-16 * |y| apart, so move by
-                // a few of them at least
-                var distance = Math.Max(shareOfFirstStep * firstSteps[i], 1e-15 * Math.Abs(y[i]));
-                var (above, below) = (y[..], y[..]);
-                above[i] += distance;
-                below[i] -= distance;
-                var (xAbove, xBelow) = (limits.FromFree(above), limits.FromFree(below));
-                var change = xAbove[i] - xBelow[i];
-                var (valueAbove, derivativeAbove) = At(xAbove, i);
-                var (valueBelow, derivativeBelow) = At(xBelow, i);
-                estimate = (valueAbove - valueBelow) / change;
-
-                // not the derivative at y, because after rounding y is not quite in the middle
-                derivative = (derivativeAbove + derivativeBelow) / 2;
-
-                // 1% is far more than such an estimate is off, unless rounding hides the change of the value
-                var allowed = 0.01 * Math.Max(Math.Abs(estimate), Math.Abs(derivative))
-                    + 1e-13 * Math.Abs(valueAbove / change);
-                return Math.Abs(estimate - derivative) <= allowed;
+                // doubles near y are up to 2e-16 * |y| apart, so move by a few of them at least
+                var comparison = Compare(i, Math.Max(share * firstSteps[i], 1e-15 * Math.Abs(y[i])));
+                var isClear = comparison.Doubt <= comparison.OnePercent;
+                if (comparison.Doubt < best.Doubt || isClear && comparison.Fits) best = comparison;
+                if (isClear && comparison.Fits) break;
             }
+
+            if (!best.Fits)
+                throw new CalculationException(
+                    $"The gradient by p[{i}] is {best.Derivative:G4} at p = {limits.FromFree(y)}, but the values " +
+                    $"nearby say {best.Estimate:G4}. Check the gradient, or let Gradient.ByReverseMode work it out");
         }
+
+        Comparison Compare(int i, double distance)
+        {
+            // move y and not x, which could pass a limit
+            var (above, below) = (y[..], y[..]);
+            above[i] += distance;
+            below[i] -= distance;
+            var (xAbove, xBelow) = (limits.FromFree(above), limits.FromFree(below));
+            var change = xAbove[i] - xBelow[i];
+            var (valueAbove, derivativeAbove) = At(xAbove, i);
+            var (valueBelow, derivativeBelow) = At(xBelow, i);
+            var (_, derivativeBetween) = At(limits.FromFree(y), i);
+
+            // the change of the value is the integral of the derivative. The mean of the two ends is exact for a
+            // straight line, and where the derivative bends, the mean and the one in the middle are off on both sides
+            var derivative = (derivativeAbove + derivativeBelow) / 2;
+            var bend = Math.Abs(derivative - derivativeBetween);
+            var rounding = 1e-13 * Math.Abs(valueAbove / change);
+            return new Comparison(derivative, Estimate: (valueAbove - valueBelow) / change, bend + rounding);
+        }
+    }
+
+    /// <summary>
+    /// A derivative by the caller's gradient, and an estimate of it from the values. Doubt is how far apart they can be
+    /// though both are right.
+    /// </summary>
+    private readonly record struct Comparison(double Derivative, double Estimate, double Doubt)
+    {
+        public double OnePercent => 0.01 * Math.Max(Math.Abs(Estimate), Math.Abs(Derivative));
+        public bool Fits => Math.Abs(Estimate - Derivative) <= OnePercent + Doubt;
     }
 }

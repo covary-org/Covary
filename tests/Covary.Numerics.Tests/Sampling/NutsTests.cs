@@ -520,6 +520,30 @@ public class NutsTests
     }
 
     [Theory]
+    [InlineData(-1e8, 0.5)]
+    [InlineData(-1e8, -1)]
+    [InlineData(-1e8, 0)]
+    [InlineData(1e8, 0.5)]
+    [InlineData(-1e7, 0.9)]
+    public void Sample_WhenTheLogDensityIsVeryLarge_RefusesAWrongGradient(double constant, double factor)
+    {
+        // over a distance of 1e-5, rounding a value of 1e8 can hide a slope of 0.5, but not over 1e-3. The chains start
+        // near 1, where the slope is -1
+        for (var seed = 1; seed <= 20; seed++)
+            Assert.False(Takes(StudentT(factor: factor, constant: constant), 1, 0.3, seed), $"Taken with seed {seed}");
+    }
+
+    [Fact]
+    public void Sample_WhenTheLogDensityIsVeryLarge_TakesTheRightGradient()
+    {
+        // with a spread of 1000 widths, 1/1000 of it steps over the peak, and the values there say something else
+        foreach (var constant in new[] { -1e8, 1e9, -1e10, 1e12 })
+            foreach (var spread in new[] { 1, 1000 })
+                for (var seed = 1; seed <= 20; seed++)
+                    Assert.True(Takes(StudentT(constant: constant), 0, spread, seed), $"{constant}, {spread}, {seed}");
+    }
+
+    [Theory]
     [InlineData(1.7e12, 1, 0)] // a time in milliseconds, with a limit that is as far away as may be
     [InlineData(1.7e9, 1e-3, 0)]
     [InlineData(0, 1, -1e5)] // a log density of many readings
