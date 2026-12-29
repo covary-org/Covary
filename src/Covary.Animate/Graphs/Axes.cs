@@ -166,7 +166,8 @@ public sealed class Axes : FlatCoordinates
 
     private static string? CheckLetters(string? words, string name)
     {
-        foreach (var line in words?.ReplaceLineEndings("\n").Split('\n') ?? []) Lettering.Letters.Check(line, name);
+        var letters = Lettering.Letters.Of(Font.Regular);
+        foreach (var line in words?.ReplaceLineEndings("\n").Split('\n') ?? []) letters.Check(line, name);
 
         return words;
     }

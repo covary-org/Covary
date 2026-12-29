@@ -36,6 +36,9 @@ public class Group : Drawable
 
     public IReadOnlyList<Drawable> Members => _members.AsReadOnly();
 
+    /// <summary>One of the members, counted from 0.</summary>
+    public Drawable this[int index] => Members[index];
+
     internal override bool HasLimits => _members.All(member => member.HasLimits);
 
     /// <summary>Where the middle was when it was made.</summary>
@@ -61,6 +64,14 @@ public class Group : Drawable
             {
                 throw new ArgumentException(
                     $"The {member.Description} is on another canvas. Make the group on the one that made its members",
+                    nameof(members));
+            }
+
+            if (member.Surroundings.Container is Text text)
+            {
+                throw new ArgumentException(
+                    $"The {member.Description} belongs to the {text.Description}, and goes where that goes. Put the "
+                    + "text in the group, or a copy of these words",
                     nameof(members));
             }
 
@@ -116,6 +127,9 @@ public sealed class Group<T> : Group where T : Drawable
     private Group(ICanvas canvas, T[] members, Point middle) : base(canvas, members, middle) => _members = members;
 
     public new IReadOnlyList<T> Members => _members.AsReadOnly();
+
+    /// <summary>One of the members, counted from 0.</summary>
+    public new T this[int index] => Members[index];
 
     internal override Drawable CopyShape(Copier copier) =>
         new Group<T>(copier.CopyOrSame(Canvas), [.. _members.Select(copier.CopyOrSame)], Origin);

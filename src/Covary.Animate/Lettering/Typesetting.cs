@@ -9,8 +9,17 @@ namespace Covary.Animate.Lettering;
 /// </summary>
 internal sealed class Typesetting
 {
-    private Typesetting(IReadOnlyList<Outline> letters, IReadOnlyList<int> wordOf, Box box) =>
-        (Letters, WordOf, Box) = (letters, wordOf, box);
+    private readonly string _text;
+    private readonly Line[] _lines;
+
+    private Typesetting(string text, Line[] lines, Box box)
+    {
+        _text = text;
+        _lines = lines;
+        Box = box;
+        Letters = [.. lines.SelectMany(line => line.Letters).Where(IsSeen).Select(it => it.Outline)];
+        WordOf = [.. NumberWords(lines)];
+    }
 
     /// <summary>Those that can be seen, in the order in which they are read.</summary>
     public IReadOnlyList<Outline> Letters { get; }
@@ -28,36 +37,77 @@ internal sealed class Typesetting
     /// Sets a text. Held at the left or the right, its lines are flush with that side, and otherwise they are centered.
     /// Throws if a letter has no outline, or if the anchor is Inside.
     /// </summary>
-    public static Typesetting Set(string text, Side? anchor)
+    public static Typesetting Set(string text, Side? anchor, Font font = Font.Regular)
     {
-        // a text over several lines of code has the line ends of the file, which are others on Windows
-        var lines = text.ReplaceLineEndings("\n").Split('\n');
-        foreach (var line in lines) Lettering.Letters.Check(line, nameof(text));
+        var letters = Lettering.Letters.Of(font);
 
-        var letters = lines.Select(PutSideBySide).ToArray();
-        var widths = letters.Select(line => line.Width).ToArray();
-        var box = PlaceBox(widths.Max(), lines.Length, anchor);
+        // a text over several lines of code has the line ends of the file, which are others on Windows
+        text = text.ReplaceLineEndings("\n");
+        var lines = text.Split('\n');
+        foreach (var line in lines) letters.Check(line, nameof(text));
+
+        var set = lines.Select(line => PutSideBySide(line, letters)).ToArray();
+        var box = PlaceBox(set.Max(line => line.Width), lines.Length, anchor);
         var toLeft = anchor switch { Side.Left => 0, Side.Right => 1, _ => 0.5 };
 
         return new Typesetting(
+            text,
             [
-                .. letters.Index().SelectMany(line => line.Item.Letters.Select(letter => letter.Outline.MoveBy((
-                    letter.X + box.Left + toLeft * (box.Width - line.Item.Width),
-                    box.Top - line.Index - 0.5))))
+                .. set.Select((line, i) => line.MoveBy((
+                    box.Left + toLeft * (box.Width - line.Width),
+                    box.Top - i - 0.5))),
             ],
-            [.. NumberWords(lines)],
             box);
     }
 
+    /// <summary>Where some words begin, each time that they are there. They are written exactly so.</summary>
+    public IReadOnlyList<int> Find(string words)
+    {
+        var starts = new List<int>();
+        for (var from = 0; _text.IndexOf(words, from, StringComparison.Ordinal) is var start and >= 0;)
+        {
+            starts.Add(start);
+            from = start + words.Length;
+        }
+
+        return starts;
+    }
+
+    /// <summary>The words that begin at a character of the text and have so many of them.</summary>
+    public Excerpt Take(int start, int length)
+    {
+        var (numbers, corners) = (new List<int>(), new List<Point>());
+        var (character, number) = (0, 0);
+        foreach (var line in _lines)
+        {
+            foreach (var letter in line.Letters)
+            {
+                if (character >= start && character < start + length)
+                {
+                    var from = letter.Outline.Offset;
+                    corners.AddRange([from - (0, 0.5), from + (letter.Width, 0.5)]);
+                    if (IsSeen(letter)) numbers.Add(number);
+                }
+
+                character += letter.Characters;
+                if (IsSeen(letter)) number++;
+            }
+
+            character++; // the line break
+        }
+
+        return new Excerpt(_text.Substring(start, length), numbers, Box.Around(corners));
+    }
+
     /// <summary>For each letter that can be seen, the number of the word it is in.</summary>
-    private static IEnumerable<int> NumberWords(string[] lines)
+    private static IEnumerable<int> NumberWords(Line[] lines)
     {
         var word = 0;
         foreach (var line in lines)
         {
-            foreach (var letter in line.EnumerateRunes().Select(Lettering.Letters.Find))
+            foreach (var letter in line.Letters)
             {
-                if (letter.Outline.Lines.Count > 0) yield return word;
+                if (IsSeen(letter)) yield return word;
                 else word++;
             }
 
@@ -65,22 +115,25 @@ internal sealed class Typesetting
         }
     }
 
-    private static (List<(double X, Outline Outline)> Letters, double Width) PutSideBySide(string line)
+    private static Line PutSideBySide(string line, Letters font)
     {
-        var letters = new List<(double, Outline)>();
+        var letters = new List<LetterInLine>();
         var x = 0.0;
         Rune? before = null;
         foreach (var rune in line.EnumerateRunes())
         {
-            if (before is { } first) x += Lettering.Letters.KerningOf(first, rune);
-            var letter = Lettering.Letters.Find(rune);
-            if (letter.Outline.Lines.Count > 0) letters.Add((x, letter.Outline));
+            if (before is { } first) x += font.KerningOf(first, rune);
+            var letter = font.Find(rune);
+            letters.Add(new LetterInLine(letter.Outline.MoveBy((x, 0)), letter.Width, rune.Utf16SequenceLength));
             x += letter.Width;
             before = rune;
         }
 
-        return (letters, x);
+        return new Line(letters, x);
     }
+
+    // a space has no outline
+    private static bool IsSeen(LetterInLine letter) => letter.Outline.Lines.Count > 0;
 
     private static Box PlaceBox(double width, double height, Side? anchor)
     {
@@ -98,5 +151,19 @@ internal sealed class Typesetting
 
         return new Box(
             center.X - width / 2, center.Y - height / 2, center.X + width / 2, center.Y + height / 2);
+    }
+
+    /// <summary>One letter in its place, or a space.</summary>
+    /// <param name="Outline">Its edge. The offset is where the letter starts, in the middle of the line.</param>
+    /// <param name="Width">How far to the right the next one starts, without kerning.</param>
+    /// <param name="Characters">How many it takes in a string, which is 2 for a few rare ones.</param>
+    private readonly record struct LetterInLine(Outline Outline, double Width, int Characters);
+
+    private sealed record Line(IReadOnlyList<LetterInLine> Letters, double Width)
+    {
+        public Line MoveBy(Point offset) => this with
+        {
+            Letters = [.. Letters.Select(letter => letter with { Outline = letter.Outline.MoveBy(offset) })],
+        };
     }
 }

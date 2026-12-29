@@ -50,7 +50,7 @@ public sealed class Bar : FilledShape
     internal override Point GrowsFrom => Placement.OnScene.Map((0, -_middle));
 
     internal override IEnumerable<Piece> PiecesDrawn(double zoom, double fraction) =>
-        FindPieces(_ => PiecesAround(CornersAt(fraction * Height)));
+        PutOnScene(PiecesAround(CornersAt(fraction * Height)));
 
     internal void ChangeHeight(double height, Timing timing) => _height.ChangeTo(height, timing);
 

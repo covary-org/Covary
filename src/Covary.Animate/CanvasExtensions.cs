@@ -204,18 +204,19 @@ public static class CanvasExtensions
         /// <summary>
         /// Words with their middle at a point or, with an anchor, the middle of that side of them. A new line starts at
         /// each line break. The size is the height of a line in units of the scene, and Theme.TextSize if nobody says.
-        /// Throws if a letter has no outline, such as an emoji.
+        /// Throws if a letter has no outline, such as an emoji. For a program, take <c>font: Font.Code</c>.
         /// </summary>
         public Text Text(
             Point at,
             string text,
             SceneColor? color = null,
             double? size = null,
-            Side? anchor = null)
+            Side? anchor = null,
+            Font font = Font.Regular)
         {
             ArgumentNullException.ThrowIfNull(text);
 
-            return new Text(canvas, at, text, color ?? SceneColor.Ink, size, anchor);
+            return new Text(canvas, at, text, color ?? SceneColor.Ink, size, anchor, font);
         }
 
         /// <summary>
@@ -227,8 +228,9 @@ public static class CanvasExtensions
             Func<string> text,
             SceneColor? color = null,
             double? size = null,
-            Side? anchor = null) =>
-            Animate.Shapes.Live.Write(canvas, at, text, color ?? SceneColor.Ink, size, anchor);
+            Side? anchor = null,
+            Font font = Font.Regular) =>
+            Animate.Shapes.Live.Write(canvas, at, text, color ?? SceneColor.Ink, size, anchor, font);
 
         /// <summary>
         /// Several things of this canvas that move, turn, grow, come and go as one. They may be on the scene already,

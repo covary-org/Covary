@@ -129,7 +129,7 @@ public class TextTests
     }
 
     [Fact]
-    public void MoveTo_WhileTheSizeOfWordsHeldAtASideChanges_ThrowsAndMoveByDoesNot()
+    public void MoveTo_WhileWordsHeldAtASideChange_GoesStraightToThePoint()
     {
         var word = _scene.Text((0, 0), "fox", anchor: Side.Left);
         _scene.Add(word);
@@ -137,12 +137,16 @@ public class TextTests
         _scene.Play(word.MoveBy((1, 0)), word.Change(w => w.Size = 4));
         Assert.Equal(1, word.Bounds.Left, 1e-12);
 
-        var error = Assert.Throws<InvalidOperationException>(
-            () => _scene.Play(word.MoveTo((0, 0)), word.Change(w => w.Size = 2)));
-        Assert.Contains(
-            "a change of its words or its plane, or of how large or how far turned it is, moves it by (-1.21, 0)",
-            error.Message);
-        Assert.Throws<InvalidOperationException>(() => _scene.Play(word.MoveTo((0, 0)), word.Rotate(1)));
+        var (start, before) = (_scene.Time, word.Center);
+        _scene.Play(
+            word.ScaleBy(0.2), word.Rotate(1), word.Change(w => w.Size = 2), word.ChangeTo("fo"), word.MoveTo((3, 4)));
+        Near.Equal((before + (3, 4)) / 2, _scene.At(start + 0.5, () => word.Center));
+        Near.Equal((3, 4), word.Bounds.Center);
+
+        // and from there on it is held at its side again
+        var side = word.Center - Point.Polar(word.Scale * _scene.Text((0, 0), "fo").Bounds.Width / 2, 1);
+        _scene.Play(word.ScaleBy(5));
+        Near.Equal(side, word.Center - Point.Polar(word.Scale * _scene.Text((0, 0), "fo").Bounds.Width / 2, 1));
 
         // without an anchor there is nothing in the way
         var other = _scene.Text((0, 0), "fox");
@@ -231,6 +235,33 @@ public class TextTests
         _scene.Add(_scene.Text((0, 0), ""), _scene.Text((0, 0), " "));
 
         Assert.Empty(_scene.PictureAt(0).Pieces);
+    }
+
+    [Fact]
+    public void Text_InTheFontForCode_KeepsItsColumns()
+    {
+        var code = _scene.Text((0, 0), "if (i) {\n    iiii\n    WWWW", anchor: Side.Left, font: Font.Code);
+
+        Near.Equal(code["iiii"].Bounds.Center - (0, code.Size), code["WWWW"].Bounds.Center);
+        Assert.Equal(code["iiii"].Bounds.Left, code["i", 1].Bounds.Left, 1e-12);
+    }
+
+    [Fact]
+    public void Text_InAnotherFont_KeepsItWhenItChangesAndIsCopied()
+    {
+        var text = _scene.Text((0, 0), "abc", font: Font.Bold);
+        var bold = _scene.Text((0, 0), "abcd", font: Font.Bold).Bounds.Width;
+        _scene.Add(text);
+
+        _scene.Play(text.ChangeTo("abcd"));
+
+        Assert.Equal(bold, text.Bounds.Width, 1e-12);
+        var copy = text.Copy();
+        _scene.Play(copy.ChangeTo("abc"));
+        _scene.Play(copy.ChangeTo("abcd"));
+        Assert.Equal(bold, copy.Bounds.Width, 1e-12);
+        Assert.True(bold > _scene.Text((0, 0), "abcd").Bounds.Width);
+        Assert.Throws<ArgumentOutOfRangeException>(() => _scene.Text((0, 0), "a", font: (Font)7));
     }
 
     [Fact]

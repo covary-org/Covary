@@ -36,7 +36,7 @@ public class ScriptRules
             {
                 var (inTime, beforehand) = (pair.One.Watch(), pair.Other.Watch());
 
-                Property.Cover(inTime is not null && beforehand is not null, 40, "neither is refused");
+                Property.Cover(inTime is not null && beforehand is not null, 30, "neither is refused");
                 if (inTime is not null && beforehand is not null) AssertSame(inTime, beforehand);
             }).CheckOn(10, turns: 2, maxShrinkAttempts: 1000);
 

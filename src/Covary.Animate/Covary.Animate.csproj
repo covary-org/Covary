@@ -4,7 +4,7 @@
     <Description>Animations written as C#: shapes, text and coordinate planes that move, turn and change over time.</Description>
     <!-- Not ready to publish. The release expects five packages, and the website lists every one that is packable. -->
     <IsPackable>false</IsPackable>
-    <!-- The second is for the letters, which are those of the font Inter. -->
+    <!-- The second is for the letters, which are those of the fonts Inter and JetBrains Mono. -->
     <PackageLicenseExpression>MIT AND OFL-1.1</PackageLicenseExpression>
   </PropertyGroup>
 
@@ -32,10 +32,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Lettering/letters.txt" LogicalName="letters.txt" />
-    <EmbeddedResource Include="Lettering/kerning.txt" LogicalName="kerning.txt" />
+    <EmbeddedResource Include="Lettering/Fonts/*.txt" Exclude="Lettering/Fonts/*.OFL.txt" LogicalName="%(Filename).txt" />
     <EmbeddedResource Include="Preview/preview.html" LogicalName="preview.html" />
-    <None Update="Lettering/Inter.OFL.txt" Pack="true" PackagePath="/" />
+    <None Update="Lettering/Fonts/*.OFL.txt" Pack="true" PackagePath="/" />
   </ItemGroup>
 
 </Project>

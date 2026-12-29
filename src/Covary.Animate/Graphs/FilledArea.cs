@@ -101,7 +101,7 @@ public sealed class FilledArea : FilledShape
 
     /// <summary>From left to right, with the outline around what is there.</summary>
     internal override IEnumerable<Piece> PiecesDrawn(double zoom, double fraction) =>
-        fraction > 0 ? FindPieces(_ => PiecesUpTo(fraction)) : [];
+        fraction > 0 ? PutOnScene(PiecesUpTo(fraction)) : [];
 
     private protected override IReadOnlyList<Point> OwnCorners() => CornersUpTo(1);
 

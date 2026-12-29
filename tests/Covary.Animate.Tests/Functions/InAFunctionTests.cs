@@ -23,6 +23,8 @@ public class InAFunctionTests
     private readonly Rectangle _rectangle;
     private readonly Polygon _polygon;
     private readonly Text _text;
+    private readonly Part _part;
+    private readonly Trail _trail;
     private readonly Plane _plane;
     private readonly Axes _axes;
     private readonly Graph _graph;
@@ -47,6 +49,8 @@ public class InAFunctionTests
         _rectangle = _scene.Rectangle((0, 0), 1, 1);
         _polygon = _scene.Polygon([(0, 0), (1, 1), (2, 0)]);
         _text = _scene.Text((0, 0), "a");
+        _part = _scene.Text((0, 3), "some words")["words"];
+        _trail = _scene.Trail(() => (0, 0));
         _plane = _scene.Plane(x: (-1, 1), y: (-1, 1));
         _axes = _scene.Axes(x: (-1, 1), y: (-1, 1));
         _graph = _axes.Function(x => x);
@@ -65,7 +69,7 @@ public class InAFunctionTests
     private IEnumerable<object> All =>
     [
         _scene, _scene.Camera, _number, _dot, _segment, _arrow, _curve, _circle, _rectangle, _polygon, _text, _plane,
-        _live, _group, _axes, _graph, _area, _bars, _bars.Members[0],
+        _live, _group, _part, _trail, _axes, _graph, _area, _bars, _bars.Members[0],
     ];
 
     /// <summary>One call for each method that makes something or reads a value.</summary>
@@ -94,6 +98,7 @@ public class InAFunctionTests
         ("Drawable.Label", () => _scene.Dot((0, 0)).Label(() => "a")),
         ("DrawableExtensions.Copy", () => _hidden.Copy()),
         ("DrawableExtensions.NextTo", () => _scene.Dot((0, 0)).NextTo(_dot, Side.Left)),
+        ("DrawableExtensions.OnLayer", () => _scene.Dot((0, 0)).OnLayer(2)),
         ("CanvasExtensions.Dot", () => _plane.Dot((0, 0))),
         ("CanvasExtensions.Segment", () => _scene.Segment((0, 0), (1, 1))),
         ("CanvasExtensions.Segment", () => _scene.Segment(_dot, _text)),
@@ -111,6 +116,10 @@ public class InAFunctionTests
         ("CanvasExtensions.Text", () => _scene.Text((0, 0), () => "a")),
         ("CanvasExtensions.Group", () => _scene.Group(_scene.Dot((0, 0)))),
         ("CanvasExtensions.Group", () => _scene.Group<Drawable>(_scene.Dot((0, 0)))),
+        ("PathExtensions.Arc", () => _scene.Arc((0, 0), 1, 0, 1)),
+        ("LayoutExtensions.Row", () => _scene.Row((1, 0), [_scene.Dot((0, 0)), _scene.Dot((0, 0))])),
+        ("LayoutExtensions.Column", () => _scene.Column((1, 0), [_scene.Dot((0, 0)), _scene.Dot((0, 0))])),
+        ("LayoutExtensions.Table", () => _scene.Table((1, 0), [[_scene.Dot((0, 0)), _scene.Dot((0, 0))]])),
     ];
 
     /// <summary>One call for each method that would change the scene.</summary>
@@ -151,6 +160,7 @@ public class InAFunctionTests
         ("Drawable.MoveTo", () => _dot.MoveTo((0, 0))),
         ("Drawable.MoveBy", () => _dot.MoveBy((0, 0))),
         ("Drawable.MoveBy", () => _scene.Dot((0, 0)).MoveBy((0, 0))),
+        ("Drawable.MoveAlong", () => _dot.MoveAlong(t => (t, 0))),
         ("Drawable.Rotate", () => _dot.Rotate(1)),
         ("Drawable.ScaleBy", () => _dot.ScaleBy(2)),
         ("Drawable.Pulse", () => _dot.Pulse()),
@@ -177,8 +187,14 @@ public class InAFunctionTests
         ("DrawableExtensions.Copy", () => _dot.Copy()),
         ("DrawableExtensions.Copy", () => _hiddenLabel.Copy()),
         ("DrawableExtensions.NextTo", () => _dot.NextTo(_text, Side.Left)),
+        ("DrawableExtensions.OnLayer", () => _dot.OnLayer(2)),
         ("CanvasExtensions.Group", () => _scene.Group(_hidden)),
         ("CanvasExtensions.Group", () => _scene.Group(_scene.Dot((0, 0)), _hidden)),
+        ("PathExtensions.Trail", () => _scene.Trail(_dot)),
+        ("PathExtensions.Trail", () => _scene.Trail(() => _dot.Center)),
+        ("LayoutExtensions.Row", () => _scene.Row((1, 0), [_hidden])),
+        ("LayoutExtensions.Column", () => _scene.Column((1, 0), [_hidden])),
+        ("LayoutExtensions.Table", () => _scene.Table((1, 0), [[_hidden]])),
     ];
 
     [Fact]
@@ -249,6 +265,8 @@ public class InAFunctionTests
         {
             foreach (var property in thing.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
             {
+                if (property.GetIndexParameters().Length > 0) continue;
+
                 // Value of a Number, Center of a drawable, and so on
                 var value = At(0.5, () => property.GetValue(thing));
                 if (property.SetMethod is null) continue;
@@ -295,6 +313,7 @@ public class InAFunctionTests
             () => _scene.Circle((0, 0), 1), () => _scene.Rectangle((0, 0), 1, 1),
             () => _scene.Polygon([(0, 0), (1, 1), (2, 0)]), () => _scene.Text((0, 0), "a"), () => _scene.Plane(),
             () => _scene.Live(() => _scene.Dot((0, 0))), () => _scene.Group(_scene.Dot((0, 0))),
+            () => _scene.Text((0, 0), "some words")["some"],
         ];
 
         foreach (var make in makers)

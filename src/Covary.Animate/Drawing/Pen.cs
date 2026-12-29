@@ -56,19 +56,22 @@ internal static class Pen
 
     private static IEnumerable<Piece> FirstPart(Silhouette silhouette, double fraction)
     {
-        // the first letter starts at 0, and the last one is finished at 1
-        var parts = silhouette.Parts;
-        var atOnce = Math.Min(LettersAtOnce, parts.Count);
-        var reached = fraction * (parts.Count - 1 + atOnce);
+        // the first letter starts at 0, and the last one is finished at 1. Those that other pieces have are waited for
+        var (parts, whole) = (silhouette.Parts, silhouette.InWhole);
+        var count = whole?.Count ?? parts.Count;
+        var atOnce = Math.Min(LettersAtOnce, count);
+        var reached = fraction * (count - 1 + atOnce);
 
-        var finished = parts.TakeWhile((_, k) => reached - k >= atOnce).ToArray();
+        var finished = parts.TakeWhile((_, k) => reached - NumberOf(k) >= atOnce).ToArray();
         if (finished.Length > 0) yield return silhouette with { Parts = finished, Words = null };
 
-        for (var k = finished.Length; k < parts.Count && k < reached; k++)
+        for (var k = finished.Length; k < parts.Count && NumberOf(k) < reached; k++)
         {
             var letter = silhouette with { Parts = [parts[k]], Words = null };
-            foreach (var piece in FirstPartOfOne(letter, (reached - k) / atOnce)) yield return piece;
+            foreach (var piece in FirstPartOfOne(letter, (reached - NumberOf(k)) / atOnce)) yield return piece;
         }
+
+        int NumberOf(int part) => whole?.Numbers[part] ?? part;
     }
 
     /// <summary>Goes round it in the first half, and in the second the line turns into the fill.</summary>

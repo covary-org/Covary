@@ -80,7 +80,8 @@ public sealed class Live : Drawable, IScriptFunction
         Func<string> text,
         SceneColor color,
         double? size,
-        Side? anchor = null)
+        Side? anchor = null,
+        Font font = Font.Regular)
     {
         ArgumentNullException.ThrowIfNull(text);
 
@@ -90,7 +91,8 @@ public sealed class Live : Drawable, IScriptFunction
             text() ?? throw new InvalidOperationException("The function of a text gives null. Give \"\" for no words"),
             color,
             size,
-            anchor));
+            anchor,
+            font));
     }
 
     /// <summary>None, as one only sees what the function gives.</summary>

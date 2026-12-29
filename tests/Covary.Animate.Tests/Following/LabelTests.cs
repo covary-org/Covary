@@ -35,6 +35,35 @@ public class LabelTests
     }
 
     [Fact]
+    public void Label_OfWhatIsThere_CanComeInByItselfIfItIsToldToAtOnce()
+    {
+        _scene.Add(_box);
+        _scene.Wait();
+        var (one, other) = (_box.Label("fox"), _box.Label("dog", Side.Below));
+
+        _scene.Play(Animation.Staggered(1, one.FadeIn(), other.FadeIn()));
+
+        Assert.Empty(_scene.PictureAt(1).Pieces.OfType<Silhouette>());
+        Assert.Equal([0.5], _scene.PictureAt(1.5).Pieces.OfType<Silhouette>().Select(piece => piece.Opacity));
+        Assert.Equal([1, 0.5], _scene.PictureAt(2.5).Pieces.OfType<Silhouette>().Select(piece => piece.Opacity));
+        _scene.Play(_box.FadeOut());
+        Assert.Empty(_scene.PictureAt(4).Pieces);
+    }
+
+    [Fact]
+    public void Label_ThatHasBeenSeen_CannotComeInAgain()
+    {
+        _scene.Add(_box);
+        var label = _box.Label("fox");
+        _scene.Wait(0.1);
+
+        Assert.Throws<InvalidOperationException>(() => _scene.Play(label.FadeIn()));
+
+        // and Add has nothing to add
+        Assert.Throws<InvalidOperationException>(() => _scene.Add(_box.Label("dog")));
+    }
+
+    [Fact]
     public void Label_OfAnArrow_IsBeyondItsTipWithoutTouchingIt()
     {
         var arrow = _scene.Arrow((3, 0), SceneColor.Green);

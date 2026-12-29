@@ -44,13 +44,14 @@ public static class DrawableExtensions
     }
 
     /// <summary>
-    /// Puts it beside something and keeps it there, whatever that does. Unlike a Label it comes and goes by itself. The
-    /// gap is in units of the scene, and there is none inside. Throws if the target follows it already.
+    /// Puts it beside something and keeps it there, whatever that does, until Unbind lets it go. Unlike a Label it
+    /// comes and goes by itself. The gap is in units of the scene, and there is none inside. Throws if the target
+    /// follows it already.
     /// </summary>
     /// <remarks>
     /// It keeps its shape and its size, and stands upright. Only a group that both are in makes it larger too, and the
     /// gap. It can still turn, grow and move away with MoveBy, but what goes to a fixed point, such as MoveTo, throws.
-    /// A second NextTo puts it beside something else at once.
+    /// A second NextTo puts it beside something else at once. To put things side by side only once, use Row.
     /// </remarks>
     public static T NextTo<T>(this T drawable, Drawable target, Side side, double gap = 0.2) where T : Drawable
     {
@@ -68,13 +69,27 @@ public static class DrawableExtensions
     }
 
     /// <summary>
+    /// Sets its Layer in the line that makes it: <c>scene.Rectangle(word, fill: Blue).OnLayer(-1)</c> is behind
+    /// whatever is on layer 0, where all things are at first.
+    /// </summary>
+    public static T OnLayer<T>(this T drawable, int layer) where T : Drawable
+    {
+        ArgumentNullException.ThrowIfNull(drawable);
+
+        drawable.Layer = layer;
+
+        return drawable;
+    }
+
+    /// <summary>
     /// A copy as it is now, in the same place. If this is on the scene, so is the copy. Throws while this comes or
     /// goes.
     /// </summary>
     /// <remarks>
     /// That of a group has copies of the members, one of something with labels has copies of those, and that of a plane
     /// is only the grid. What the original has been told to do goes on without the copy, and so does a Pulse. A copy of
-    /// something that is bound has the values of this moment and is not bound.
+    /// something that is bound has the values of this moment and is not bound. A copy of one member of a group is in no
+    /// group, so it has the size, the opacity and the layer that the member has with its group.
     /// </remarks>
     public static T Copy<T>(this T drawable) where T : Drawable
     {

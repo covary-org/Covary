@@ -6,31 +6,50 @@ using Covary.Animate.Geometry;
 namespace Covary.Animate.Lettering;
 
 /// <summary>
-/// The letters of Inter as outlines, so that a text looks the same on every computer. They are read once, when the
-/// first text is made. The files with them were written by make_letters.py.
+/// The letters of a font as outlines, so that a text looks the same on every computer. They are read once, when the
+/// first text in that font is made. The files with them were written by make_letters.py.
 /// </summary>
-internal static class Letters
+internal sealed class Letters
 {
-    // in units of the font, from the baseline, and as the font itself says
-    private const double TopOfLine = 1984;
-    private const double BottomOfLine = -494;
-    private const double LineHeight = TopOfLine - BottomOfLine;
-    private const double MiddleOfLine = (TopOfLine + BottomOfLine) / 2;
+    // as Inter itself says. With the same for every font, their lines and their capitals are equally high
+    private const double LinePerCapital = 2478.0 / 1490;
 
-    private static readonly Lazy<Dictionary<Rune, Letter>> All =
-        new(() => ReadLines("letters.txt").Select(ReadLetter).ToDictionary());
+    private static readonly Letters Regular = new("regular", heightOfCapital: 1490, isKerned: true);
+    private static readonly Letters Bold = new("bold", heightOfCapital: 1490, isKerned: true);
+    private static readonly Letters Code = new("code", heightOfCapital: 730, isKerned: false);
 
-    private static readonly Lazy<KerningRule[]> Kerning = new(() => [.. ReadLines("kerning.txt").Select(ReadRule)]);
+    // in units of the font, from the baseline
+    private readonly double _lineHeight;
+    private readonly double _middleOfLine;
+
+    private readonly Lazy<Dictionary<Rune, Letter>> _all;
+    private readonly Lazy<KerningRule[]> _kerning;
 
     // the pairs that have come up, as a word that counts is set again for each picture and there are hundreds of rules
-    private static readonly ConcurrentDictionary<(Rune, Rune), double> KnownPairs = [];
+    private readonly ConcurrentDictionary<(Rune, Rune), double> _knownPairs = [];
+
+    private Letters(string file, double heightOfCapital, bool isKerned)
+    {
+        _lineHeight = LinePerCapital * heightOfCapital;
+        _middleOfLine = heightOfCapital / 2;
+        _all = new(() => ReadLines($"{file}.txt").Select(ReadLetter).ToDictionary());
+        _kerning = new(() => isKerned ? [.. ReadLines($"{file}-kerning.txt").Select(ReadRule)] : []);
+    }
+
+    public static Letters Of(Font font) => font switch
+    {
+        Font.Regular => Regular,
+        Font.Bold => Bold,
+        Font.Code => Code,
+        _ => throw new ArgumentOutOfRangeException(nameof(font), font, "There is no such font"),
+    };
 
     /// <summary>Throws if there is no outline for one of the letters.</summary>
-    public static void Check(string text, string name)
+    public void Check(string text, string name)
     {
         foreach (var letter in text.EnumerateRunes())
         {
-            if (All.Value.ContainsKey(letter)) continue;
+            if (_all.Value.ContainsKey(letter)) continue;
 
             // a control character cannot be shown, and an accent alone would go on the quote before it
             var isVisible = !Rune.IsControl(letter) && Rune.GetUnicodeCategory(letter)
@@ -43,18 +62,18 @@ internal static class Letters
     }
 
     /// <summary>The letter, which has to be one that Check lets through.</summary>
-    public static Letter Find(Rune letter) => All.Value[letter];
+    public Letter Find(Rune letter) => _all.Value[letter];
 
     /// <summary>
     /// How much further the second letter of a pair starts than the width of the first says. It is below 0 for a pair
     /// such as To, which would seem to have a gap.
     /// </summary>
-    public static double KerningOf(Rune first, Rune second) =>
-        KnownPairs.GetOrAdd((first, second), pair => FindKerning(pair.Item1, pair.Item2));
+    public double KerningOf(Rune first, Rune second) =>
+        _knownPairs.GetOrAdd((first, second), pair => FindKerning(pair.Item1, pair.Item2));
 
-    private static double FindKerning(Rune first, Rune second)
+    private double FindKerning(Rune first, Rune second)
     {
-        foreach (var rule in Kerning.Value)
+        foreach (var rule in _kerning.Value)
         {
             if (rule.First.Contains(first) && rule.Second.Contains(second)) return rule.Shift;
         }
@@ -63,16 +82,16 @@ internal static class Letters
     }
 
     // such as 006C 555 366 1490,186 1490,186 0,366 0
-    private static KeyValuePair<Rune, Letter> ReadLetter(string line)
+    private KeyValuePair<Rune, Letter> ReadLetter(string line)
     {
         var parts = line.Split(' ', count: 3);
         var letter = new Rune(int.Parse(parts[0], NumberStyles.HexNumber, CultureInfo.InvariantCulture));
         var outline = parts.Length == 3 ? parts[2].Split(';').Select(ReadClosedLine) : [];
 
-        return new(letter, new Letter(Number(parts[1]) / LineHeight, new Outline([.. outline])));
+        return new(letter, new Letter(Number(parts[1]) / _lineHeight, new Outline([.. outline])));
     }
 
-    private static IReadOnlyList<Bezier> ReadClosedLine(string line)
+    private IReadOnlyList<Bezier> ReadClosedLine(string line)
     {
         Point[][] steps = [.. line.Split(',').Select(ReadPoints)];
         var start = steps[0][0];
@@ -91,18 +110,18 @@ internal static class Letters
         return curves;
     }
 
-    private static Point[] ReadPoints(string step) =>
+    private Point[] ReadPoints(string step) =>
     [
         .. step.Split(' ').Select(Number).Chunk(2)
-            .Select(point => new Point(point[0] / LineHeight, (point[1] - MiddleOfLine) / LineHeight))
+            .Select(point => new Point(point[0] / _lineHeight, (point[1] - _middleOfLine) / _lineHeight))
     ];
 
     // such as -168 "' ,.
-    private static KerningRule ReadRule(string line)
+    private KerningRule ReadRule(string line)
     {
         var parts = line.Split(' ');
 
-        return new KerningRule(Number(parts[0]) / LineHeight, ReadSet(parts[1]), ReadSet(parts[2]));
+        return new KerningRule(Number(parts[0]) / _lineHeight, ReadSet(parts[1]), ReadSet(parts[2]));
     }
 
     private static HashSet<Rune> ReadSet(string letters) => [.. letters.EnumerateRunes()];

@@ -25,7 +25,7 @@ internal static class Pairing
         {
             Drawable[] mine = [.. from.SelectMany(it => it.Contents.Leaves).Where(leaves.Contains)];
             Drawable[] its = [.. to.SelectMany(it => it.Contents.Leaves)];
-            if (mine.Concat(its).All(leaf => leaf is Text)) return [(mine, its)];
+            if (mine.Concat(its).All(leaf => leaf is Text or Part)) return [(mine, its)];
 
             // one card into a row of them: only the row is taken apart, so that the card goes to each
             var (some, others) = (MembersOf(from), MembersOf(to));

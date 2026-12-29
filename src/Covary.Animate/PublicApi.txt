@@ -48,8 +48,8 @@ namespace Covary.Animate
             public Covary.Animate.Shapes.Polygon Polygon(System.Collections.Generic.IEnumerable<Covary.Animate.Point> corners, Covary.Animate.SceneColor? fill = default, Covary.Animate.SceneColor? outline = default, double? lineWidth = default, bool dashed = false) { }
             public Covary.Animate.Shapes.Curve Curve(System.Collections.Generic.IEnumerable<Covary.Animate.Point> points, Covary.Animate.SceneColor? color = default, double? lineWidth = default, bool dashed = false, bool arrow = false) { }
             public Covary.Animate.Shapes.Curve Curve(System.Func<double, Covary.Animate.Point> f, double from, double to, Covary.Animate.SceneColor? color = default, double? lineWidth = default, int samples = 257, bool dashed = false, bool arrow = false) { }
-            public Covary.Animate.Shapes.Text Text(Covary.Animate.Point at, string text, Covary.Animate.SceneColor? color = default, double? size = default, Covary.Animate.Side? anchor = default) { }
-            public Covary.Animate.Shapes.Live Text(Covary.Animate.Point at, System.Func<string> text, Covary.Animate.SceneColor? color = default, double? size = default, Covary.Animate.Side? anchor = default) { }
+            public Covary.Animate.Shapes.Text Text(Covary.Animate.Point at, string text, Covary.Animate.SceneColor? color = default, double? size = default, Covary.Animate.Side? anchor = default, Covary.Animate.Font font = 0) { }
+            public Covary.Animate.Shapes.Live Text(Covary.Animate.Point at, System.Func<string> text, Covary.Animate.SceneColor? color = default, double? size = default, Covary.Animate.Side? anchor = default, Covary.Animate.Font font = 0) { }
             public Covary.Animate.Shapes.Group Group([System.Runtime.CompilerServices.ParamCollection] System.Collections.Generic.IEnumerable<Covary.Animate.Drawable> members) { }
             public Covary.Animate.Shapes.Group<T> Group<T>([System.Runtime.CompilerServices.ParamCollection] System.Collections.Generic.IEnumerable<T> members)
                 where T : Covary.Animate.Drawable { }
@@ -72,6 +72,7 @@ namespace Covary.Animate
         public Covary.Animate.Animation Grow() { }
         public Covary.Animate.Shapes.Live Label(System.Func<string> text, Covary.Animate.Side? side = default, Covary.Animate.SceneColor? color = default, double? size = default) { }
         public Covary.Animate.Shapes.Text Label(string text, Covary.Animate.Side? side = default, Covary.Animate.SceneColor? color = default, double? size = default) { }
+        public Covary.Animate.Animation MoveAlong(System.Func<double, Covary.Animate.Point> path) { }
         public Covary.Animate.Animation MoveBy(Covary.Animate.Point offset) { }
         public Covary.Animate.Animation MoveTo(Covary.Animate.Point center) { }
         public Covary.Animate.Animation Pulse() { }
@@ -90,6 +91,8 @@ namespace Covary.Animate
             where T : Covary.Animate.Drawable { }
         public static T NextTo<T>(this T drawable, Covary.Animate.Drawable target, Covary.Animate.Side side, double gap = 0.2)
             where T : Covary.Animate.Drawable { }
+        public static T OnLayer<T>(this T drawable, int layer)
+            where T : Covary.Animate.Drawable { }
     }
     public static class Easing
     {
@@ -99,7 +102,28 @@ namespace Covary.Animate
         public static double SpeedUp(double t) { }
         public static double ThereAndBack(double t) { }
     }
+    public enum Font
+    {
+        Regular = 0,
+        Bold = 1,
+        Code = 2,
+    }
     public interface ICanvas { }
+    public static class LayoutExtensions
+    {
+        extension(Covary.Animate.ICanvas canvas)
+        {
+            public Covary.Animate.Shapes.Group<T> Row<T>(Covary.Animate.Point center, System.Collections.Generic.IEnumerable<T> members, double gap = 0.2, Covary.Animate.Side? align = default)
+                where T : Covary.Animate.Drawable { }
+            public Covary.Animate.Shapes.Group Row(Covary.Animate.Point center, System.Collections.Generic.IEnumerable<Covary.Animate.Drawable> members, double gap = 0.2, Covary.Animate.Side? align = default) { }
+            public Covary.Animate.Shapes.Group<T> Column<T>(Covary.Animate.Point center, System.Collections.Generic.IEnumerable<T> members, double gap = 0.2, Covary.Animate.Side? align = default)
+                where T : Covary.Animate.Drawable { }
+            public Covary.Animate.Shapes.Group Column(Covary.Animate.Point center, System.Collections.Generic.IEnumerable<Covary.Animate.Drawable> members, double gap = 0.2, Covary.Animate.Side? align = default) { }
+            public Covary.Animate.Shapes.Group<Covary.Animate.Shapes.Group<T>> Table<T>(Covary.Animate.Point center, System.Collections.Generic.IEnumerable<System.Collections.Generic.IEnumerable<T>> rows, double columnGap = 0.5, double rowGap = 0.2, System.Collections.Generic.IReadOnlyList<Covary.Animate.Side?>? align = null)
+                where T : Covary.Animate.Drawable { }
+            public Covary.Animate.Shapes.Group<Covary.Animate.Shapes.Group> Table(Covary.Animate.Point center, System.Collections.Generic.IEnumerable<System.Collections.Generic.IEnumerable<Covary.Animate.Drawable>> rows, double columnGap = 0.5, double rowGap = 0.2, System.Collections.Generic.IReadOnlyList<Covary.Animate.Side?>? align = null) { }
+        }
+    }
     public sealed class Number : System.IFormattable
     {
         public double Value { get; set; }
@@ -111,6 +135,15 @@ namespace Covary.Animate
         public static bool operator !=(Covary.Animate.Number? a, Covary.Animate.Number? b) { }
         [System.Obsolete("Two Numbers cannot be compared like this. Write a.Value == b.Value, or a is null", true)]
         public static bool operator ==(Covary.Animate.Number? a, Covary.Animate.Number? b) { }
+    }
+    public static class PathExtensions
+    {
+        extension(Covary.Animate.ICanvas canvas)
+        {
+            public Covary.Animate.Shapes.Curve Arc(Covary.Animate.Point center, double radius, double from, double to, Covary.Animate.SceneColor? color = default, double? lineWidth = default, bool dashed = false, bool arrow = false) { }
+            public Covary.Animate.Shapes.Trail Trail(Covary.Animate.Drawable behind, Covary.Animate.SceneColor? color = default, double? lineWidth = default, double seconds = Infinity, bool fading = false) { }
+            public Covary.Animate.Shapes.Trail Trail(System.Func<Covary.Animate.Point> point, Covary.Animate.SceneColor? color = default, double? lineWidth = default, double seconds = Infinity, bool fading = false) { }
+        }
     }
     public sealed class Picture
     {
@@ -315,14 +348,17 @@ namespace Covary.Animate.Shapes
     }
     public class Group : Covary.Animate.Drawable
     {
+        public Covary.Animate.Drawable this[int index] { get; }
         public System.Collections.Generic.IReadOnlyList<Covary.Animate.Drawable> Members { get; }
     }
     public sealed class Group<T> : Covary.Animate.Shapes.Group
         where T : Covary.Animate.Drawable
     {
+        public new T this[int index] { get; }
         public new System.Collections.Generic.IReadOnlyList<T> Members { get; }
     }
     public sealed class Live : Covary.Animate.Drawable { }
+    public sealed class Part : Covary.Animate.Shapes.Shape { }
     public sealed class Plane : Covary.Animate.Graphs.FlatCoordinates
     {
         public Covary.Numerics.LinearAlgebra.Matrix<double> Matrix { get; }
@@ -355,7 +391,13 @@ namespace Covary.Animate.Shapes
     }
     public sealed class Text : Covary.Animate.Shapes.Shape
     {
+        public Covary.Animate.Shapes.Part this[string words] { get; }
+        public Covary.Animate.Shapes.Part this[string words, int occurrence] { get; }
         public double Size { get; set; }
         public Covary.Animate.Animation ChangeTo(string text) { }
+    }
+    public sealed class Trail : Covary.Animate.Shapes.Shape
+    {
+        public double LineWidth { get; set; }
     }
 }

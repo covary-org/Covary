@@ -14,9 +14,9 @@ namespace Covary.Animate.Lettering;
 internal sealed record Wording(string Words, IReadOnlyList<Silhouette> Pieces, Box Box)
 {
     /// <summary>Throws if a letter has no outline, or if the anchor is Inside.</summary>
-    public static Wording Of(string text, Side? anchor)
+    public static Wording Of(string text, Side? anchor, Font font = Font.Regular)
     {
-        var typesetting = Typesetting.Set(text, anchor);
+        var typesetting = Typesetting.Set(text, anchor, font);
         var silhouette = new Silhouette(typesetting.Letters, typesetting.Box, Similarity.Identity, SceneColor.Ink)
         {
             WordOf = typesetting.WordOf,

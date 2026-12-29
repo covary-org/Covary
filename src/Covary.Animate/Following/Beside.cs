@@ -21,7 +21,6 @@ internal sealed class Beside
 {
     private readonly Drawable _thing;
     private readonly Side? _side;
-    private readonly bool _isLabel;
     private double _gap;
 
     /// <param name="thing">What is put there.</param>
@@ -42,10 +41,13 @@ internal sealed class Beside
         Target = target;
         _side = side;
         _gap = gap;
-        _isLabel = isLabel;
+        IsLabel = isLabel;
     }
 
     public Drawable Target { get; }
+
+    /// <summary>Whether it belongs to the target, and can never leave it.</summary>
+    public bool IsLabel { get; }
 
     /// <summary>For messages, such as beside the Dot at (1, 2).</summary>
     public string Description => _side switch
@@ -73,7 +75,7 @@ internal sealed class Beside
             (before, after) => before.IsNear(after),
             () => $"the place {Description}");
 
-    private Drawable? GrowsWith => _isLabel ? Target : _thing.Surroundings.FindGroupWith(Target);
+    private Drawable? GrowsWith => IsLabel ? Target : _thing.Surroundings.FindGroupWith(Target);
 
     private ShortMemory Memory => _thing.Stage.Memory;
 
@@ -94,7 +96,7 @@ internal sealed class Beside
 
     /// <summary>The place of a copy of the thing, beside the copy of the target if there is one.</summary>
     public Beside Copy(Drawable thing, Copier copier) =>
-        new(thing, copier.CopyOrSame(Target), _side, _gap, _isLabel);
+        new(thing, copier.CopyOrSame(Target), _side, _gap, IsLabel);
 
     /// <summary>For the copy of something in a group that has grown, if there is no copy of the group.</summary>
     public void StretchGap(double factor) => _gap *= factor;

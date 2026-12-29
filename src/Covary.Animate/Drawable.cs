@@ -80,9 +80,12 @@ public abstract class Drawable
     public double Opacity { get => _opacity.Now; set => _opacity.Now = Easing.WithoutRounding(value); }
 
     /// <summary>
-    /// Higher ones are drawn on top. Within a layer, whatever came last is on top. That of a group or a plane is added
-    /// to those of everything in it or on it.
+    /// Higher ones are drawn on top. Within a layer, whatever came last is on top. It is 0 at first.
     /// </summary>
+    /// <remarks>
+    /// That of a group or a plane is added to those of everything in it or on it, so what is in it keeps its order.
+    /// With 4 for a group, a member that has 1 is drawn on layer 5, and its Layer is still 1.
+    /// </remarks>
     public int Layer { get => _layer.Now; set => _layer.Now = value; }
 
     /// <summary>
@@ -189,7 +192,7 @@ public abstract class Drawable
     private string Name => GetType().Name.Split('`')[0];
 
     /// <summary>Brings it in as a pen would: lines from their start, and a fill last. Throws if it is there.</summary>
-    public Animation Draw() => Enter(nameof(Draw), Appearance.DrawPart);
+    public Animation Draw() => Enter(nameof(Draw), (full, fraction) => Appearance.DrawPart(full, fraction, this));
 
     /// <summary>Brings it in by letting it slowly appear. Throws if it is there already.</summary>
     public Animation FadeIn() => Enter(nameof(FadeIn), Appearance.FadePart);
@@ -210,7 +213,7 @@ public abstract class Drawable
     public Animation FadeOut() => Leave(nameof(FadeOut), Appearance.FadePart);
 
     /// <summary>Draw backwards. After that it is off the scene, as with FadeOut. Throws if it is not there.</summary>
-    public Animation Erase() => Leave(nameof(Erase), Appearance.DrawPart);
+    public Animation Erase() => Leave(nameof(Erase), (full, fraction) => Appearance.DrawPart(full, fraction, this));
 
     /// <summary>Changes the opacity, from 0 to 1. Unlike with FadeOut, it stays on the scene at 0.</summary>
     public Animation FadeTo(double opacity)
@@ -223,7 +226,8 @@ public abstract class Drawable
 
     /// <summary>
     /// Takes its middle to a point in a straight line. Throws if its group changes at the same time, as it would end
-    /// somewhere else.
+    /// somewhere else. It can turn and grow meanwhile. Words with an anchor do so about their side, so if that goes on
+    /// for longer than the way, their middle moves on.
     /// </summary>
     public Animation MoveTo(Point center)
     {
@@ -244,6 +248,27 @@ public abstract class Drawable
         var placement = Placement.Free;
 
         return MakeChange(nameof(MoveBy), timing => placement.MoveBy(offset, timing));
+    }
+
+    /// <summary>
+    /// Takes its middle along a path, from path(0), where it has to be already, to path(1). It can be the line of a
+    /// curve, <c>train.MoveAlong(route.At)</c>, or any function: <c>t => sun.Center + Point.Polar(3, Math.Tau * t)</c>.
+    /// </summary>
+    /// <remarks>
+    /// The rules of <see cref="Scene.Live"/> hold for the function. Throws if its group changes at the same time, as
+    /// MoveTo does. With <see cref="Easing.Linear"/> it goes at the same speed all along a curve.
+    /// </remarks>
+    public Animation MoveAlong(Func<double, Point> path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        var placement = Placement.Free;
+
+        return MakeChange(nameof(MoveAlong), timing =>
+        {
+            var function = new PathFunction(path, this, timing);
+            placement.MoveAlong(function.At, timing);
+            Stage.Animator.AfterPlay(() => Stage.Functions.Add(function));
+        });
     }
 
     /// <summary>
@@ -293,14 +318,17 @@ public abstract class Drawable
     public Animation TurnInto(Drawable other) => Transformation.Make($"{Name}.{nameof(TurnInto)}", this, other);
 
     /// <summary>
-    /// Ends all that Bind has begun on it. Whatever was bound stays as it is now, and can be set and changed again.
-    /// Throws if nothing is bound.
+    /// Lets go of whatever it goes by: ends all that Bind has begun on it, and NextTo. It stays as it is now, where it
+    /// is, and can be set and moved again. Throws if there is neither. A label never leaves its owner.
     /// </summary>
     public void Unbind()
     {
         Stage.Clock.RefuseWhileDrawing(nameof(Unbind));
 
-        Properties.Unbind();
+        var beside = (Placement as FreePlacement)?.Attachment.Beside;
+        var isKept = beside is { IsLabel: false };
+        if (Properties.AnyBound || !isKept) Properties.Unbind(); // throws if there is nothing to end
+        if (isKept) Placement.Free.LetGo();
     }
 
     /// <summary>
@@ -308,7 +336,10 @@ public abstract class Drawable
     /// with it, and always reads from left to right. Without a side it is beyond the tip of an arrow, at the right end
     /// of a curve, and above anything else.
     /// </summary>
-    /// <remarks>If the thing is on the scene already, the label shows at once.</remarks>
+    /// <remarks>
+    /// If the thing is on the scene already, the label shows at once. To bring it in, say so before any time passes:
+    /// <c>scene.Play(dot.Label("P").FadeIn())</c>.
+    /// </remarks>
     public Text Label(string text, Side? side = null, SceneColor? color = null, double? size = null)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -332,12 +363,16 @@ public abstract class Drawable
     /// </summary>
     internal virtual IReadOnlyList<Piece> PiecesUpClose(double zoom) => OwnPieces();
 
-    /// <summary>What it looks like when it has fully come in, in units of the scene.</summary>
-    internal IEnumerable<Piece> PiecesOnScene() => FindPieces(it => it.OwnPieces());
+    /// <summary>
+    /// What it looks like when it has fully come in, with everything in it, in units of the scene.
+    /// </summary>
+    internal IEnumerable<Piece> PiecesOnScene() => Contents.Shapes.SelectMany(it => it.PutOnScene(it.OwnPieces()));
 
-    /// <summary>What it looks like when it has fully come in, as finely as a picture needs it.</summary>
-    internal IEnumerable<Piece> PiecesOnPicture(double zoom) =>
-        FindPieces(it => it.PiecesUpClose(zoom));
+    /// <summary>
+    /// Its own pieces, without those of anything that is in it, when it has fully come in, as finely as a picture needs
+    /// them.
+    /// </summary>
+    internal IEnumerable<Piece> PiecesOnPicture(double zoom) => PutOnScene(PiecesUpClose(zoom));
 
     /// <summary>
     /// The same when only a part of it has been drawn, from 0 to 1. A pen draws lines from their start, and then the
@@ -346,7 +381,7 @@ public abstract class Drawable
     internal virtual IEnumerable<Piece> PiecesDrawn(double zoom, double fraction) =>
         PiecesOnPicture(zoom).SelectMany(piece => Pen.FirstPart(piece, fraction));
 
-    /// <summary>What it looks like in the coordinates of its canvas.</summary>
+    /// <summary>What it looks like in the coordinates of its canvas, with everything in it.</summary>
     internal IEnumerable<Piece> PiecesOnCanvas() => Canvas.Edges is null
         ? Contents.Shapes.SelectMany(it => it.OwnPieces().Select(piece => piece.Map(it.Placement.OnCanvas)))
         : PiecesOnScene().Select(piece => piece.Map(new Mapping(Canvas.FromScene, 1 / Canvas.OnScene.Scale)));
@@ -406,6 +441,7 @@ public abstract class Drawable
     private Animation Enter(string name, Func<Appearance, double, Appearance> partly) =>
         Stage.Animator.Make($"{Name}.{name}", timing =>
         {
+            Stage.Cast.TakeBackLabel(this);
             Stage.Cast.Enter(Contents.WithLabels, partly, timing);
             Stage.Animator.AfterPlay(() => Stage.Cast.CheckCarriersStay(Contents.WithLabels, timing.Start));
         });
@@ -417,18 +453,17 @@ public abstract class Drawable
     private static double MixOpacities(double from, double to, double t) =>
         Easing.WithoutRounding(double.Lerp(from, to, t));
 
-    /// <summary>What it looks like on the scene, cut off where its canvas ends.</summary>
-    private protected IEnumerable<Piece> FindPieces(Func<Drawable, IReadOnlyList<Piece>> own) =>
-        Contents.Shapes.SelectMany(it =>
-        {
-            var onScene = own(it).Select(piece => piece.Map(it.Placement.OnScene));
+    /// <summary>Takes pieces of its own to where it is on the scene, and cuts them off where its canvas ends.</summary>
+    internal IEnumerable<Piece> PutOnScene(IEnumerable<Piece> own)
+    {
+        var onScene = own.Select(piece => piece.Map(Placement.OnScene));
 
-            // what is pinned keeps its place on the picture, and is not where the axes are any more
-            if (it.Canvas.Edges is not { } edges || (it.Placement.IsPinned && !it.Canvas.IsPinned)) return onScene;
-            var part = it.PartWithOwner;
+        // what is pinned keeps its place on the picture, and is not where the axes are any more
+        if (Canvas.Edges is not { } edges || (Placement.IsPinned && !Canvas.IsPinned)) return onScene;
+        var part = PartWithOwner;
 
-            return onScene.SelectMany(edges.Cut).Select(piece => part < 1 ? piece.Faded(part) : piece);
-        });
+        return onScene.SelectMany(edges.Cut).Select(piece => part < 1 ? piece.Faded(part) : piece);
+    }
 
     /// <summary>
     /// How much one sees of it as a label, when what it belongs to leaves the edges of its axes. Words are never cut.

@@ -12,6 +12,9 @@ namespace Covary.Animate.Placing;
 /// </summary>
 internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point center) : Placement
 {
+    // about a pixel, in units of the scene
+    private const double LargestJump = 0.01;
+
     private readonly Track<Point> _center =
         properties.Add(nameof(Center), center, Point.Lerp, Point.CheckFlat);
 
@@ -58,9 +61,13 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     public Similarity ToCanvas => Attachment.ToCanvas.After(Own);
 
     /// <summary>
-    /// OnScene as a map that can be undone, if the thing is kept beside something, and otherwise null.
+    /// OnScene as a map that can be undone, if the thing goes straight to the scene, and otherwise null. See
+    /// <see cref="Attachment.ToScene"/>.
     /// </summary>
     public Similarity? ToScene => Attachment.ToScene?.After(Own);
+
+    /// <summary>Whether its canvas has only been moved, turned and grown, so that shapes on it keep theirs.</summary>
+    public bool IsOnSimilarCanvas => canvas.OnScene.IsSimilarity;
 
     public override Mapping OnCanvas => ToScene is { } toScene
         ? new Mapping(canvas.FromScene, 1 / canvas.OnScene.Scale).After(toScene)
@@ -147,11 +154,10 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
         draft.OnceSet(() =>
         {
             Put();
-            if (draft.Change is { } timing) anchor.KeepStill(timing, () => MiddleFromOrigin);
+            if (draft.Change is { } timing) anchor.KeepStill(timing, () => MiddleFromOrigin - MapBack(center));
         });
 
-        void Put() => Set(
-            _center, Attachment.ToCanvas.MapBack(center) - properties.BeforeBinding(() => MiddleFromOrigin));
+        void Put() => Set(_center, MapBack(center) - properties.BeforeBinding(() => MiddleFromOrigin));
     }
 
     /// <summary>The angle and the scale are set as one sees them, too.</summary>
@@ -174,10 +180,52 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
         Set(_scale, _scale.Now);
     }
 
-    public void MoveTo(Point center, Timing timing) => properties.Change(() => SetCenter(center), timing);
+    /// <summary>
+    /// Takes its middle to a point of the canvas in a straight line, also if the words of a text get longer, larger or
+    /// turned about their side meanwhile.
+    /// </summary>
+    public void MoveTo(Point center, Timing timing)
+    {
+        if (_anchor is not { IsOfWords: true })
+        {
+            properties.Change(() => SetCenter(center), timing);
+            return;
+        }
+
+        Attachment.KeepStillForFixedPlace(timing);
+        var from = HoldCenter(timing);
+        Follow(fraction => Point.Lerp(from, center, fraction), timing);
+    }
+
+    /// <summary>
+    /// Takes its middle along a path, which gives a point of the canvas for each fraction. Throws if it is not at the
+    /// beginning of that.
+    /// </summary>
+    public void MoveAlong(Func<double, Point> path, Timing timing)
+    {
+        Attachment.KeepStillForFixedPlace(timing);
+        var from = HoldCenter(timing);
+        var start = canvas.Stage.Clock.At(timing.Start, () => path(0));
+        if ((start - from).Length * canvas.Unit > LargestJump)
+        {
+            throw new InvalidOperationException(string.Create(
+                CultureInfo.InvariantCulture,
+                $"The path starts at ({start.X:0.##}, {start.Y:0.##}), but at {timing.Start} the thing that goes along "
+                + $"it is at ({from.X:0.##}, {from.Y:0.##}), so it would jump. Put it there first"));
+        }
+
+        Follow(path, timing);
+    }
 
     public void MoveBy(Point offset, Timing timing)
     {
+        if (canvas.Stage.Clock.At(timing.Start, () => Attachment is { IsKept: false, ToScene: not null }))
+        {
+            throw new InvalidOperationException(
+                "These are words of a text on a plane that has been stretched. They stay in line with that, so nobody "
+                + "knows how far this offset is for them. MoveTo takes them to a point");
+        }
+
         var own = Attachment.MapBackArrow(offset, timing);
         _center.Change((from, fraction) => from + fraction * own, timing);
     }
@@ -201,15 +249,17 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     }
 
     /// <summary>
-    /// For words that are held at a side, and for a Live, which is where its function puts it until something moves it.
-    /// The center then says how far it is from there.
+    /// For words that are held at a side or are part of a text, and for a Live, which is where its function puts it
+    /// until something moves it. The center then says how far it is from there.
     /// </summary>
     /// <param name="find">Where the function puts it now.</param>
     /// <param name="findArm">The arrow from there to its middle, before it was turned or grown.</param>
     /// <param name="name">Of the thing, for messages.</param>
     /// <param name="mover">What moves its middle, for messages.</param>
-    public void HoldAt(Func<Point> find, Func<Point> findArm, Func<string> name, string mover) =>
-        _anchor = new Anchor(canvas.Stage, find, findArm, name, mover);
+    /// <param name="isOfWords">Whether it is for words, and not for what a function gives.</param>
+    public void HoldAt(
+        Func<Point> find, Func<Point> findArm, Func<string> name, string mover, bool isOfWords = false) =>
+        _anchor = new Anchor(canvas.Stage, find, findArm, name, mover) { IsOfWords = isOfWords };
 
     /// <summary>Puts it beside something from now on. It can move away from there, and keeps that distance.</summary>
     public void KeepBeside(Beside place)
@@ -219,6 +269,37 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
 
         _center.Now = (0, 0);
         Attachment.KeepBeside(place);
+    }
+
+    /// <summary>
+    /// Ends that. It stays where one sees it, as large and as far turned as it is, and also on the picture if what it
+    /// was beside is pinned.
+    /// </summary>
+    public void LetGo()
+    {
+        var (seen, wasPinned) = (OnScene.Map(Similarity.Identity), IsPinned);
+        Attachment.LetGo();
+        if (wasPinned && !IsPinned) _isPinned.Now = true;
+
+        // the canvas and the group may have turned it, and until now they had no say
+        if (Attachment.ToScene is { } group)
+        {
+            Start(group, seen);
+            return;
+        }
+
+        if (IsPinned && !canvas.IsPinned) seen = canvas.Stage.Camera.ToPicture.After(seen);
+        var onScene = canvas.OnScene;
+        Start(
+            Attachment.ToCanvas,
+            new Similarity(canvas.FromScene(seen.Center), seen.Angle - onScene.Angle, seen.Scale / onScene.Scale));
+
+        void Start(Similarity from, Similarity place)
+        {
+            _center.Now = from.MapBack(place.Center) - Origin;
+            _angle.Now = place.Angle - from.Angle;
+            _scale.Now = place.Scale / from.Scale;
+        }
     }
 
     /// <summary>Lets something that has just been made be beside another from the start.</summary>
@@ -268,6 +349,13 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     }
 
     /// <summary>
+    /// The point of its group, or whatever else it goes along with, that is at a point of the canvas now.
+    /// </summary>
+    private Point MapBack(Point onCanvas) => Attachment.ToScene is { } toScene
+        ? toScene.MapBack(canvas.OnScene.Map(onCanvas))
+        : Attachment.ToCanvas.MapBack(onCanvas);
+
+    /// <summary>
     /// Takes an arrow in the thing to the one between the same two places of its canvas, or of its group. Words keep
     /// their shape on a plane that is stretched, so there it is another one.
     /// </summary>
@@ -288,6 +376,25 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
         track.Now = value;
     }
 
+    /// <summary>Where its middle is on the canvas when a change to a fixed place starts.</summary>
+    private Point HoldCenter(Timing timing) => canvas.Stage.Clock.Hold(timing, () =>
+    {
+        Attachment.CheckIsNotKept();
+
+        return Center;
+    });
+
+    /// <summary>Keeps its middle on a path over the canvas, whatever else moves that in the thing itself.</summary>
+    private void Follow(Func<double, Point> path, Timing timing)
+    {
+        _center.Change(
+            (_, fraction, time) => canvas.Stage.Clock.At(time, () => MapBack(path(fraction)) - MiddleFromOrigin),
+            timing);
+
+        // that and the path can go by things that are still told to change before the end
+        canvas.Stage.Expectations.CheckWhenReached(timing.End, _center.Refresh);
+    }
+
     /// <summary>
     /// Takes the middle around a point of the canvas, or closer to it or further off, while the thing itself is turned
     /// or scaled by the same part.
@@ -299,9 +406,9 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
         {
             Attachment.CheckIsNotKept();
             var (arm, arms) = (Arm, ArmsToCanvas());
-            _anchor?.KeepStill(timing, () => Origin + ArmsToCanvas().Map(arm));
+            _anchor?.KeepStill(timing, () => Origin + ArmsToCanvas().Map(arm) - MapBack(point));
 
-            return (Attachment.ToCanvas.MapBack(point) - Origin, arm, arms);
+            return (MapBack(point) - Origin, arm, arms);
         });
 
         // the center says where the anchor is, and that is one arm from the middle, which has turned as well

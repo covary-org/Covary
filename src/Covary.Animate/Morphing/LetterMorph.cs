@@ -92,11 +92,23 @@ internal sealed class LetterMorph : PartialMorph
         };
     }
 
-    private static Letter[] LettersOf(IReadOnlyList<Piece> texts) =>
-    [
-        .. texts.Cast<Silhouette>().SelectMany((text, number) =>
-            text.Parts.Select((part, k) => new Letter(number, k, part, text.WordOf[k]))),
-    ];
+    /// <summary>In the order in which they are read, also if words have been taken out of a text.</summary>
+    private static Letter[] LettersOf(IReadOnlyList<Piece> texts)
+    {
+        Silhouette[] all = [.. texts.Cast<Silhouette>()];
+
+        return
+        [
+            .. all.SelectMany((text, number) => text.Parts.Select((part, k) => (
+                    Letter: new Letter(number, k, part, text.WordOf[k]),
+                    Whole: text.InWhole is { } its
+                        ? Array.FindIndex(all, it => it.InWhole?.Whole == its.Whole)
+                        : number,
+                    Place: text.InWhole?.Numbers[k] ?? k)))
+                .OrderBy(it => (it.Whole, it.Place))
+                .Select(it => it.Letter),
+        ];
+    }
 
     /// <summary>
     /// The longest common subsequence of both texts, in runs of letters that are side by side in both. A few letters

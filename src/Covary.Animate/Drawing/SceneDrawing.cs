@@ -1,4 +1,5 @@
 using Covary.Animate.Geometry;
+using Covary.Animate.Shapes;
 using Covary.Animate.Staging;
 
 namespace Covary.Animate.Drawing;
@@ -25,7 +26,7 @@ internal static class SceneDrawing
 
     /// <summary>What a part looks like now if it neither comes nor goes, in units of the scene.</summary>
     public static IEnumerable<Piece> DrawInFull(Drawable part) =>
-        Finish(part, part.PiecesOnScene(), Appearance.InFull(default))
+        Finish(part, part.PutOnScene(part.OwnPieces()), Appearance.InFull(default))
             .Select(piece => piece with { Angle = part.Placement.OnScene.Angle });
 
     private static IEnumerable<(Drawable Part, Appearance Appearance)> FindParts(Drawable drawable)
@@ -45,11 +46,20 @@ internal static class SceneDrawing
 
     private static IEnumerable<Piece> Draw(Drawable part, Appearance appearance) =>
         appearance.ComesFrom?.Parts[part].Pieces
-            ?? Finish(part, FindPieces(part, appearance.Drawn), appearance);
+            ?? Finish(part, FindPieces(part, appearance), appearance);
 
-    private static IEnumerable<Piece> FindPieces(Drawable part, double drawn) => drawn == 1
-        ? part.PiecesOnPicture(part.Stage.Camera.Zoom)
-        : part.PiecesDrawn(part.Stage.Camera.Zoom, drawn);
+    /// <summary>What there is of it now, without what is in it, in units of the scene.</summary>
+    private static IEnumerable<Piece> FindPieces(Drawable part, Appearance appearance)
+    {
+        var zoom = part.Stage.Camera.Zoom;
+        if (appearance.Drawn == 1) return part.PiecesOnPicture(zoom);
+        if (part is not Part || appearance.DrawnWith != part) return part.PiecesDrawn(zoom, appearance.Drawn);
+
+        // words that come out of a text alone do not wait for the letters before them
+        return part.PiecesOnPicture(zoom)
+            .Select(piece => piece is Silhouette words ? words with { InWhole = null } : piece)
+            .SelectMany(piece => Pen.FirstPart(piece, appearance.Drawn));
+    }
 
     private static IEnumerable<Piece> Finish(Drawable part, IEnumerable<Piece> pieces, Appearance appearance)
     {

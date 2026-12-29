@@ -1,8 +1,10 @@
-"""Writes letters.txt and kerning.txt, which Letters.cs reads, from the font Inter. It has been run, and the package
-does not need it. To run it again, with other letters or a newer font:
+"""Writes the files beside it, which Letters.cs reads, from the fonts Inter and JetBrains Mono. It has been run, and the
+package does not need it. To run it again, with other letters or a newer font:
 
     pip install fonttools
-    python3 make_letters.py Inter-Regular.otf
+    python3 make_letters.py regular Inter-Regular.otf
+    python3 make_letters.py bold Inter-Bold.otf
+    python3 make_letters.py code JetBrainsMono-Regular.otf
 """
 
 import sys
@@ -25,6 +27,7 @@ RANGES = [
     (0x2100, 0x215F),  # signs that look like letters, and fractions
     (0x2190, 0x21FF), (0x27F0, 0x27FF),  # arrows
     (0x2200, 0x22FF),  # mathematics
+    (0x2500, 0x257F),  # lines for boxes and trees, which only the font for code has
     (0x25A0, 0x27BF),  # shapes, stars and ticks
 ]
 
@@ -34,32 +37,43 @@ LEFT_OUT = ("Mn", "Cf", "Zl", "Zp")
 DIGITS = "0123456789"
 
 
-def main(path):
+def main(name, path):
     font = TTFont(path)
     glyphs = font.getBestCmap()
     letters = [chr(code) for first, last in RANGES for code in range(first, last + 1)
                if code in glyphs and unicodedata.category(chr(code)) not in LEFT_OUT]
 
     # the digits of a table all have one width, so a number that counts does not shake
-    glyph_of = {letter: glyphs[ord(letter)] + (".tf" if letter in DIGITS else "") for letter in letters}
+    glyph_of = {letter: glyphs[ord(letter)] for letter in letters}
+    for digit in DIGITS:
+        if glyph_of[digit] + ".tf" in font["hmtx"].metrics:
+            glyph_of[digit] += ".tf"
 
     notice = [
         f"# From {font['name'].getDebugName(4)} {font['name'].getDebugName(5).split(';')[0]}, by make_letters.py",
-        "# " + font["name"].getDebugName(0) + " (https://github.com/rsms/inter)",
+        "# " + copyright_of(font),
         "# Licensed under the SIL Open Font License, Version 1.1: https://openfontlicense.org",
     ]
-    write("letters.txt", [
+    write(f"{name}.txt", [
         *notice,
         "# the code of a letter, how far to move on, and its outline: closed lines with ; between them, each from a",
         "# first point on in steps with , between them. A step is the next point, or two control points and the next",
         *(f"{ord(letter):04X} {font['hmtx'][glyph][0]} {outline(font, glyph)}".rstrip()
           for letter, glyph in glyph_of.items()),
     ])
-    write("kerning.txt", [
-        *notice,
-        "# how much further to move on, if one of the first letters is followed by one of the second",
-        *(f"{shift} {first} {second}" for shift, first, second in kerning(font, glyph_of)),
-    ])
+    rules = kerning(font, glyph_of)
+    if rules:
+        write(f"{name}-kerning.txt", [
+            *notice,
+            "# how much further to move on, if one of the first letters is followed by one of the second",
+            *(f"{shift} {first} {second}" for shift, first, second in rules),
+        ])
+
+
+def copyright_of(font):
+    notice = font["name"].getDebugName(0)
+
+    return notice if "https" in notice else notice + " (https://github.com/rsms/inter)"
 
 
 def outline(font, glyph):
@@ -96,6 +110,8 @@ def kerning(font, glyph_of):
 
 
 def read_shifts(font, glyphs):
+    if "GPOS" not in font:
+        return {}
     table = font["GPOS"].table
     lookups = {i for feature in table.FeatureList.FeatureRecord if feature.FeatureTag == "kern"
                for i in feature.Feature.LookupListIndex}
@@ -133,4 +149,4 @@ def write(name, lines):
     Path(__file__).with_name(name).write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-main(sys.argv[1])
+main(*sys.argv[1:])

@@ -48,8 +48,8 @@ internal sealed class Attachment(Properties properties, Clock clock)
         : _group?.ToCanvas ?? Similarity.Identity;
 
     /// <summary>
-    /// Takes them straight to the scene, if it is kept beside something. The canvas may be bent, or pressed flat, and
-    /// has no say in it.
+    /// Takes them straight to the scene, if it is kept beside something, or is part of a text on a plane that has been
+    /// stretched. The canvas may be bent, or pressed flat, and has no say in it.
     /// </summary>
     public Similarity? ToScene => Beside is { } place ? place.ToScene : _group?.ToScene;
 
@@ -66,6 +66,9 @@ internal sealed class Attachment(Properties properties, Clock clock)
 
     /// <summary>Lets something that has just been made be beside another from the start.</summary>
     public void StartBeside(Beside place) => _beside.StartAt(place);
+
+    /// <summary>From now on it goes along with its group again, or with nothing.</summary>
+    public void LetGo() => _beside.Now = null;
 
     /// <summary>
     /// Throws if it moves, turns or grows in that time, or if it is told to later on. What is beside something can
@@ -119,10 +122,12 @@ internal sealed class Attachment(Properties properties, Clock clock)
     /// </summary>
     public void CheckIsNotKept()
     {
-        if (IsKept)
-        {
-            throw new InvalidOperationException(
-                $"This is kept {Description}, so it cannot go to a fixed place. MoveBy changes how it stands there");
-        }
+        if (!IsKept) return;
+
+        var way = Beside is not { } place ? ", and Unbind of the group lets that go"
+            : place.IsLabel ? ""
+            : ", and Unbind lets it go";
+        throw new InvalidOperationException(
+            $"This is kept {Description}, so it cannot go to a fixed place. MoveBy changes how it stands there{way}");
     }
 }
