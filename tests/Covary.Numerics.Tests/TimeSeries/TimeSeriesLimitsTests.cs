@@ -1,5 +1,5 @@
+using Covary.Numerics.HypothesisTests;
 using Covary.Numerics.LinearAlgebra;
-using Covary.Numerics.Statistics;
 using Covary.Numerics.TimeSeries;
 
 namespace Covary.Numerics.Tests.TimeSeries;

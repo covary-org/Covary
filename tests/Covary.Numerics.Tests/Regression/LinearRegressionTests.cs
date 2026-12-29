@@ -4,7 +4,7 @@ using Covary.Numerics.LinearAlgebra;
 using Covary.Numerics.Regression;
 using Covary.Numerics.Statistics;
 using Covary.Numerics.Tests.LinearAlgebra;
-using static Covary.Numerics.Tests.Distributions.SamplingAssertions;
+using static Covary.Numerics.Tests.Distributions.Shared.SamplingAssertions;
 using static Covary.Numerics.Tests.LinearAlgebra.MatrixAssertions;
 
 namespace Covary.Numerics.Tests.Regression;

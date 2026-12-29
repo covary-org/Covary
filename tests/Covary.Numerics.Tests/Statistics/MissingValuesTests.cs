@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Covary.Numerics.Calculus;
+using Covary.Numerics.HypothesisTests;
 using Covary.Numerics.Statistics;
 using Microsoft.FSharp.Core;
 

@@ -52,6 +52,7 @@ Console.WriteLine($"{minimum[0]:F4}, {minimum[1]:F4}");    // 1.0000, 1.0000
 ## Statistics
 
 ```csharp
+using Covary.Numerics.HypothesisTests;
 using Covary.Numerics.Statistics;
 
 double[] x = [4.1, 5.0, 5.2, 5.6, 5.9, 6.3, 6.4, 7.2];
@@ -111,6 +112,7 @@ stream, for example `new PhiloxRandom(seed: 1, stream: runIndex)`.
 | `Arithmetic` | Fractions, primes, divisors, combinations |
 | `Calculus` | Derivatives, integrals, differential equations, automatic differentiation |
 | `Distributions` | Densities, probabilities, quantiles, sampling and fitting |
+| `HypothesisTests` | Tests of means, ranks, counts, variances, shapes, correlations and outliers, effect sizes, corrections for many tests |
 | `Interpolation` | Splines, polynomials, surfaces on a grid or through scattered points |
 | `LinearAlgebra` | Dense, sparse and banded matrices, LU, QR, Cholesky, SVD, eigenvalues, iterative solvers |
 | `Optimization` | Minimisers with and without gradients, linear, integer and quadratic programs |
@@ -118,7 +120,7 @@ stream, for example `new PhiloxRandom(seed: 1, stream: runIndex)`.
 | `Sampling` | Reproducible random numbers, Halton points, MCMC with Metropolis and NUTS |
 | `Signals` | Fourier, cosine and sine transforms, filters, convolution, correlation |
 | `SpecialFunctions` | Gamma, beta, error, Bessel, Airy, zeta, elliptic and more |
-| `Statistics` | Summaries, confidence intervals, hypothesis tests, bootstrap, principal components |
+| `Statistics` | Summaries, confidence intervals, bootstrap, principal components |
 | `TimeSeries` | Exponential smoothing, Kalman filter and smoother |
 
 .NET has a `Vector<T>` of its own in `System.Numerics`. If a file uses both, add `using Vector = Covary.Numerics.LinearAlgebra.Vector<double>;`.

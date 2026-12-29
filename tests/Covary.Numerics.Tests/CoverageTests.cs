@@ -1,7 +1,7 @@
 using Covary.Numerics.Distributions;
 using Covary.Numerics.LinearAlgebra;
-using Covary.Numerics.Tests.Distributions;
-using Covary.Numerics.Tests.LinearAlgebra;
+using Covary.Numerics.Tests.Distributions.Shared;
+using Covary.Numerics.Tests.LinearAlgebra.Factorizations;
 
 namespace Covary.Numerics.Tests;
 

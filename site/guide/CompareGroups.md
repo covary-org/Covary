@@ -31,6 +31,7 @@ printfn $"{mean b:F3}, {deviation b:F3}"   // 7.725, 1.745
 `WelchT` is the one to use for two separate groups. It does not assume that they vary by the same amount.
 
 ```csharp
+using Covary.Numerics.HypothesisTests;
 using Covary.Numerics.Statistics;
 
 double[] a = [4.1, 5.0, 5.2, 5.6, 5.9, 6.3, 6.4, 7.2];
@@ -46,6 +47,7 @@ Console.WriteLine($"d = {effect.Value:F2}");                                // d
 ```
 
 ```fsharp
+open Covary.Numerics.HypothesisTests
 open Covary.Numerics.Statistics
 
 let a = [| 4.1; 5.0; 5.2; 5.6; 5.9; 6.3; 6.4; 7.2 |]
@@ -79,4 +81,4 @@ A small p-value does not mean that the difference is large, or that it matters. 
 
 `MannWhitney` asks another question: whether the values of one group tend to be larger, and not whether the means differ.
 
-They are all in [`HypothesisTest`](/library/numerics/statistics/hypothesis-test/). Choose one before you look at the results. If you try several and keep the best p-value, it no longer means what it says.
+They are all in [`HypothesisTest`](/library/numerics/hypothesis-tests/hypothesis-test/). Choose one before you look at the results. If you try several and keep the best p-value, it no longer means what it says.

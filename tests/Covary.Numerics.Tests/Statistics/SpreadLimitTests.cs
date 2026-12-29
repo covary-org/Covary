@@ -1,3 +1,4 @@
+using Covary.Numerics.HypothesisTests;
 using Covary.Numerics.LinearAlgebra;
 using Covary.Numerics.Statistics;
 

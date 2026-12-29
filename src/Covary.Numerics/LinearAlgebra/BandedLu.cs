@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Numerics.Tensors;
+using Covary.Numerics.LinearAlgebra.Factorizations;
 using static Covary.Numerics.LinearAlgebra.MatrixChecks;
 using static Covary.Numerics.LinearAlgebra.NumberSize;
 using static Covary.Numerics.ValueChecks;

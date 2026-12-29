@@ -1,3 +1,5 @@
+using Covary.Plots.Layout.Axes;
+
 namespace Covary.Plots.Layout;
 
 /// <summary>

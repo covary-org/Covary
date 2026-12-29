@@ -1,3 +1,4 @@
+using Covary.Plots.Layout.Axes;
 using Covary.Plots.Marks;
 
 namespace Covary.Plots.Layout;

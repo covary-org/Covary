@@ -1,3 +1,5 @@
+using Covary.Plots.Layout.Axes;
+
 namespace Covary.Plots.Layout;
 
 /// <summary>Works out how wide the bars of a chart are, and how many values fall in each bar of a histogram.</summary>

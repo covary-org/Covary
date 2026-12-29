@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
+using Covary.Numerics.HypothesisTests;
 using static Covary.Numerics.ValueChecks;
 
 namespace Covary.Numerics.Statistics;

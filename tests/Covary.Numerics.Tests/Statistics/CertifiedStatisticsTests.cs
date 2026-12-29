@@ -1,4 +1,5 @@
 using System.Numerics;
+using Covary.Numerics.HypothesisTests;
 using Covary.Numerics.Signals;
 using Covary.Numerics.Statistics;
 

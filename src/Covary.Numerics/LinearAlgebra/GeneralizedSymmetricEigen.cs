@@ -1,5 +1,6 @@
 using System.Numerics;
-using static Covary.Numerics.LinearAlgebra.AxisDirection;
+using Covary.Numerics.LinearAlgebra.Factorizations;
+using static Covary.Numerics.LinearAlgebra.Factorizations.AxisDirection;
 using static Covary.Numerics.LinearAlgebra.MatrixChecks;
 
 namespace Covary.Numerics.LinearAlgebra;
