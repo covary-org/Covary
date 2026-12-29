@@ -15,15 +15,15 @@ scene.Wait();
 scene.Preview();
 ```
 
-`Preview` opens the film in your browser. The space bar plays it, the arrow keys go one picture on or back, and there is a bar to drag. The picture is 16 units wide and 9 high, with (0, 0) in the middle. Times are in seconds, and angles in radians.
+`Preview` opens the film in your browser. The space bar plays it, the arrow keys go one picture on or back, and there is a bar to drag. The picture is 16 units wide and 9 high, with (0, 0) in the middle. Times are in seconds. Angles are in radians, so a quarter turn is `Math.PI / 2`.
 
-The package isn't on NuGet yet. For now, clone this repository and begin a file such as `film.cs` with the way to it:
+The package isn't on NuGet yet. For now, clone this repository and make a folder for your films beside it. There, put the program above in a file such as `film.cs`, with the way to the library as its first line:
 
 ```
 #:project ../Covary/src/Covary.Animate
 ```
 
-Start it with `dotnet watch film.cs`. Each time you save the file, the page shows the new film at the second where you were. `dotnet watch` may warn that a change has no effect until you restart (ENC0118). You can ignore that, because `Preview` runs the script again.
+Start it with `dotnet watch film.cs`, which can take a minute the first time. After that, each time you save the file, the page shows the new film at the second where you were. `dotnet watch` may warn that a change has no effect until you restart (ENC0118). You can ignore that, because `Preview` runs the script again.
 
 ## Boxes and arrows
 
@@ -57,7 +57,7 @@ Rectangle Box(string name)
 
 Making a shape needs only `using Covary.Animate`. To write the name of its type, as in the last method, add `Covary.Animate.Shapes`, or `Covary.Animate.Graphs` for `Axes`, `Graph` and `Bars`.
 
-`Row`, `Column` and `Table` put things in their places once, and each of them can move freely after that. `NextTo` keeps a thing beside another until you call `Unbind`.
+`Row`, `Column` and `Table` put things in their places once, and each of them can move freely after that. `NextTo` keeps a thing beside another until you call `Unbind`. An arrow between two things, or a rectangle round one, belongs to them for good. To take it elsewhere, turn it into another one: `there.TurnInto(scene.Arrow(boxes[0], boxes[2]))`.
 
 ## Numbers that change
 
@@ -106,7 +106,7 @@ scene.Preview();
 
 After `square.TurnInto(circle)` the circle is on the scene and the square isn't. To keep the square, turn a copy: `square.Copy().TurnInto(circle)`. Several things turn into one with `new Drawable[] { a, b }.TurnInto(c)`. With `ChangeTo`, a text, a curve or a polygon stays the same object, so an arrow to it stays too.
 
-In two groups with alike members, such as two rows of cards, each member goes to the one in its place. Otherwise words go to words, closed shapes to closed shapes, and lines to lines. Whatever finds no partner fades.
+Between two groups, words go to words and shapes to shapes. Whatever finds no partner fades.
 
 ## Text
 
@@ -253,16 +253,18 @@ It has 1080 rows of pixels and 60 pictures a second, unless you say otherwise: `
 
 - A shape that was only made isn't in the film yet. `scene.Add(shape)` shows it at once, and `Draw`, `Grow` or `FadeIn` in `scene.Play` bring it in.
 - `double y = x * x` and `$"x = {x}"` keep the value of that moment. Give a function, as in `scene.Text((0, 0), () => $"x = {x:F1}")`.
+- The numbers and labels of axes are outside of their `width` and `height`, and need about one unit of room.
 - Text that is wider than the picture is cut. Make it smaller with `size`, or break the line.
 
 ## What there is
 
 | To | Use |
 | --- | --- |
-| Make shapes | `Dot`, `Segment`, `Arrow`, `Circle`, `Rectangle`, `Polygon`, `Curve`, `Arc`, `Trail` |
+| Make shapes | `Dot`, `Segment` for a straight line, `Arrow`, `Circle`, `Rectangle`, `Polygon`, `Curve`, `Arc`, `Trail` |
 | Draw on axes or a plane | `Axes`, `Plane`, `Function`, `FillUnder`, `FillBetween`, `Bars`, `Scatter`, `Contours`, `VectorField`, `SlopeField` |
 | Write words | `Text`, `Label`, `text["word"]`, and `font: Font.Bold` or `Font.Code` |
 | Put things together | `Group`, `Row`, `Column`, `Table`, `NextTo`, and `Rectangle` round one or several things |
+| Draw thicker or dashed lines | `lineWidth: 8`, where 4 is usual, and `dashed: true` |
 | Put one behind another | `OnLayer(-1)` in the line that makes it |
 | Bring them in, and take them away | `Draw`, `Grow`, `FadeIn`, `FadeOut`, `Erase`, or `Add` and `Remove` at once |
 | Clear the scene | `scene.Play(scene.Shown.Select(it => it.FadeOut()))` |
@@ -276,5 +278,7 @@ It has 1080 rows of pixels and 60 pictures a second, unless you say otherwise: `
 | Choose a theme | `new Scene(Theme.Paper)` is dark on a light page. `Theme.Night` is the other way round, and the default |
 | Look closer | `Camera.ZoomTo`, `Camera.Reset`, and `ZoomTo` of axes |
 | Get one picture, or one value | `PictureAt(2.5).ToPng()`, `PictureAt(2.5).ToSvg()`, `scene.At(2.5, () => dot.Center)` |
+
+It can't show image files, play sound or draw in 3D.
 
 The letters are those of the fonts Inter and JetBrains Mono, which are under the SIL Open Font License. The rest is under the MIT license.
