@@ -271,11 +271,30 @@ public class PoissonRegressionTests
                         () => PoissonRegression.Fit(x, [2, 5, large, 0], exposures));
                     Assert.StartsWith("Input 0 separates some zeros", error.Message);
 
+                    // the residuals of 5 and of the large count cancel, which leaves about 1e-16 of the large one
+                    var tolerance = 1e-9 + 1e-15 * large;
                     var fit = PoissonRegression.Fit(x, [2, 5, large, 1], exposures);
-                    Assert.Equal(2, fit.Predict(x.Row(0)), 1e-7);
-                    Assert.Equal(1, fit.Predict(x.Row(1)) * 1001 / (5.0 + large), 1e-7);
-                    Assert.Equal(1, fit.Predict(x.Row(3)), 1e-7);
+                    Assert.Equal(2, fit.Predict(x.Row(0)), tolerance);
+                    Assert.Equal(1, fit.Predict(x.Row(1)) * 1001 / (5.0 + large), tolerance);
+                    Assert.Equal(1, fit.Predict(x.Row(3)), tolerance);
                 }
+    }
+
+    [Fact]
+    public void Fit_WhenCountsAboveZeroLieOnALine_SaysWhichInputSeparatesTheZeros()
+    {
+        // both inputs are the same at every count above 0, so only the zero at (2, 1) says how they differ
+        var same = Matrix<double>.From([[1, 1], [2, 1], [-2, -2], [-1, -1], [2, 2], [2, 2]]);
+        var error = Assert.Throws<CalculationException>(
+            () => PoissonRegression.Fit(same, [2, 0, 2, 5, 4_000_000, 2], exposures: [2, 1, 1000, 2, 2, 1]));
+        Assert.StartsWith("Input 0 separates some zeros", error.Message);
+
+        // here input 1 is 3 times input 0, but for the zero at (-0.1, 0.3)
+        var threeTimes = Matrix<double>.From(
+            [[-0.2, -0.6], [-0.2, -0.6], [0.2, 0.6], [-0.1, 0.3], [-0.1, -0.3], [0.1, 0.3]]);
+        error = Assert.Throws<CalculationException>(() => PoissonRegression.Fit(
+            threeTimes, [4_000_000, 1_000_000, 2, 0, 5, 0], exposures: [1, 1000, 1, 2, 1000, 1]));
+        Assert.StartsWith("Input 1 separates some zeros", error.Message);
     }
 
     [Fact]
