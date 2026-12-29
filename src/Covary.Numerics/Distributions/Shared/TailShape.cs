@@ -40,8 +40,9 @@ internal static class TailShape
         T FitAt(double log) => fitWith(ExpMinusOne(log));
         double LogLikelihood(T fit) => values.Sum(fit.LogDensity);
 
-        // from there, walk uphill to the first top
-        const double Step = 0.5;
+        // from there, walk uphill to the first top. From 10 values a shape is only known to about 0.3, and longer steps
+        // could pass over the top
+        const double Step = 0.25;
         var top = 0.0;
         var height = LogLikelihood(FitAt(top));
         var step = LogLikelihood(FitAt(Step)) > height ? Step : -Step;
@@ -62,9 +63,9 @@ internal static class TailShape
         {
             if (shapeOf(fit) is not (> -1 and < LargestShape))
                 throw new CalculationException(
-                    "values have no most likely shape, which is common with fewer than about 30 values. Pass more, " +
-                    "or leave the shape out: FitGumbel for the highest of many, or Exponential.Fit for how far " +
-                    "values are above a threshold");
+                    "values have no most likely shape, or only a very flat one, which is common with fewer than " +
+                    "about 30 values. Pass more, or leave the shape out: FitGumbel for the highest of many, or " +
+                    "Exponential.Fit for how far values are above a threshold");
         }
     }
 }
