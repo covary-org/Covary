@@ -69,7 +69,18 @@ public class SideBySideTests
         scene.Play(plane.Apply(Matrix<double>.From([[1, 0.5], [0, 1]])), row[0].MoveBy((1, 0.5)));
         scene.Play(plane.Apply((a, b) => (a, b + 0.2 * Math.Sin(a))), scene.Camera.ZoomTo(dot, margin: 3));
         scene.Play(tangent.MoveBy((0, 1)), dot.Pulse(), row[0].Rotate(1));
-        scene.Play(plane.FadeOut(), scene.Camera.Reset());
+
+        // these remember something from one picture to the next, which all threads share
+        var axes = scene.Axes((-3, 3), (-1, 1), center: (4, 0), width: 6, height: 4);
+        var graph = axes.Function(t => Math.Sin(t + x), SceneColor.Green);
+        scene.Add(axes, graph, scene.Trail(row[0], SceneColor.Red, seconds: 1, fading: true));
+        scene.Play(
+            plane.FadeOut(),
+            scene.Camera.Reset(),
+            row[0].MoveBy((0, 2)),
+            title.ChangeTo("Everything, a little"),
+            graph.ChangeTo(Math.Cos),
+            row[1].Copy().TurnInto(scene.Rectangle((0, 2), 1, 1)));
 
         return scene;
     }
