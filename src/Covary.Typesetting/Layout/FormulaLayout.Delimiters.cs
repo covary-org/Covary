@@ -34,9 +34,20 @@ internal static partial class FormulaLayout
     // calls these numbers \delimiterfactor and \delimitershortfall
     private static double LeastSize(double height) => Math.Max(0.901 * height, height - 0.5);
 
-    // \big is as if it were \left around something as tall as a line, and \Big around one and a half
-    private static Box SetSizedDelimiter(SizedDelimiter delimiter, Style style) =>
-        SetDelimiter(delimiter.Character, LeastSize(1.2 * delimiter.Lines), Style.Text, delimiter);
+    // \big is \left around nothing that is 1.2 times as tall as a plain bracket, and \Big around 1.5 times as much. It
+    // takes the room of that, also if its glyph is a little shorter
+    private static Box SetSizedDelimiter(SizedDelimiter delimiter)
+    {
+        var plain = Font.Find('(');
+        var size = 1.2 * delimiter.Scale * (plain.Height + plain.Depth);
+        var box = SetDelimiter(delimiter.Character, LeastSize(size), Style.Text, delimiter);
+
+        return box with
+        {
+            Height = Math.Max(box.Height, size / 2 + Font[AxisHeight]),
+            Depth = Math.Max(box.Depth, size / 2 - Font[AxisHeight]),
+        };
+    }
 
     /// <summary>A bracket of at least a height, with its middle on the axis.</summary>
     private static Box SetDelimiter(int character, double height, Style style, Node source) => character == 0
@@ -72,6 +83,15 @@ internal static partial class FormulaLayout
     private static List<(Glyph Glyph, double Start)> Assemble(
         IReadOnlyList<GlyphPart> parts, double length, Node source)
     {
+        // the height of \left( \frac{1}{ \left( \frac{1}{... nearly doubles at each level, and 50 of them would need
+        // billions of pieces
+        const double Longest = 1000;
+        if (length > Longest)
+        {
+            throw new FormatException(
+                $"A bracket or an arrow would be longer than {Longest} em, at index {source.Start} of the formula");
+        }
+
         // each piece adds its length without the least overlap, except that the first has nothing to overlap
         var leastOverlap = Font[MinConnectorOverlap];
         var once = parts.Where(part => !part.Repeats).Sum(part => part.Length - leastOverlap) + leastOverlap;
@@ -83,15 +103,6 @@ internal static partial class FormulaLayout
             [.. pieces.Zip(pieces.Skip(1), (one, next) => Math.Min(one.EndConnector, next.StartConnector))];
         var shortest = pieces.Sum(part => part.Length) - most.Sum();
         var slack = most.Sum(overlap => overlap - leastOverlap);
-        // the height of \left( \frac{1}{ \left( \frac{1}{... nearly doubles at each level, and 50 of them would need
-        // billions of pieces
-        const double Longest = 1000;
-        if (length > Longest)
-        {
-            throw new FormatException(
-                $"A bracket or an arrow would be longer than {Longest} em, at index {source.Start} of the formula");
-        }
-
         var pull = slack > 0 ? Math.Clamp((length - shortest) / slack, 0, 1) : 0;
 
         var (start, placed) = (0.0, new List<(Glyph, double)>());

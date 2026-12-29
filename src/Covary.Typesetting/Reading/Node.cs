@@ -60,6 +60,11 @@ internal sealed record Words(IReadOnlyList<int> Characters, AtomClass Class, boo
 /// <summary>Room between two things, in em. That of \, shrinks in a script, and that of \quad does not.</summary>
 internal sealed record Space(double Width, bool Shrinks) : Node(AtomClass.Ordinary)
 {
+    /// <summary>What it is in a script instead, for the few that are different there, or null.</summary>
+    public double? InScripts { get; init; }
+
+    public double WidthIn(bool isScript) => isScript ? InScripts ?? Width : Width;
+
     public override bool IsDrawn => false;
     public override string Spelling => "";
 }
@@ -171,11 +176,11 @@ internal sealed record Fenced(IReadOnlyList<int> Delimiters, IReadOnlyList<IRead
     public override IEnumerable<IReadOnlyList<Node>> Rows => Bodies;
 }
 
-/// <summary>A bracket of a given size, such as \big(, which is 1, 1.5, 2 or 2.5 lines.</summary>
-internal sealed record SizedDelimiter(int Character, double Lines, AtomClass Class) : Node(Class)
+/// <summary>A bracket of a given size: \big( has a scale of 1, \Big( of 1.5, \bigg( of 2 and \Bigg( of 2.5.</summary>
+internal sealed record SizedDelimiter(int Character, double Scale, AtomClass Class) : Node(Class)
 {
     public override string Spelling =>
-        string.Create(CultureInfo.InvariantCulture, $"big{Lines}{char.ConvertFromUtf32(Character)}");
+        string.Create(CultureInfo.InvariantCulture, $"big{Scale}{char.ConvertFromUtf32(Character)}");
 }
 
 /// <summary>A formula with a frame around it.</summary>

@@ -91,6 +91,7 @@ public class FormulaTests
     [InlineData("16", "6")] // a digit of a longer number
     [InlineData("16^2", "6")]
     [InlineData("3.14", "14")]
+    [InlineData("x + .5", "5")]
     [InlineData("a + b^2", "a + b")] // the b is only a part of b^2
     [InlineData("x_1^2", "x^2")]
     [InlineData(@"\sin x", "s")]

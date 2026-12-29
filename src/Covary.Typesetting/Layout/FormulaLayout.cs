@@ -41,7 +41,7 @@ internal static partial class FormulaLayout
             }
             else if (node is Space space)
             {
-                x += space.Width * (space.Shrinks ? SizeOf(style) : 1);
+                x += space.WidthIn(style.IsScript) * (space.Shrinks ? SizeOf(style) : 1);
             }
             else
             {
@@ -89,7 +89,7 @@ internal static partial class FormulaLayout
         Words words => SetWords(words, style),
         LargeOperator sign => SetLargeOperator(sign, style),
         Group group => group.Items is [{ IsDrawn: true } only] ? SetNode(only, style) : SetRow(group.Items, style),
-        FormulaInText formula => SetRow(formula.Items, style.IsDisplay ? Style.Text : style),
+        FormulaInText formula => SetRow(formula.Items, style with { IsCramped = false }),
         Scripts scripts => HasLimits(scripts, style) ? SetLimits(scripts, style) : SetScripts(scripts, style),
         Fraction fraction => SetFraction(fraction, style),
         Binomial binomial => SetBinomial(binomial, style),
@@ -97,7 +97,7 @@ internal static partial class FormulaLayout
         Accent accent => SetAccent(accent, style),
         Line line => SetLine(line, style),
         Fenced fenced => SetFenced(fenced, style),
-        SizedDelimiter delimiter => SetSizedDelimiter(delimiter, style),
+        SizedDelimiter delimiter => SetSizedDelimiter(delimiter),
         Boxed boxed => SetBoxed(boxed),
         Phantom phantom => SetRow(phantom.Body, style) with { Marks = [] },
         Table table => SetTable(table, style),
@@ -171,12 +171,12 @@ internal static partial class FormulaLayout
     /// <summary>
     /// Whether it is a single letter or sign, which may have an accent. TeX places the scripts of one its own way.
     /// </summary>
-    private static bool IsCharacter(Node node) => Unwrap(node) switch
-    {
-        Symbol or Number => true,
-        Accent { Body: [{ IsDrawn: true } only] } => IsCharacter(only),
-        _ => false,
-    };
+    private static bool IsCharacter(Node node) =>
+        node is Number // in 16^2 the script is on the 6 alone, and in {16}^2 it is on both
+        || IsOneCharacter(node)
+        || (Unwrap(node) is Accent { Body: [var only] } && IsOneCharacter(only));
+
+    private static bool IsOneCharacter(Node node) => Unwrap(node) is Symbol or Number { Characters: [_] };
 
     // one atom in braces is as if it had none
     private static Node Unwrap(Node node) => node is Group { Items: [{ IsDrawn: true } only] } ? Unwrap(only) : node;

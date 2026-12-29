@@ -86,15 +86,15 @@ internal sealed partial class TexReader
             "phantom" => new Phantom(ReadArgument(token)),
 
             "left" => ReadFenced(start),
-            "big" or "bigl" or "bigr" or "bigm" => ReadSized(token, lines: 1),
-            "Big" or "Bigl" or "Bigr" or "Bigm" => ReadSized(token, lines: 1.5),
-            "bigg" or "biggl" or "biggr" or "biggm" => ReadSized(token, lines: 2),
-            "Bigg" or "Biggl" or "Biggr" or "Biggm" => ReadSized(token, lines: 2.5),
+            "big" or "bigl" or "bigr" or "bigm" => ReadSized(token, scale: 1),
+            "Big" or "Bigl" or "Bigr" or "Bigm" => ReadSized(token, scale: 1.5),
+            "bigg" or "biggl" or "biggr" or "biggm" => ReadSized(token, scale: 2),
+            "Bigg" or "Biggl" or "Biggr" or "Biggm" => ReadSized(token, scale: 2.5),
 
             "text" or "textrm" => ReadText(token, Alphabet.Find("mathrm")!),
             "textbf" => ReadText(token, Alphabet.Find("mathbf")!),
             "operatorname" => ReadOperatorName(token),
-            "bmod" => new Group([new Space(5 * Mu, Shrinks: true), Mod(start), new Space(5 * Mu, Shrinks: true)]),
+            "bmod" => ReadRemainder(start),
             "pmod" => ReadCongruence(token, start),
             "not" => ReadNot(token),
             "dots" => new Symbol(IsBetweenOperations() ? 0x22EF : 0x2026, AtomClass.Inner) { IsDots = true },
@@ -193,31 +193,39 @@ internal sealed partial class TexReader
         return new Group([accent], AtomClass.Operator) { HasLimits = true };
     }
 
-    private Node ReadOverset(string command)
+    private Group ReadOverset(string command)
     {
         var above = ReadArgument(command);
 
         return ReadStack(command, below: null, above);
     }
 
-    private Node ReadUnderset(string command)
+    private Group ReadUnderset(string command)
     {
         var below = ReadArgument(command);
 
         return ReadStack(command, below, above: null);
     }
 
-    private Node ReadStack(string command, IReadOnlyList<Node>? below, IReadOnlyList<Node>? above)
+    private Group ReadStack(string command, IReadOnlyList<Node>? below, IReadOnlyList<Node>? above)
     {
         SkipSpaces();
         var start = _at;
-        var nucleus = new Group(ReadArgument(command), AtomClass.Operator) { Start = start, End = _at };
+        var nucleus = new Group(ReadArgument(command)) { Start = start, End = _at };
         var stack = new Scripts(nucleus, below, above, Limits: true);
 
-        // = with something over it is still a relation, and + still binary. Anything else becomes an operator
-        return nucleus.Items is [{ Class: AtomClass.Binary or AtomClass.Relation } only]
-            ? new Group([stack], only.Class)
-            : stack;
+        // = with something over it is still a relation, and + still binary. Anything else is ordinary, also a max
+        var side = command == @"\stackrel" ? AtomClass.Relation : nucleus.Items.FirstOrDefault()?.Class;
+
+        return new Group([stack], side is AtomClass.Binary or AtomClass.Relation ? side.Value : AtomClass.Ordinary);
+    }
+
+    // the mod of a mod b is a binary operation with 5 mu on both sides. The class gives 4 of them, but none in a script
+    private Group ReadRemainder(int start)
+    {
+        var space = new Space(1 * Mu, Shrinks: true) { InScripts = 5 * Mu };
+
+        return new Group([space, Mod(start), space], AtomClass.Binary);
     }
 
     // the (mod n) of a congruence, which stands well apart from it

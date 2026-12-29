@@ -24,8 +24,8 @@ internal static partial class FormulaLayout
             var line = table.Lines[i];
             for (var rule = 0; rule < line.RulesAbove; rule++)
             {
-                // the first is right below the row before it, and two have 2 points between them
-                y -= depth + gap + (rule > 0 ? 0.2 : 0) + RuleThickness;
+                // the first is right below the row before it, and the next one 2 points further down
+                y -= depth + gap + (rule == 0 ? RuleThickness : 0.2);
                 (depth, gap) = (0, 0);
                 parts.Add(SetBar(0, y, columns.Width, RuleThickness, table));
             }

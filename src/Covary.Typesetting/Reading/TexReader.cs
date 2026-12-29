@@ -43,12 +43,20 @@ internal sealed partial class TexReader
         {
             row.Add(ReadAtomWithScripts());
             SkipSpaces();
+
+            // the dots of (1, 2, \dots) do not touch the bracket
+            if (row[^1] is Symbol { IsDots: true } && IsBeforeClosingBracket())
+                row.Add(new Space(3 * Mu, Shrinks: true) { Start = _at, End = _at });
         }
 
         _depth--;
 
         return row;
     }
+
+    private bool IsBeforeClosingBracket() =>
+        NextToken() is ")" or "]" or @"\}" or @"\rbrace" or @"\rbrack" or @"\rangle" or @"\rceil" or @"\rfloor"
+            or @"\right" or @"\bigr" or @"\Bigr" or @"\biggr" or @"\Biggr";
 
     private bool IsAtEndOfRow() =>
         NextToken() is "" or "}" or "&" or @"\\" or @"\right" or @"\middle" or @"\end" or @"\hline";
@@ -169,7 +177,7 @@ internal sealed partial class TexReader
         {
             '\\' => ReadCommand(),
             '{' => new Group(ReadBraces()),
-            >= '0' and <= '9' when !isArgument => ReadNumber(),
+            _ when !isArgument && IsPartOfNumber(_at) => ReadNumber(),
             _ => ReadCharacter(),
         };
 
@@ -192,11 +200,11 @@ internal sealed partial class TexReader
         }
 
         return new Number(digits);
-
-        // the full stop in 3.14 is, and the one at the end of a sentence is not
-        bool IsPartOfNumber(int i) =>
-            char.IsAsciiDigit(_tex[i]) || (_tex[i] == '.' && i + 1 < _tex.Length && char.IsAsciiDigit(_tex[i + 1]));
     }
+
+    // the full stop in 3.14 and in .5 is, and the one at the end of a sentence is not
+    private bool IsPartOfNumber(int i) =>
+        char.IsAsciiDigit(_tex[i]) || (_tex[i] == '.' && i + 1 < _tex.Length && char.IsAsciiDigit(_tex[i + 1]));
 
     private Node ReadCharacter()
     {

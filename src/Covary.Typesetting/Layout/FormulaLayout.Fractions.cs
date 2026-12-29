@@ -67,10 +67,11 @@ internal static partial class FormulaLayout
         (up, down) = (up + missing / 2, down + missing / 2);
 
         // the brackets have a fixed size, whatever is in them: 23.9 and 10.1 points in TeX's own fonts, which are the
-        // parameters 20 and 21. The table MATH has nothing for it
+        // parameters 20 and 21. The table MATH has nothing for it. TeX takes them from the font of the text, also in a
+        // script, where they need only 0.7 of the size
         var size = isLarge ? 2.39 : 1.01 * SizeOf(style);
-        var left = SetDelimiter('(', size, style, binomial);
-        var right = SetDelimiter(')', size, style, binomial);
+        var left = SetDelimiter('(', size, Style.Text, binomial);
+        var right = SetDelimiter(')', size, Style.Text, binomial);
         var width = Math.Max(top.Width, bottom.Width);
 
         return Box.Combine(

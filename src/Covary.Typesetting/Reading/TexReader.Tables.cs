@@ -29,12 +29,12 @@ internal sealed partial class TexReader
         return new Fenced(delimiters, bodies);
     }
 
-    private SizedDelimiter ReadSized(string command, double lines)
+    private SizedDelimiter ReadSized(string command, double scale)
     {
         var delimiter = ReadDelimiter(command);
         if (delimiter == NoDelimiter) throw Error(_at - 1, $"{command} needs a bracket, and not a full stop");
 
-        return new SizedDelimiter(delimiter, lines, command[^1] switch
+        return new SizedDelimiter(delimiter, scale, command[^1] switch
         {
             'l' => AtomClass.Opening,
             'r' => AtomClass.Closing,
@@ -129,7 +129,7 @@ internal sealed partial class TexReader
             else throw Error(start, $"The columns of an array are l, c and r, with | for a line, and not {columns}");
         }
 
-        if (alignments == "") throw Error(start, "An array needs at least one column, such as {c}");
+        if (alignments.Length == 0) throw Error(start, "An array needs at least one column, such as {c}");
 
         return TableFormat.Array(alignments, rules);
     }
@@ -179,16 +179,19 @@ internal sealed partial class TexReader
             }
 
             var isLast = !Take(@"\\");
-            lines.Add(new TableRow(cells, isLast ? 0 : ReadGap(), rules));
+            lines.Add(new TableRow(cells, isLast ? 0 : ReadGap(format), rules));
             if (isLast) break;
         }
 
         return new Table(lines, format);
     }
 
-    // \\[6pt] has 6 points more than \\. The bracket has to follow at once, as a row can begin with one
-    private double ReadGap()
+    // \\[6pt] has 6 points more than \\. The bracket has to follow at once, as a row can begin with one. Only an array
+    // allows a space before it. The star of \\* keeps a page from ending there, which means nothing here
+    private double ReadGap(TableFormat format)
     {
+        if (!IsAtEnd && _tex[_at] == '*') _at++;
+        if (format.Name == "array") SkipSpaces();
         if (IsAtEnd || _tex[_at] != '[') return 0;
 
         var start = _at++;

@@ -11,7 +11,7 @@ internal static partial class FormulaLayout
     {
         var sizes = Font.Heights(sign.Character);
         var glyph = style.IsDisplay
-            ? sizes.FirstOrDefault(size => size.Height + size.Depth >= Font[DisplayOperatorMinHeight]) ?? sizes.Last()
+            ? sizes.First(size => size.Height + size.Depth >= Font[DisplayOperatorMinHeight])
             : sizes.First();
         var box = SetGlyph(glyph, sign.Character, style, sign);
 
@@ -22,11 +22,12 @@ internal static partial class FormulaLayout
     private static Box CenterOnAxis(Box box, Style style) =>
         box.Raise(Measure(AxisHeight, style) - (box.Height - box.Depth) / 2);
 
-    private static bool HasLimits(Scripts scripts, Style style) => scripts.Limits ?? Unwrap(scripts.Nucleus) switch
+    private static bool HasLimits(Scripts scripts, Style style) => scripts.Limits ?? scripts.Nucleus switch
     {
         LargeOperator sign => sign.HasLimits && style.IsDisplay,
         Words words => words.HasLimits && style.IsDisplay,
-        _ => scripts.Nucleus is Group { HasLimits: true },
+        Group group => group.HasLimits, // not those of a sum in it: {\sum}_i is an ordinary atom
+        _ => false,
     };
 
     /// <summary>Rule 13a: the limits of a sum go above and below it, in the middle.</summary>
@@ -38,7 +39,7 @@ internal static partial class FormulaLayout
 
         // an integral leans to the right, so its upper limit goes that way by half of its slant, and the lower one to
         // the left. It gets the room of its slant on both sides
-        var isSign = Unwrap(scripts.Nucleus) is LargeOperator;
+        var isSign = scripts.Nucleus is LargeOperator;
         var lean = isSign ? nucleus.ItalicCorrection / 2 : 0;
         var ownWidth = nucleus.Width + nucleus.ItalicCorrection + 2 * lean;
         var width = Math.Max(ownWidth, Math.Max(above?.Width ?? 0, below?.Width ?? 0));

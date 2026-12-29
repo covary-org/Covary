@@ -30,6 +30,7 @@ public class TexReaderTests
     [InlineData("f'^2", "f'{}^2", false)] // the prime and the 2 are in one superscript
     [InlineData("\u03b1 \u2264 \u211d", @"\alpha \le \mathbb{R}")] // typed characters, as their commands
     [InlineData(@"\not\in", @"\notin")]
+    [InlineData(@"\begin{matrix} a \\* b \end{matrix}", @"\begin{matrix} a \\ b \end{matrix}")]
     [InlineData(@"\bm{x}", @"\boldsymbol{x}")]
     [InlineData(@"\left< x \right>", @"\left\langle x \right\rangle")]
     [InlineData(@"\text{a  b}", "\\text{a\nb}")]
