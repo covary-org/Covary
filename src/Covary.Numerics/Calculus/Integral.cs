@@ -123,7 +123,7 @@ public static class Integral
 
             if (strips.Count > MostStrips)
             {
-                var thinnest = strips.MinBy(strip => Math.Abs(strip.Right - strip.Left));
+                var thinnest = strips.MinBy(strip => Math.Abs(strip.Right - strip.Left))!;
                 throw new CalculationException(
                     $"The integral did not converge after {strips.Count} strips, the narrowest near " +
                     $"{XAt(thinnest.Left)}, where f may grow without limit or change too often. Use a shorter range, " +
