@@ -11,12 +11,26 @@ public class NonlinearRegressionRules
 {
     [Fact]
     public void Fit_WhenPointsAreOnACurve_FindsItFromAStartNearby() =>
-        Property.ForAll(HardCurve.Draw(mostNoise: 0), AssertFindsTheCurve).CheckOn(400);
+        Property.ForAll(HardCurve.Draw(mostNoise: 0), curve =>
+        {
+            CoverHardCurves(curve);
+            AssertFindsTheCurve(curve);
+        }).CheckOn(400);
 
-    internal static void AssertFindsTheCurve(HardCurve curve)
+    [Fact]
+    public void Fit_WhenAParameterIsExactlyZero_FindsTheCurve() =>
+        Property.ForAll(
+            HardCurve.Draw(mostNoise: 0),
+            curve =>
+            {
+                Property.Cover(curve.Points.Length >= 40, 20, "40 points or more");
+                AssertFindsTheCurve(curve.Shape == "wave"
+                    ? curve with { Constant = 0, Inner = [curve.Inner[0], 0], IsConstantKnown = true }
+                    : curve with { Constant = 0, IsConstantKnown = false });
+            }).CheckOn(100);
+
+    private static void AssertFindsTheCurve(HardCurve curve)
     {
-        CoverHardCurves(curve);
-
         var fit = NonlinearRegression.Fit(curve.X(), curve.Y(), curve.Errors(), curve.At, curve.Start());
 
         // y is rounded to about 1e-16 of itself, and with these shapes that can move a parameter by 200 times as much
@@ -246,7 +260,7 @@ public class NonlinearRegressionRules
             }).CheckOn(100);
 
     /// <summary>The closest line to points with these errors, where a point counts 1 / error^2.</summary>
-    private sealed record Line(
+    internal sealed record Line(
         Fraction MeanX, Fraction MeanY, Fraction Slope, Fraction XX, Fraction Weight, double Deviation)
     {
         public double StandardErrorOfSlope => Deviation / Math.Sqrt(XX.ToDouble());
@@ -262,7 +276,7 @@ public class NonlinearRegressionRules
         }
     }
 
-    private static Line LineInFractions(double[] x, double[] y, double[] errors)
+    internal static Line LineInFractions(double[] x, double[] y, double[] errors)
     {
         var points = x.Select((_, i) =>
             (X: (Fraction)x[i], Y: (Fraction)y[i], Weight: 1 / ((Fraction)errors[i] * (Fraction)errors[i]))).ToArray();
