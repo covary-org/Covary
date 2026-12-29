@@ -59,7 +59,8 @@ internal sealed class PixelPicture
 
         // as one shape, so that the line does not shine through its head when both fade. The corners of the head go
         // round the other way than a WideLine, and would leave a hole where they overlap
-        Fill([.. Widen(arrow.Shaft, line.Stroke, hasRoundEnds: false), [.. arrow.Head.Reverse()]], line.Stroke.Color, line);
+        var shaft = Widen(arrow.Shaft, line.Stroke, hasRoundEnds: false);
+        Fill([.. shaft, [.. arrow.Head.Reverse()]], line.Stroke.Color, line);
     }
 
     private void DrawArea(Area area)

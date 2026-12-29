@@ -88,7 +88,8 @@ internal static class PngFile
     {
         const uint Divisor = 0xEDB88320;
         var remainder = (uint)value;
-        for (var bit = 0; bit < 8; bit++) remainder = (remainder & 1) == 1 ? Divisor ^ (remainder >> 1) : remainder >> 1;
+        for (var bit = 0; bit < 8; bit++)
+            remainder = (remainder & 1) == 1 ? Divisor ^ (remainder >> 1) : remainder >> 1;
 
         return remainder;
     }

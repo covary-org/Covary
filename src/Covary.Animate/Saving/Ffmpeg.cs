@@ -38,8 +38,8 @@ internal sealed class Ffmpeg : IDisposable
             .FirstOrDefault(File.Exists);
 
         return path ?? throw new FileNotFoundException(
-            $"The program ffmpeg was not found, and it writes the video. {HowToInstall}, open a new terminal, or save to "
-            + "a path that ends in / for a folder of pictures, which needs no other program");
+            $"A video needs the program ffmpeg, which was not found. {HowToInstall} and open a new terminal, or save "
+            + "to a path that ends in / for a folder of pictures, which needs nothing");
     }
 
     /// <summary>Starts it. Throws if that is not possible.</summary>

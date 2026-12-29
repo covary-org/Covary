@@ -13,7 +13,7 @@ public sealed partial class Scene
     /// all files with names such as picture-00000.png.
     /// </summary>
     /// <param name="path">Where to. The folder of a video has to be there already.</param>
-    /// <param name="height">In pixels. For a video it has to be even, and the width is rounded to an even number.</param>
+    /// <param name="height">In pixels. For a video it has to be even, and the width is rounded to be so too.</param>
     /// <param name="framesPerSecond">How many pictures there are for each second. The last one is the end.</param>
     /// <remarks>
     /// Throws where PictureAt does, and if no time passes. Throws an IOException if ffmpeg is missing or fails, or if
@@ -72,7 +72,7 @@ public sealed partial class Scene
         ValueChecks.CheckPositive(framesPerSecond, nameof(framesPerSecond));
         PictureAt(0);
         if (_end == default)
-            throw new InvalidOperationException("The film takes no time. Use Play or Wait, or PictureAt for one picture");
+            throw new InvalidOperationException("The film takes no time. Use Play or Wait, or PictureAt for a picture");
 
         return new FilmWriter(this, height, framesPerSecond);
     }

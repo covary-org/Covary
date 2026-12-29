@@ -41,7 +41,7 @@ internal sealed record Clip(Mark Mark, Moment End)
         return clips;
     }
 
-    /// <summary>What to say and when, as text: the file of each clip, its times in the film, and the narration.</summary>
+    /// <summary>What to say and when: the file of each clip, its times in the film, and the narration.</summary>
     public static string WriteScript(IEnumerable<Clip> clips) => string.Join('\n', clips.Select(clip =>
         $"{clip.FileName}, {Format(clip.Mark.Time)} to {Format(clip.End)}\n"
         + (clip.Mark.Narration is { } narration ? $"{narration}\n" : "")));
@@ -53,7 +53,7 @@ internal sealed record Clip(Mark Mark, Moment End)
         if (Mark.Name.Any(letter => char.IsControl(letter) || NotInFileNames.Contains(letter)))
         {
             throw new InvalidOperationException(
-                $"The mark {Mark.Name} gives its clip a name, so it can't have a line break or any of {NotInFileNames}");
+                $"The mark {Mark.Name} names a file, so it can't have a line break or any of {NotInFileNames}");
         }
     }
 

@@ -9,7 +9,7 @@ internal static class InOrder
     /// </summary>
     /// <param name="items">What to go through.</param>
     /// <param name="atOnce">
-    /// How many are being made or wait to be used, at most. So a slow use holds up the making, and the memory is bounded.
+    /// How many are being made or wait to be used, at most. This bounds the memory, as a slow use holds up the making.
     /// </param>
     /// <param name="make">Makes a result, on any thread.</param>
     /// <param name="use">Uses it, on the thread of the caller.</param>

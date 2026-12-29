@@ -49,7 +49,9 @@ internal static class WideLine
         {
             var along = points[k + 1] - points[k];
             sides[k] = radius / along.Length * new Point(-along.Y, along.X);
-            yield return [points[k] + sides[k], points[k + 1] + sides[k], points[k + 1] - sides[k], points[k] - sides[k]];
+
+            var (from, to, side) = (points[k], points[k + 1], sides[k]);
+            yield return [from + side, to + side, to - side, from - side];
         }
 
         for (var k = 1; k < sides.Length; k++)
