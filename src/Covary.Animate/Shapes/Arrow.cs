@@ -32,7 +32,7 @@ public sealed class Arrow : Shape
     /// <summary>
     /// Where it starts now. Setting it leaves the other end where it is, and so moves the middle. It throws while the
     /// line moves, turns or grows, and if it follows two things. To change both ends at once, use MoveTo, or set both
-    /// in one Change.
+    /// in one Change or Bind.
     /// </summary>
     public Point From { get => _ends.From; set => _ends.From = value; }
 
