@@ -51,12 +51,15 @@ public class Group : Drawable
         T[] all = [.. members];
         if (all.Length == 0) throw new ArgumentException("A group needs at least one member", nameof(members));
 
+        var canvases = all.OfType<ICanvas>().Append(canvas).ToHashSet();
+        var before = new HashSet<Drawable>();
+
         for (var i = 0; i < all.Length; i++)
         {
             var member = all[i] ?? throw new ArgumentException($"members[{i}] is null", nameof(members));
-            if (all.AsSpan(0, i).Contains(member))
+            if (!before.Add(member))
                 throw new ArgumentException($"The {member.Description} is in the group twice", nameof(members));
-            if (member.Canvas != canvas && all.All(other => other != member.Canvas))
+            if (!canvases.Contains(member.Canvas))
             {
                 throw new ArgumentException(
                     $"The {member.Description} is on another canvas. Make the group on the one that made its members",

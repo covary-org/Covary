@@ -453,7 +453,7 @@ public class GroupTests
         AssertRefused("The Dot at (7, 7) is on another canvas", [stranger]);
         AssertRefused("The Dot at (4, 4) is on another canvas", [plane.Dot((4, 4))]);
         var twice = _scene.Dot((5, 5));
-        AssertRefused("The Dot at (5, 5) is in the group twice", [twice, twice]);
+        AssertRefused("The Dot at (5, 5) is in the group twice", [twice, _scene.Dot((6, 6)), twice]);
 
         // nothing has been changed by the attempts, and a plane may bring what is on it
         Assert.Equal(2, _scene.Group(twice, _scene.Dot((6, 6))).Members.Count);
