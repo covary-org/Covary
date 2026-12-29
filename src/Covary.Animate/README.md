@@ -36,7 +36,7 @@ var plane = scene.Plane(color: Faint);
 var x = scene.Number(-2);
 
 // both are worked out again for each picture
-var dot = scene.Live(() => plane.Dot((x, x * x / 2), Rust));
+var dot = plane.Dot((0, 0), Rust).Bind(d => d.Center = (x, x * x / 2));
 var words = scene.Text((-6, 3.5), () => $"x = {x:F1}", Rust);
 
 scene.Add(plane, plane.Curve(t => (t, t * t / 2), -3, 3, Blue), dot, words);
@@ -44,6 +44,8 @@ scene.Play(x.To(2).Over(4));
 
 scene.Preview();
 ```
+
+`dot.Center = (x, 0)` reads `x` once, and `Bind` goes on reading it until `dot.Unbind()`. It works for the camera too: `scene.Camera.Bind(c => c.Center = dot.Center)`. For a shape that has to be drawn again each time, such as the area under a curve up to `x`, there is `scene.Live(() => ...)`.
 
 A matrix applied to a plane, which takes along everything on it:
 
@@ -76,7 +78,7 @@ A `Mark` gives a moment a name, and shows up on the bar. For something longer, s
 | Put things together | `Group`, `NextTo`, `Plane`, and `Rectangle` round one or several things |
 | Bring them in, and take them away | `Draw`, `Grow`, `FadeIn`, `FadeOut`, `Erase`, or `Add` and `Remove` at once |
 | Move and change them | `MoveTo`, `MoveBy`, `Rotate`, `ScaleBy`, `FadeTo`, `Recolor`, `Pulse`, `Change` |
-| Follow a value | `Number`, `Live` |
+| Follow a value | `Number`, `Bind`, `Unbind`, `Live` |
 | Say when | `Play`, `Start`, `Wait`, `WaitFor`, and `Over(2)`, `After(1)` and `With(Easing.Linear)` on an animation |
 | Choose colours | `Blue`, `Red`, `Ink` and the others of `SceneColor`, `WithOpacity`, and `new Scene(Theme.Paper)` for a light page |
 | Look closer | `Camera.ZoomTo`, `Camera.Reset` |
