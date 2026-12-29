@@ -50,7 +50,8 @@ public class ScriptRules
             {
                 var (one, other) = (pair.One.Watch(), pair.Other.Watch());
 
-                Property.Cover(one is not null, 30, "not refused");
+                // side by side, two changes of one thing are often refused. It is about a third that is not
+                Property.Cover(one is not null, 20, "not refused");
                 Assert.Equal(one is null, other is null);
                 if (one is not null) AssertSame(one, other!);
             }).CheckOn(20, turns: 2, maxShrinkAttempts: 1000);
