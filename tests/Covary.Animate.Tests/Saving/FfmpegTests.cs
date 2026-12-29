@@ -24,6 +24,19 @@ public sealed class FfmpegTests : IDisposable
     }
 
     [Fact]
+    public void Find_WhenAFolderIsNotAFullPath_LeavesItOut()
+    {
+        // a project that somebody has downloaded could bring its own ffmpeg along
+        Directory.CreateDirectory(_folder["bin"]);
+        foreach (var name in new[] { "ffmpeg", "ffmpeg.exe" }) File.WriteAllText(_folder[$"bin/{name}"], "");
+        var relative = Path.GetRelativePath(Environment.CurrentDirectory, _folder["bin"]);
+        Assert.SkipWhen(Path.IsPathFullyQualified(relative), "There is no way from one drive of Windows to another");
+
+        Assert.Throws<FileNotFoundException>(() => Ffmpeg.Find(relative));
+        Assert.StartsWith(_folder["bin"], Ffmpeg.Find($"{relative}{Path.PathSeparator}{_folder["bin"]}"));
+    }
+
+    [Fact]
     public void WriteVideo_WhenFfmpegIsMissing_WritesNothing()
     {
         Assert.Throws<FileNotFoundException>(() => WriteVideo(programFolder: _folder.Path));
