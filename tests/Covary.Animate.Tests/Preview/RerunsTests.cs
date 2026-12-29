@@ -54,6 +54,19 @@ public class RerunsTests
         Assert.False(_events.TryTake(out _, 50, TestContext.Current.CancellationToken));
     }
 
+    [Fact]
+    public void ArgumentsFor_AScriptThatTakesSome_GivesThoseItWasStartedWith()
+    {
+        string[] commandLine = ["film.dll", "draft", "720"];
+
+        var given = HotReload.ArgumentsFor(((Action<string[]>)WithArguments).Method, commandLine);
+        Assert.Equal(["draft", "720"], Assert.IsType<string[]>(Assert.Single(given)));
+        Assert.Empty(HotReload.ArgumentsFor(((Action)WithoutArguments).Method, commandLine));
+
+        static void WithArguments(string[] args) { }
+        static void WithoutArguments() { }
+    }
+
     // it never comes back, so it has a thread that ends with the tests
     private Reruns Begin(Action script)
     {

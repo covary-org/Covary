@@ -23,7 +23,13 @@ internal static class HotReload
     private static void RunMain()
     {
         var main = Assembly.GetEntryAssembly()!.EntryPoint!;
-        object[] arguments = main.GetParameters().Length == 0 ? [] : [Environment.GetCommandLineArgs()[1..]];
+        var arguments = ArgumentsFor(main, Environment.GetCommandLineArgs());
         main.Invoke(null, BindingFlags.DoNotWrapExceptions, binder: null, arguments, culture: null);
     }
+
+    /// <summary>What Main got when the program was started, if it takes anything.</summary>
+    /// <param name="main">The one of the program.</param>
+    /// <param name="commandLine">The program and, after it, what it was started with.</param>
+    internal static object[] ArgumentsFor(MethodBase main, string[] commandLine) =>
+        main.GetParameters().Length == 0 ? [] : [commandLine[1..]];
 }

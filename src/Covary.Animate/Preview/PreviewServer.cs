@@ -31,6 +31,9 @@ internal sealed class PreviewServer : IDisposable
     /// <summary>Its address and port, such as 127.0.0.1:20123.</summary>
     public string Host => _listener.LocalEndpoint.ToString()!;
 
+    /// <summary>Whether the program finds the same port when it starts again.</summary>
+    public bool HasUsualPort { get; private init; }
+
     /// <summary>
     /// How long a request may take to arrive, and an answer to be read. After that the connection is closed, because
     /// too many that are left open would keep out all others. A page asks far more often.
@@ -39,7 +42,7 @@ internal sealed class PreviewServer : IDisposable
 
     /// <summary>
     /// Finds a port that is free. A program has the same one each time it starts, so that a page that is still open
-    /// finds it again. Throws if ten in a row are taken.
+    /// finds it again. If ten in a row are taken it is any other, and then HasUsualPort is false.
     /// </summary>
     /// <param name="program">The folder of the program, or anything else that no other program has.</param>
     public static PreviewServer Listen(string program)
@@ -47,20 +50,26 @@ internal sealed class PreviewServer : IDisposable
         var hash = BinaryPrimitives.ReadUInt32LittleEndian(SHA256.HashData(Encoding.UTF8.GetBytes(program)));
         var first = FirstPort + (int)(hash % (Ports - Attempts));
 
-        for (var port = first; ; port++)
+        for (var port = first; port < first + Attempts; port++)
         {
             var listener = new TcpListener(IPAddress.Loopback, port);
             try
             {
                 listener.Start();
 
-                return new PreviewServer(listener);
+                return new PreviewServer(listener) { HasUsualPort = true };
             }
-            catch (SocketException) when (port < first + Attempts - 1)
+            catch (SocketException)
             {
                 listener.Dispose();
             }
         }
+
+        // Windows can keep a hundred ports in a row for itself. With 0 the system chooses one that is free
+        var other = new TcpListener(IPAddress.Loopback, port: 0);
+        other.Start();
+
+        return new PreviewServer(other);
     }
 
     /// <summary>Answers from now on. Each connection has its own turn, so pictures are drawn side by side.</summary>

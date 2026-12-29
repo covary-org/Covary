@@ -36,7 +36,13 @@ internal static class Screening
 
         var address = $"http://{server.Host}/";
         Console.WriteLine($"The film is at {address} until you press Ctrl+C");
-        if (!projector.IsAskedWithin(TimeForAnOpenPage)) OpenPage(address);
+        if (!server.HasUsualPort)
+        {
+            Console.WriteLine(
+                "The ports that it usually has are taken, so the next start will have another address, in a new page");
+        }
+
+        OpenUnlessAsked(projector, address, TimeForAnOpenPage);
 
         HotReload.Program.RunAfterEachChange(
             onStart: script.NoteRun,
@@ -46,6 +52,12 @@ internal static class Screening
                 Console.Error.WriteLine($"Unhandled exception. {mistake}");
                 projector.Report($"It has stopped: {mistake.Message}");
             });
+    }
+
+    /// <summary>Opens a page if none that is open already asks for the film before the time is up.</summary>
+    internal static void OpenUnlessAsked(Projector projector, string address, TimeSpan time)
+    {
+        if (!projector.IsAskedWithin(time)) OpenPage(address);
     }
 
     private static void StartBrowser(string address)

@@ -32,7 +32,10 @@ public class ProjectorTests
         Assert.Equal((200, "text/html"), (page.Status, page.ContentType));
         Assert.StartsWith("<!DOCTYPE html>", page.Text);
         Assert.DoesNotContain("://", page.Text);
-        Assert.Contains("default-src 'none'; connect-src 'self';", Encoding.UTF8.GetString(page.ToBytes()));
+
+        var head = Encoding.UTF8.GetString(page.ToBytes()).Split("\r\n\r\n")[0];
+        Assert.Contains("default-src 'none'; connect-src 'self';", head);
+        Assert.Contains("\r\nCross-Origin-Resource-Policy: same-origin\r\n", head);
     }
 
     [Fact]
@@ -194,13 +197,18 @@ public class ProjectorTests
     }
 
     [Fact]
-    public void IsAskedWithin_WhenAPageAsks_IsTrueAndNotForAStranger()
+    public void OpenUnlessAsked_WhenAPageAsksAndNotAStranger_OpensNoOther()
     {
         _projector.AnswerTo(new Request("GET", "/film", "evil.example"));
         Assert.False(_projector.IsAskedWithin(TimeSpan.Zero));
 
+        Assert.Throws<NotSupportedException>(OpenPage);
+
         Ask("/film");
         Assert.True(_projector.IsAskedWithin(TimeSpan.Zero));
+        OpenPage(); // no other one, or NoBrowser would throw
+
+        void OpenPage() => Screening.OpenUnlessAsked(_projector, $"http://{Host}/", TimeSpan.Zero);
     }
 
     private Answer Ask(string target) => _projector.AnswerTo(new Request("GET", target, Host));

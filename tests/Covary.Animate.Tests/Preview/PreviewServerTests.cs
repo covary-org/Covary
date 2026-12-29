@@ -156,6 +156,19 @@ public sealed class PreviewServerTests : IDisposable
         Assert.Equal(first, again.Host);
     }
 
+    [Fact]
+    public void Listen_WhenAllOfItsPortsAreTaken_FindsAnotherAndSaysSo()
+    {
+        Assert.True(_server.HasUsualPort);
+        var servers = Enumerable.Range(0, 10).Select(_ => PreviewServer.Listen(_program)).ToArray();
+
+        // one of the ten had been taken by the server of this class, so the last of them had to go elsewhere
+        Assert.False(servers[^1].HasUsualPort);
+        Assert.Equal(11, servers.Append(_server).Select(server => server.Host).Distinct().Count());
+
+        foreach (var server in servers) server.Dispose();
+    }
+
     private Task<string> Get(string path) =>
         _client.GetStringAsync($"http://{_server.Host}{path}", TestContext.Current.CancellationToken);
 }

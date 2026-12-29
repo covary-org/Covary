@@ -22,13 +22,17 @@ internal sealed class SourceFile(string? path)
 
         try
         {
-            var lines = File.ReadLines(path).Select(line => line.Trim());
+            // an editor can save the file meanwhile. On Windows it could not if nothing were said here
+            using var file = new FileStream(
+                path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var text = new StreamReader(file);
+            var lines = text.ReadToEnd().ReplaceLineEndings("\n").Split('\n').Select(line => line.Trim());
 
             return string.Join('\n', lines.Where(line => line != "" && !line.StartsWith("//")));
         }
-        catch (IOException)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            // an editor may be writing it at this moment
+            // an editor may be replacing it at this moment, or it belongs to somebody else
             return null;
         }
     }

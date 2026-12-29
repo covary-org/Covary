@@ -37,5 +37,21 @@ public sealed class SourceFileTests : IDisposable
         Assert.False(script.HasChanged);
         Assert.False(new SourceFile(path: null).HasChanged);
         Assert.False(new SourceFile("/no/such/folder/film.cs").HasChanged);
+
+        // no system lets anybody read a folder as if it were a file, and .NET says that this is not allowed
+        Assert.False(new SourceFile(Path.GetTempPath()).HasChanged);
+    }
+
+    [Fact]
+    public void HasChanged_WhileAnEditorHasTheFileOpen_StillReadsIt()
+    {
+        // on Windows whoever opens a file has to say what others may do with it
+        using var editor = new FileStream(_path, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite);
+        var script = new SourceFile(_path);
+
+        editor.Write("var x = 2;"u8);
+        editor.Flush();
+
+        Assert.True(script.HasChanged);
     }
 }
