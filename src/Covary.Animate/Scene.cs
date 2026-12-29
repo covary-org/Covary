@@ -23,9 +23,6 @@ public sealed class Scene : ICanvas
     private readonly Stage _stage;
     private readonly List<Mark> _marks = [];
 
-    // later than the time reached if something that was started is still going on
-    private Moment _end;
-
     /// <summary>An empty scene, in Theme.Night if nobody says. Throws unless both sizes are above 0.</summary>
     public Scene(Theme? theme = null, double width = 16, double height = 9)
     {
@@ -68,7 +65,7 @@ public sealed class Scene : ICanvas
     }
 
     /// <summary>When the film ends. That is later than Time if something is still going on.</summary>
-    internal Moment End => _end;
+    internal Moment End { get; private set; }
 
     /// <summary>The moments with a name, from the first to the last.</summary>
     internal IReadOnlyList<Mark> Marks => _marks;
@@ -165,7 +162,7 @@ public sealed class Scene : ICanvas
 
         _stage.Animator.Play(animation);
         ExtendTo(EndOf(animation));
-        _stage.Functions.LookAhead(_stage.Clock.Reached, _end);
+        _stage.Functions.LookAhead(_stage.Clock.Reached, End);
 
         return animation;
     }
@@ -293,7 +290,7 @@ public sealed class Scene : ICanvas
         _stage.Clock.RefuseWhileDrawing(nameof(SaveClips));
         ArgumentException.ThrowIfNullOrWhiteSpace(folder);
 
-        PrepareWriter(height, framesPerSecond).WriteClips(folder, Clip.CutAll(_marks, _end));
+        PrepareWriter(height, framesPerSecond).WriteClips(folder, Clip.CutAll(_marks, End));
     }
 
     Point ICanvas.FromScene(Point point) => point;
@@ -325,7 +322,7 @@ public sealed class Scene : ICanvas
         ValueChecks.CheckPositive(height, nameof(height));
         ValueChecks.CheckPositive(framesPerSecond, nameof(framesPerSecond));
         PictureAt(0);
-        if (_end == default)
+        if (End == default)
             throw new InvalidOperationException("The film takes no time. Use Play or Wait, or PictureAt for a picture");
 
         return new FilmWriter(this, height, framesPerSecond);
@@ -334,8 +331,8 @@ public sealed class Scene : ICanvas
     private Moment Check(double time)
     {
         ValueChecks.CheckNotNegative(time, nameof(time));
-        if (time > Moment.Latest || Moment.FromSeconds(time) > _end)
-            throw new ArgumentOutOfRangeException(nameof(time), time, $"The film ends at {_end}");
+        if (time > Moment.Latest || Moment.FromSeconds(time) > End)
+            throw new ArgumentOutOfRangeException(nameof(time), time, $"The film ends at {End}");
 
         return Moment.FromSeconds(time);
     }
@@ -348,7 +345,7 @@ public sealed class Scene : ICanvas
 
     private void ExtendTo(Moment time)
     {
-        if (time > _end) _end = time;
+        if (time > End) End = time;
     }
 
     private static Moment EndOf(Animation animation) => animation.End ?? throw new InvalidOperationException(

@@ -416,9 +416,11 @@ public abstract class Drawable
     {
         Stage.Clock.RefuseWhileDrawing(nameof(Bind));
 
-        _ = new BoundFunction(
-            Stage, Properties, Description, time => Followers.Any || Stage.Cast.IsAnythingThere(this, time), set);
+        _ = new BoundFunction(Stage, Properties, Description, IsNeededAt, set);
     }
+
+    /// <summary>Whether a picture at a time depends on it: it is there, or something may go by its place.</summary>
+    internal bool IsNeededAt(Moment time) => Followers.Any || Stage.Cast.IsAnythingThere(this, time);
 
     /// <summary>Throws if there is no box around it.</summary>
     internal void CheckLimits()
