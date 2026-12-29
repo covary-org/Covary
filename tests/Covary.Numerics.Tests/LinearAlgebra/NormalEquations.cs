@@ -23,21 +23,9 @@ internal sealed class NormalEquations(Matrix<double> a, Vector<double> b)
     /// <summary>The closest x that is 0 in every column but the free ones.</summary>
     public Fraction[]? Solve(int[] free)
     {
-        // Gauss-Jordan elimination, on the rows and columns of the free ones
-        Fraction[][] rows = [.. Square.Select(row => row.ToArray())];
-        Fraction[] right = [.. Target];
-        foreach (var p in free)
-        {
-            if (rows[p][p] == 0) return null;
-            foreach (var i in free.Where(i => i != p))
-            {
-                var factor = rows[i][p] / rows[p][p];
-                foreach (var j in free) rows[i][j] -= factor * rows[p][j];
-                right[i] -= factor * right[p];
-            }
-        }
-
-        return [.. _all.Select(j => free.Contains(j) ? right[j] / rows[j][j] : 0)];
+        var x = ExactEquations.Solve(
+            [.. free.Select(i => free.Select(j => Square[i][j]).Append(Target[i]).ToArray())]);
+        return x is null ? null : [.. _all.Select(j => free.Contains(j) ? x[Array.IndexOf(free, j)] : 0)];
     }
 
     private static Fraction[][] Columns(Matrix<double> a) =>
