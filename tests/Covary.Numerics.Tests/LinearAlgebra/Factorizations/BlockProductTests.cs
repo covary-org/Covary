@@ -43,10 +43,10 @@ public class BlockProductTests
     {
         Assert.SkipUnless(BlockProduct.IsSupported<T>(), "Vectors are switched off");
 
-        // whole numbers have no rounding, so the answer is exact
+        // whole numbers have no rounding, so the answer is exact. The blocks start at row 1 and column 1
         var random = new Random(1);
-        var a = Matrix<T>.Create(RowCounts.Max(), Depths.Max(), (_, _) => T.CreateChecked(random.Next(-9, 10)));
-        var b = Matrix<T>.Create(Depths.Max(), ColumnCounts.Max(), (_, _) => T.CreateChecked(random.Next(-9, 10)));
+        var a = Matrix<T>.Create(RowCounts.Max() + 1, Depths.Max() + 1, (_, _) => T.CreateChecked(random.Next(-9, 10)));
+        var b = Matrix<T>.Create(Depths.Max() + 1, ColumnCounts.Max() + 1, (_, _) => T.CreateChecked(random.Next(-9, 10)));
 
         foreach (var depth in Depths)
         {
@@ -64,8 +64,8 @@ public class BlockProductTests
                     BlockProduct.Add(
                         new Block<T>(matrix, 1..^1, 1..^1),
                         T.CreateChecked(-2),
-                        new Block<T>(a, ..rows, ..depth),
-                        new Block<T>(b, ..depth, ..columns));
+                        new Block<T>(a, 1..(rows + 1), 1..(depth + 1)),
+                        new Block<T>(b, 1..(depth + 1), 1..(columns + 1)));
 
                     for (var i = 0; i < matrix.Rows; i++)
                     {
@@ -85,14 +85,14 @@ public class BlockProductTests
 
     private static long[,] MultiplyWithPlainLoops<T>(Matrix<T> a, Matrix<T> b, int depth) where T : INumberBase<T>
     {
-        var product = new long[a.Rows, b.Columns];
-        for (var i = 0; i < a.Rows; i++)
+        var product = new long[a.Rows - 1, b.Columns - 1];
+        for (var i = 0; i < a.Rows - 1; i++)
         {
-            for (var j = 0; j < b.Columns; j++)
+            for (var j = 0; j < b.Columns - 1; j++)
             {
                 for (var k = 0; k < depth; k++)
                 {
-                    product[i, j] += long.CreateChecked(a[i, k]) * long.CreateChecked(b[k, j]);
+                    product[i, j] += long.CreateChecked(a[i + 1, k + 1]) * long.CreateChecked(b[k + 1, j + 1]);
                 }
             }
         }
