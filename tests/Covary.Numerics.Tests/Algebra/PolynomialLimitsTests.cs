@@ -125,16 +125,41 @@ public class PolynomialLimitsTests
     [InlineData(1e6)]
     public void ComplexRoots_WhenOneMoreRootIsAdded_AnswersUntilRoundingCouldBeTheWholeRoot(double unit)
     {
-        // the bound on what rounding can do to a root is n * 2n epsilons of the terms that cancel there, divided by the
-        // distances to the others, and up to twice that. For 10, 11, ..., 22 it is 0.4 of a root, and with 23 it is 3
-        double[] roots = [.. Enumerable.Range(10, 13).Select(k => k * unit)];
+        // the bound on what rounding can do to a root is n times the rounding of the value there, divided by the
+        // distances to the others. For 10, 11, ..., 23 it is below a third of each root, and with 24 and 25 it is not
+        double[] roots = [.. Enumerable.Range(10, 14).Select(k => k * unit)];
 
         var found = WithRoots(1, roots).ComplexRoots();
 
         Assert.Equal(roots.Length, found.Length);
         Assert.All(roots.Zip(found), pair =>
             Assert.InRange((pair.Second - pair.First).Magnitude, 0, 0.01 * pair.First));
-        Assert.Throws<CalculationException>(() => WithRoots(1, [.. roots, 23 * unit]).ComplexRoots());
+        Assert.Throws<CalculationException>(() => WithRoots(1, [.. roots, 24 * unit, 25 * unit]).ComplexRoots());
+    }
+
+    [Theory]
+    [InlineData(1e-6)]
+    [InlineData(1)]
+    [InlineData(1e6)]
+    public void ComplexRoots_WhenRootsAreInARowFarFromZero_AnswersForTenAndNotForFifteen(double unit)
+    {
+        // (x - s)(x - s - 1) and so on. The further out, the closer the roots are for their size, and the more of
+        // each value cancels
+        double[] Row(int start, int count) => [.. Enumerable.Range(start, count).Select(k => k * unit)];
+
+        for (var start = 1; start <= 31; start++)
+        {
+            var found = WithRoots(1, Row(start, 10)).ComplexRoots();
+
+            Assert.Equal(10, found.Length);
+            Assert.All(Row(start, 10).Zip(found), pair =>
+                Assert.InRange((pair.Second - pair.First).Magnitude, 0, 0.05 * pair.First));
+        }
+
+        for (var start = 31; start <= 50; start++)
+        {
+            Assert.Throws<CalculationException>(() => WithRoots(1, Row(start, 15)).ComplexRoots());
+        }
     }
 
     [Theory]
@@ -143,7 +168,7 @@ public class PolynomialLimitsTests
     [InlineData(1e6)]
     public void ComplexRoots_WhenARootIsRepeated_AnswersUntilNoDigitIsLeft(double unit)
     {
-        // rounding moves the roots of (x - r)^m by its m-th root, so 4 equal roots keep 4 digits, 6 keep 2 or 3, and 11
+        // rounding moves the roots of (x - r)^m by its m-th root, so 4 equal roots keep 4 digits, 6 keep 2 or 3, and 14
         // about 1, which is too close to none to be sure
         for (var r = 0.5; r <= 10; r += 0.5)
         {
@@ -154,7 +179,7 @@ public class PolynomialLimitsTests
                 Assert.All(found, root => Assert.InRange((root - r * unit).Magnitude, 0, tolerance * r * unit));
             }
 
-            Assert.Throws<CalculationException>(() => WithRoots(unit, [.. Enumerable.Repeat(r, 11)]).ComplexRoots());
+            Assert.Throws<CalculationException>(() => WithRoots(unit, [.. Enumerable.Repeat(r, 14)]).ComplexRoots());
         }
     }
 

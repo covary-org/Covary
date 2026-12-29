@@ -9,7 +9,7 @@ namespace Covary.Numerics.Tests.Regression;
 public class MostLikelyCurveRules
 {
     /// <summary>A point with two inputs. With yes or no, a count above 0 is a yes.</summary>
-    internal sealed record Point(int A, int B, int Count, double Exposure);
+    private sealed record Point(int A, int B, int Count, double Exposure);
 
     /// <summary>
     /// At the most likely curve, what the points have above it and below it adds up to 0, also times each input. There
@@ -19,7 +19,7 @@ public class MostLikelyCurveRules
     public void Fit_OfAnswersOrCounts_IsTheMostLikelyOrRefusesWhereNoneIs() =>
         Property.ForAll(Points, Inputs, Generate.Boolean(), AssertIsTheMostLikelyOrRefused).CheckOn(1000);
 
-    internal static void AssertIsTheMostLikelyOrRefused(
+    private static void AssertIsTheMostLikelyOrRefused(
         Point[] points, (double UnitA, double UnitB, double From) inputs, bool isYesOrNo)
     {
         // these are refused before any work, as there is nothing to compare
@@ -103,14 +103,13 @@ public class MostLikelyCurveRules
     }
 
     // few places, so that many points are at the same one, or on one line
-    // counts of a million and exposures of 1000 are left out, as PoissonRegression still gets some of those wrong
     private static Generator<Point[]> Points { get; } = Generate.Between(4, 14).SelectMany(length =>
         Generate.Build(
             Generate.Between(-2, 2),
             Generate.Between(-2, 2),
             Generate.Frequency(
-                (3, Generate.Constant(0)), (3, Generate.Between(1, 9)), (1, Generate.Constant(1000))),
-            Generate.Elements(1, 0.5, 4, 10),
+                (3, Generate.Constant(0)), (3, Generate.Between(1, 9)), (1, Generate.Elements(1000, 1_000_000))),
+            Generate.Elements(1, 0.5, 4, 10, 1000),
             (a, b, count, exposure) => new Point(a, b, count, exposure)).Array(length, length));
 
     private static Generator<(double UnitA, double UnitB, double From)> Inputs { get; } =
