@@ -365,6 +365,15 @@ public class PartTests
     }
 
     [Fact]
+    public void Bounds_AtATimeWhenTheTextStillChangedWhatItSays_AreThoseOfTheWords()
+    {
+        _scene.Play(_sentence.ChangeTo("a slow fox"));
+        var slow = _sentence["slow"];
+
+        Assert.Equal(slow.Bounds, _scene.At(0.5, () => slow.Bounds));
+    }
+
+    [Fact]
     public void Group_OfAPart_ThrowsAndSaysWhatToGroup() =>
         Assert.Contains(
             "Put the text in the group, or a copy",

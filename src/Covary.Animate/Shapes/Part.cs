@@ -24,7 +24,6 @@ public sealed class Part : Shape
     // from the typesetting to a copy. Before that it goes by the text, whose size can change
     private readonly double _growth;
 
-    // for a copy, those of the letters. The numbers in the text have gone with that
     private readonly Silhouette _letters;
 
     /// <summary>Of a text, which has to take them out of its own letters.</summary>
@@ -43,7 +42,7 @@ public sealed class Part : Shape
 
     private Part(ICanvas canvas, Part original) : base(canvas, (0, 0), original.Color)
     {
-        (_excerpt, _letters) = (original._excerpt, original._letters);
+        (_excerpt, _letters) = (original._excerpt, original._letters with { InWhole = null });
         _growth = original.Growth;
     }
 
@@ -65,7 +64,6 @@ public sealed class Part : Shape
         {
             Place = new Similarity(-Growth * _excerpt.Box.Center, angle: 0, Growth),
             Color = Color,
-            InWhole = _text is null ? null : new LettersInWhole(_text, _excerpt.Numbers, _text.CountOfLetters),
 
             // the text says all of its words already
             Words = _text is null ? _excerpt.Words : null,

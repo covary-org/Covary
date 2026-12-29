@@ -61,13 +61,7 @@ public sealed class Text : Shape
     /// </summary>
     public double Size { get => _size.Now; set => _size.Now = value; }
 
-    internal override string Kind
-    {
-        get
-        {
-            return $"Text \"{Shorten(_wording.At(Stage.Clock.Now).Words)}\"";
-        }
-    }
+    internal override string Kind => $"Text \"{Shorten(_wording.At(Stage.Clock.Now).Words)}\"";
 
     /// <summary>The words that have been taken out of it, which are things of their own.</summary>
     internal IReadOnlyList<Part> TakenOut => _parts;
@@ -75,9 +69,7 @@ public sealed class Text : Shape
     /// <summary>Takes the coordinates of the typesetting, where a line is 1 high, to those of the text.</summary>
     internal Similarity Growth => Similarity.ScaleAbout((0, 0), Size / Canvas.Unit);
 
-    /// <summary>With those that have been taken out.</summary>
-    internal int CountOfLetters => AllLetters.Parts.Count;
-
+    // while the text changes what it says there are several pieces, and then nothing can be taken out
     private Silhouette AllLetters => _wording.Now.Pieces.Single();
 
     /// <summary>
@@ -85,8 +77,8 @@ public sealed class Text : Shape
     /// They have to be written exactly so, also within a longer word. Throws if they are not there, or more than once.
     /// </summary>
     /// <remarks>
-    /// The same words are always the same thing. Throws if they share letters with others that have been taken, while
-    /// the text comes, goes or changes its words, and for words from a function.
+    /// The same words are always the same thing. Throws if they share letters with others that have been taken, or while
+    /// the text comes, goes or changes what it says.
     /// </remarks>
     public Part this[string words]
     {
@@ -165,8 +157,15 @@ public sealed class Text : Shape
     /// <summary>Makes some of its words a thing of their own, which this does not draw any more from a time on.</summary>
     internal Part TakeOut(Excerpt excerpt, Moment takenAt)
     {
-        var others = Enumerable.Range(0, CountOfLetters).Except(excerpt.Numbers).ToHashSet();
-        var part = new Part(this, excerpt, AllLetters.Without(others) with { Box = excerpt.Box }, takenAt);
+        var all = AllLetters;
+        var others = Enumerable.Range(0, all.Parts.Count).Except(excerpt.Numbers).ToHashSet();
+        var letters = all.Without(others) with
+        {
+            Box = excerpt.Box,
+            InWhole = new LettersInWhole(this, excerpt.Numbers, all.Parts.Count),
+        };
+
+        var part = new Part(this, excerpt, letters, takenAt);
         _parts.Add(part);
 
         return part;
