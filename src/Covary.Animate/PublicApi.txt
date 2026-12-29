@@ -340,6 +340,7 @@ namespace Covary.Animate.Shapes
         public Covary.Animate.SceneColor? Fill { get; set; }
         public double LineWidth { get; set; }
         public Covary.Animate.SceneColor? Outline { get; set; }
+        public Covary.Animate.Animation Recolor(Covary.Animate.SceneColor color) { }
     }
     public class Group : Covary.Animate.Drawable
     {

@@ -141,6 +141,25 @@ public class ChangeTests
     }
 
     [Fact]
+    public void Recolor_OfAShapeWithAFill_LeavesItsOutline()
+    {
+        var both = _scene.Circle((0, 0), 1, SceneColor.Blue, SceneColor.Ink);
+        var outlined = _scene.Rectangle((0, 0), 1, 1, outline: SceneColor.Blue);
+        _scene.Add(both, outlined);
+        _scene.Play(both.Recolor(SceneColor.Red), outlined.Recolor(SceneColor.Red));
+
+        Assert.Equal((SceneColor.Red, SceneColor.Ink), (both.Fill, both.Outline));
+        Assert.Equal((null, SceneColor.Red), (outlined.Fill, outlined.Outline));
+        Assert.Equal(SceneColor.Blue.Mix(SceneColor.Red, 0.5), _scene.At(0.5, () => both.Fill));
+
+        // it goes by what is there when it starts
+        _scene.Start(outlined.Recolor(SceneColor.Green).After(1));
+        Assert.Throws<InvalidOperationException>(() => outlined.Fill = SceneColor.Blue);
+        _scene.Wait(2);
+        Assert.Equal((null, SceneColor.Green), (outlined.Fill, outlined.Outline));
+    }
+
+    [Fact]
     public void Recolor_WhenTheEasingGoesPastOne_StaysAtTheNewColor()
     {
         var dot = _scene.Dot((0, 0), SceneColor.Blue);

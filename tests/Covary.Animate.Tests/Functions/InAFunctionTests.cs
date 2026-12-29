@@ -169,6 +169,7 @@ public class InAFunctionTests
         ("Drawable.Label", () => _dot.Label("a")),
         ("Drawable.Label", () => _dot.Label(() => "a")),
         ("Shape.Recolor", () => _dot.Recolor(SceneColor.Red)),
+        ("FilledShape.Recolor", () => _polygon.Recolor(SceneColor.Red)),
         ("Segment.MoveTo", () => _segment.MoveTo((0, 0), (1, 1))),
         ("Arrow.MoveTo", () => _arrow.MoveTo((0, 0), (1, 1))),
         ("Curve.ChangeTo", () => _curve.ChangeTo([(0, 0), (1, 0)])),
