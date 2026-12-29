@@ -39,9 +39,18 @@ internal sealed class Raster
 
     private int[] _sorted = new int[16];
 
-    /// <summary>Pixels of this many columns and rows, with nothing on them.</summary>
+    /// <summary>
+    /// Pixels of this many columns and rows, with nothing on them. Throws if one array cannot hold them.
+    /// </summary>
     public Raster(int width, int height)
     {
+        var most = Array.MaxLength / 4;
+        if ((long)width * height > most)
+        {
+            throw new ArgumentException(
+                $"A picture of {width} by {height} pixels is too large, as it can have {most} of them", nameof(height));
+        }
+
         Width = width;
         Height = height;
         _pixels = new byte[4 * width * height];
