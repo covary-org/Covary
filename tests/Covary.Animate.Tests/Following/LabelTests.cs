@@ -48,6 +48,31 @@ public class LabelTests
         Assert.Equal(expected, label.Color.In(scene.Theme).Color.ToString());
     }
 
+    [Theory]
+    [InlineData("#949494", "#949494")] // 3.03 against white, by WCAG
+    [InlineData("#959595", "#000000")] // 2.99
+    [InlineData("#ffffff", "#000000")] // the background itself, as for the gaps between the keys of a piano
+    public void Label_BesideAShape_HasItsColourIfThatCanBeRead(string outline, string expected)
+    {
+        var (white, black) = (PlotColor.FromHex("#ffffff"), PlotColor.FromHex("#000000"));
+        var scene = new Scene(new Theme { Background = white, Ink = black });
+        var circle = scene.Circle((0, 0), 1, SceneColor.Blue, outline: SceneColor.FromHex(outline));
+
+        Assert.Equal(expected, circle.Label("a").Color.In(scene.Theme).Color.ToString());
+        Assert.Equal(expected, circle.Label(() => "a").Given.ColorOfLabel.In(scene.Theme).Color.ToString());
+        Assert.Equal(SceneColor.Faint, circle.Label("a", color: SceneColor.Faint).Color);
+    }
+
+    [Fact]
+    public void Label_BesideAShapeThatOneSeesThrough_IsReadable()
+    {
+        Assert.Equal(
+            SceneColor.Ink, _scene.Circle((0, 0), 1, SceneColor.Blue.WithOpacity(0.2)).Label("a").Color);
+        Assert.Equal(
+            SceneColor.Blue,
+            _scene.Circle((0, 0), 1, SceneColor.Blue.WithOpacity(0.2), SceneColor.Blue).Label("a").Color);
+    }
+
     [Fact]
     public void Label_Inside_GoesByWhatOneSeesThere()
     {

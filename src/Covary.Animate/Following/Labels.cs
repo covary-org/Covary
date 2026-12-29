@@ -11,17 +11,26 @@ internal static class Labels
     // a capital letter is 0.6 of a line
     private const double FreePerLine = 0.4;
 
+    // the least contrast for large words in the rules for web pages, WCAG 2. Faint has 1.9 at night and 1.3 on paper
+    private const double LeastContrast = 3;
+
     /// <summary>
-    /// The colour of a label if nobody says. Beside its owner it is that of the owner, which would hide it inside.
-    /// There it is Ink or, if that stands out less from the fill, Background.
+    /// The colour of a label if nobody says. Beside its owner it is that of the owner, or Ink if one could hardly read
+    /// it. Inside it is Ink or, if that stands out less from the fill, Background.
     /// </summary>
     public static SceneColor ColorOn(Drawable owner, Side? side, string words, double? size)
     {
-        if (side != Side.Inside) return owner.ColorOfLabel;
+        var theme = owner.Stage.Theme;
+        if (side != Side.Inside)
+        {
+            var color = owner.ColorOfLabel;
+
+            return SceneColor.Background.ContrastWith(color, theme) < LeastContrast ? SceneColor.Ink : color;
+        }
+
         if (owner.ColorInside is not { } fill) return SceneColor.Ink;
 
         // around a spot that is smaller than the words, one would not see any that have the colour of the background
-        var theme = owner.Stage.Theme;
         var isReadable = Fits(owner, words, size ?? theme.TextSize)
             && SceneColor.Background.ContrastWith(fill, theme) > SceneColor.Ink.ContrastWith(fill, theme);
 
