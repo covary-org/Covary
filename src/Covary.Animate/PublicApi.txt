@@ -24,7 +24,9 @@ namespace Covary.Animate
     {
         public Covary.Animate.Point Center { get; set; }
         public double Width { get; set; }
+        public Covary.Animate.Camera Bind(System.Action<Covary.Animate.Camera> set) { }
         public Covary.Animate.Animation Reset() { }
+        public void Unbind() { }
         public Covary.Animate.Animation ZoomTo(Covary.Animate.Drawable drawable, double margin = 0.5) { }
         public Covary.Animate.Animation ZoomTo(Covary.Animate.Point center, double width) { }
     }
@@ -75,9 +77,12 @@ namespace Covary.Animate
         public Covary.Animate.Animation Pulse() { }
         public Covary.Animate.Animation Rotate(double angle, Covary.Animate.Point? about = default) { }
         public Covary.Animate.Animation ScaleBy(double factor, Covary.Animate.Point? about = default) { }
+        public void Unbind() { }
     }
     public static class DrawableExtensions
     {
+        public static T Bind<T>(this T drawable, System.Action<T> set)
+            where T : Covary.Animate.Drawable { }
         public static Covary.Animate.Animation Change<T>(this T drawable, System.Action<T> set)
             where T : Covary.Animate.Drawable { }
         public static T Copy<T>(this T drawable)

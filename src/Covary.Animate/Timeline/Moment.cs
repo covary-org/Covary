@@ -12,6 +12,9 @@ internal readonly record struct Moment(long Microseconds) : IComparable<Moment>
     /// <summary>The latest there is, in seconds: 30 years. A double still has every microsecond then.</summary>
     public const double Latest = 1e9;
 
+    /// <summary>For what has no end yet.</summary>
+    public static Moment Never { get; } = new(long.MaxValue);
+
     private const double MicrosecondsPerSecond = 1e6;
 
     public double Seconds => Microseconds / MicrosecondsPerSecond;

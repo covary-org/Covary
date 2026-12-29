@@ -27,14 +27,24 @@ internal sealed class LineEnds
 
     public Point From
     {
-        get => _placement.OnCanvas.Map(-Half);
-        set { Point.CheckFlat(value, nameof(From)); Put(value, To); }
+        get => _properties.Underneath(() => End(-1), nameof(From));
+        set
+        {
+            Point.CheckFlat(value, nameof(From));
+            _properties.Underneath(() => Put(value, End(1)));
+            _properties.Draft?.Note(nameof(From));
+        }
     }
 
     public Point To
     {
-        get => _placement.OnCanvas.Map(Half);
-        set { Point.CheckFlat(value, nameof(To)); Put(From, value); }
+        get => _properties.Underneath(() => End(1), nameof(To));
+        set
+        {
+            Point.CheckFlat(value, nameof(To));
+            _properties.Underneath(() => Put(End(-1), value));
+            _properties.Draft?.Note(nameof(To));
+        }
     }
 
     /// <summary>Both, as points of the thing.</summary>
@@ -61,7 +71,9 @@ internal sealed class LineEnds
         return timing => _properties.Change(() => (From, To) = (from, to), timing);
     }
 
-    private void Put(Point from, Point to)
+    private Point End(int side) => _placement.OnCanvas.Map(side * Half);
+
+    private bool Put(Point from, Point to)
     {
         var placement = _placement.Free;
         placement.SetCenter(Middle(from, to));
@@ -69,5 +81,7 @@ internal sealed class LineEnds
         // the arrow to the end is worked out for the angle and scale of now, and would lead elsewhere with others
         placement.KeepAngleAndScale();
         _half.Now = placement.ToCanvas.MapBack(to);
+
+        return true;
     }
 }

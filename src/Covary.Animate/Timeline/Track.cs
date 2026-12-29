@@ -1,9 +1,12 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Covary.Animate.Timeline;
 
-/// <summary>One property over time: a first value, and changes that never overlap.</summary>
+/// <summary>One property over time: a first value, and steps that never overlap.</summary>
 /// <remarks>
-/// Each change starts from whatever the one before it left behind. This is worked out here and not by the caller, so
-/// moving by 1 after moving to 5 ends at 6, whichever of the two was added first.
+/// A step is a change, or a time in which the property is bound to a function. Each change starts from whatever the one
+/// before it left behind. This is worked out here and not by the caller, so moving by 1 after moving to 5 ends at 6,
+/// whichever of the two was added first.
 /// </remarks>
 /// <param name="name">For messages, such as Dot.Center.</param>
 /// <param name="initial">The value until the first change.</param>
@@ -47,7 +50,7 @@ internal sealed class Track<T>(
         get
         {
             var run = clock.Run;
-            if (run?.FindDraft(owner) is { } draft && draft.TryGet(this, out var value)) return value;
+            if (run?.FindDraft(owner) is { } draft && TryRead(draft, out var value)) return value;
             if (run is { Change: { } change }) NoteReader(change, run);
 
             return At(clock.Now);
@@ -74,12 +77,17 @@ internal sealed class Track<T>(
         }
     }
 
+    public string Name => name;
+
     public T At(Moment time)
     {
-        var last = FindLastStep(time);
+        if (FindStep(time) is not { } step) return _initial;
 
-        return last < 0 ? _initial : InRange(_steps[last].At(time), time);
+        return step.Binding is { } binding ? binding.Find(this, time) : InRange(step.At(time), time);
     }
+
+    /// <summary>Whether a function says what it is at a time.</summary>
+    public bool IsBoundAt(Moment time) => FindStep(time) is { Binding: not null };
 
     /// <summary>Gives the first value of something that has just been made.</summary>
     public void StartAt(T value) => _initial = value;
@@ -97,7 +105,7 @@ internal sealed class Track<T>(
 
     public void ChangeTo(Draft draft, Timing timing)
     {
-        if (draft.TryGet(this, out var value)) ChangeTo(value, timing);
+        if (draft.Has(this)) ChangeTo(draft.Get(this), timing);
     }
 
     /// <summary>Goes to a value, through those in between.</summary>
@@ -108,8 +116,26 @@ internal sealed class Track<T>(
     /// </summary>
     /// <param name="change">Gives the value from the one at the start, and the fraction of the change so far.</param>
     /// <param name="timing">When it happens.</param>
-    public void Change(Func<T, double, T> change, Timing timing)
+    public void Change(Func<T, double, T> change, Timing timing) => Insert(new Step(_initial, change, timing));
+
+    public void Bind(Binding binding)
     {
+        if (binding.Sets(this)) Insert(new Step(_initial, (from, _) => from, Timing.Since(binding.Start), binding));
+    }
+
+    public void Unbind(Binding binding, Draft last)
+    {
+        if (!binding.Sets(this)) return;
+
+        var end = clock.Now;
+        var place = FindLastStep(end); // nothing can come after it as long as it goes on
+        _steps[place] = _steps[place] with { Timing = _steps[place].Timing with { End = end } };
+        ChangeTo(last.Get(this), Timing.Jump(end));
+    }
+
+    private void Insert(Step step)
+    {
+        var timing = step.Timing;
         if (timing.Start < _knownUntil) throw NotStill($"until {_knownUntil}", timing);
         if (timing.Start < _readAt) throw ReadBefore(timing);
         if (_readers.Exists(reader => reader.IsTogetherWith(timing))) throw ReadTogether(timing);
@@ -118,19 +144,44 @@ internal sealed class Track<T>(
         var place = FindLastStep(timing.Start) + 1;
 
         // no two steps overlap, so only the ones on either side can be in the way
-        if (place > 0 && _steps[place - 1].Timing is var before
-            && (before.End > timing.Start || before.IsTogetherWith(timing)))
+        if (place > 0 && _steps[place - 1] is var before
+            && (before.Timing.End > timing.Start || before.Timing.IsTogetherWith(timing)))
         {
-            throw Overlap(before, timing);
+            throw Overlap(before, step);
         }
 
-        if (place < _steps.Count && _steps[place].Timing is var after && after.Start < timing.End)
-            throw Overlap(after, timing);
+        if (place < _steps.Count && _steps[place] is var after && after.Timing.Start < timing.End)
+            throw Overlap(after, step);
 
-        _steps.Insert(place, new Step(_initial, change, timing));
+        _steps.Insert(place, step);
         for (var i = place; i < _steps.Count; i++)
             _steps[i] = _steps[i] with { From = i == 0 ? _initial : _steps[i - 1].Last };
         clock.NoteChange();
+    }
+
+    /// <summary>
+    /// What a function reads that is setting the thing: what it has set itself or, underneath, what the property was
+    /// when the function was bound. False if it is neither, and then the function gets what everybody does.
+    /// </summary>
+    private bool TryRead(Draft draft, [MaybeNullWhen(false)] out T value)
+    {
+        if (draft.Has(this))
+        {
+            value = draft.Get(this);
+        }
+        else if (draft.IsUnderneath && FindStep(clock.Now) is { } step && step.Binding == draft.Binding)
+        {
+            value = step.From;
+        }
+        else
+        {
+            value = default;
+            return false;
+        }
+
+        draft.Binding?.NoteReadOf(draft);
+
+        return true;
     }
 
     /// <summary>
@@ -147,6 +198,8 @@ internal sealed class Track<T>(
         _readers.RemoveAll(reader => reader.Start != change.Start);
         if (!_readers.Contains(change)) _readers.Add(change);
     }
+
+    private Step? FindStep(Moment time) => FindLastStep(time) is var last and >= 0 ? _steps[last] : null;
 
     /// <summary>
     /// The place of the last step that has started by a time, or -1. It halves what is left each time, because a curve
@@ -181,8 +234,17 @@ internal sealed class Track<T>(
         }
     }
 
-    private InvalidOperationException Overlap(Timing existing, Timing added) =>
-        new($"{name} already changes {existing}, so it cannot also change {added}");
+    private InvalidOperationException Overlap(Step existing, Step added)
+    {
+        var happens = existing.Binding is null
+            ? $"already changes {existing.Timing}"
+            : $"goes by the function given to Bind {existing.Timing}";
+        var other = added.Binding is null
+            ? $"so it cannot also change {added.Timing}"
+            : $"so it cannot also be bound {added.Timing}";
+
+        return new($"{name} {happens}, {other}{(existing.Binding is null ? "" : ". Call Unbind first")}");
+    }
 
     private InvalidOperationException NotStill(string time, Timing change) => new(
         $"Something goes to a fixed place or size, for which {name} has to stand still {time}, but it changes "
@@ -196,7 +258,11 @@ internal sealed class Track<T>(
         $"{name} changes {change}, and something else that happens at that moment goes by it. Put them in the order "
         + "you mean with InTurn");
 
-    private sealed record Step(T From, Func<T, double, T> Change, Timing Timing)
+    /// <summary>
+    /// A change from a value to others, or a binding, before which the property had that value. What comes after a
+    /// binding is the jump that ends it, and that does not go by what was before.
+    /// </summary>
+    private sealed record Step(T From, Func<T, double, T> Change, Timing Timing, Binding? Binding = null)
     {
         public T Last => At(Timing.End);
 

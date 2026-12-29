@@ -37,6 +37,20 @@ public class ChangeTests
     }
 
     [Fact]
+    public void Change_WhenItLooksAtAnotherTime_SeesWhatWasThere()
+    {
+        _scene.Wait();
+
+        _scene.Play(_circle.Change(c =>
+        {
+            c.Radius = 3;
+            c.LineWidth = 10 * _scene.At(0, () => c.Radius);
+        }));
+
+        Assert.Equal((3, 10), (_circle.Radius, _circle.LineWidth));
+    }
+
+    [Fact]
     public void Change_WhenItComesAfterAnother_ReadsWhatThatLeft()
     {
         _scene.Play(Animation.InTurn(_circle.Change(c => c.Radius *= 2), _circle.Change(c => c.Radius *= 2)));

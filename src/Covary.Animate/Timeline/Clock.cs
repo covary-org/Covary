@@ -57,8 +57,8 @@ internal sealed class Clock
         Execute(new Run(change.Start, function: null, Run, change, holds: true), static read => read(), read);
 
     /// <summary>The same for the function that says what the change sets, which goes into the draft.</summary>
-    public void Write(Draft draft, Action set) => Execute(
-        new Run(draft.Change.Start, function: null, Run, draft.Change, holds: true, draft),
+    public void Write(Draft draft, Timing change, Action set) => Execute(
+        new Run(change.Start, function: null, Run, change, holds: true, draft),
         static it => { it.draft.Write(it.set); return true; },
         (draft, set));
 
@@ -68,13 +68,14 @@ internal sealed class Clock
 
     /// <summary>
     /// What a function of the script gives now. In it nothing on the scene can be changed. Throws if it is running
-    /// already, which means that it needs its own answer.
+    /// already, which means that it needs its own answer. What it sets on the thing that it was given, if it was given
+    /// any, goes into the draft.
     /// </summary>
-    public TOut Ask<TIn, TOut>(IScriptFunction function, Func<TIn, TOut> f, TIn x)
+    public TOut Ask<TIn, TOut>(IScriptFunction function, Func<TIn, TOut> f, TIn x, Draft? draft = null)
     {
         Run?.CheckIsNotIn(function);
 
-        return Execute(new Run(Now, function, Run, Run?.Change, IsHolding), f, x);
+        return Execute(new Run(Now, function, Run, Run?.Change, IsHolding, draft), f, x);
     }
 
     /// <summary>Throws inside a function that draws, as that can be called in any order and more than once.</summary>
@@ -85,7 +86,7 @@ internal sealed class Clock
         {
             throw new InvalidOperationException(
                 $"{what} is not possible here. A function that draws can only read values, make things and set what it "
-                + "has made. One given to Change can also set the thing that it changes");
+                + "has made. One given to Change or Bind can also set the thing that it was given");
         }
     }
 

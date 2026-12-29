@@ -24,6 +24,18 @@ internal struct Fingerprint
         Add(point.Y);
     }
 
+    /// <summary>The value of any property, in a theme if it is a colour.</summary>
+    public void Add(object? value, Theme theme)
+    {
+        switch (value)
+        {
+            case double number: Add(number); break;
+            case Point point: Add(point); break;
+            case SceneColor color: Add((SceneColor?)color, theme); break;
+            default: _hash.Add(value); break;
+        }
+    }
+
     /// <summary>
     /// All that one can see of a piece in a theme. Its opacity as a whole is always 1 before it is drawn.
     /// </summary>

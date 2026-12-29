@@ -1,3 +1,4 @@
+using Covary.Animate.Functions;
 using Covary.Animate.Geometry;
 using Covary.Animate.Staging;
 using Covary.Animate.Timeline;
@@ -9,6 +10,7 @@ namespace Covary.Animate;
 public sealed class Camera
 {
     private readonly Stage _stage;
+    private readonly Properties _properties;
     private readonly double _fullWidth;
     private readonly double _heightPerWidth;
     private readonly Track<Point> _center;
@@ -16,16 +18,18 @@ public sealed class Camera
 
     internal Camera(Stage stage, double width, double height)
     {
-        var properties = new Properties(nameof(Camera), stage.Clock, stage.Memory);
-
+        _properties = new Properties(nameof(Camera), stage.Clock, stage.Memory);
         _stage = stage;
         _fullWidth = width;
         _heightPerWidth = height / width;
-        _center = properties.Add(nameof(Center), new Point(0, 0), Point.Lerp, Point.CheckFlat);
-        _width = properties.Add(nameof(Width), width, double.Lerp, ValueChecks.CheckPositive);
+        _center = _properties.Add(nameof(Center), new Point(0, 0), Point.Lerp, Point.CheckFlat);
+        _width = _properties.Add(nameof(Width), width, double.Lerp, ValueChecks.CheckPositive);
     }
 
-    /// <summary>The point of the scene in the middle of the picture.</summary>
+    /// <summary>
+    /// The point of the scene in the middle of the picture. With a Number x, <c>Center = (x, 0)</c> reads x once, and
+    /// Bind goes on reading it.
+    /// </summary>
     public Point Center { get => _center.Now; set => _center.Now = value; }
 
     /// <summary>
@@ -89,6 +93,28 @@ public sealed class Camera
     /// <summary>Back to the whole scene.</summary>
     public Animation Reset() =>
         _stage.Animator.Make("Camera.Reset", timing => GoTo((0, 0), _fullWidth, timing));
+
+    /// <summary>
+    /// Lets a function say where it is, from now on and until Unbind: <c>camera.Bind(c => c.Center = (x, 0))</c>. It
+    /// is asked again for each picture, by the same rules as for a drawable. What it does not set stays free.
+    /// </summary>
+    public Camera Bind(Action<Camera> set)
+    {
+        ArgumentNullException.ThrowIfNull(set);
+        _stage.Clock.RefuseWhileDrawing(nameof(Bind));
+
+        _ = new BoundFunction(_stage, _properties, nameof(Camera), isSeenAt: _ => true, () => set(this));
+
+        return this;
+    }
+
+    /// <summary>Ends all that Bind has begun, and leaves the camera where it is. Throws if nothing is bound.</summary>
+    public void Unbind()
+    {
+        _stage.Clock.RefuseWhileDrawing(nameof(Unbind));
+
+        _properties.Unbind();
+    }
 
     private void GoTo(Point center, double width, Timing timing)
     {

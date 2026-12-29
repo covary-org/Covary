@@ -8,9 +8,11 @@ internal sealed class Properties(string owner, Clock clock, ShortMemory memory)
 {
     private readonly List<IProperty> _tracks = [];
 
+    // the functions that say now what some of them are
+    private readonly List<Binding> _bindings = [];
+
     /// <summary>
-    /// What is being set on the thing, if the function of a change is running. A property may need others to stand still
-    /// in that change. Null at any other time.
+    /// What is being set on the thing, if a function is running that was given it. Null at any other time.
     /// </summary>
     public Draft? Draft => clock.Run?.Draft is { } draft && draft.Owner == this ? draft : null;
 
@@ -35,11 +37,65 @@ internal sealed class Properties(string owner, Clock clock, ShortMemory memory)
     /// </summary>
     public void Change(Action set, Timing timing)
     {
-        var draft = new Draft(this, timing);
-        clock.Write(draft, set);
-
-        if (draft.IsEmpty)
-            throw new InvalidOperationException($"The function given to {owner}.Change sets no property of it");
+        var draft = Write(set, timing, nameof(Change));
         foreach (var track in _tracks) track.ChangeTo(draft, timing);
+    }
+
+    /// <summary>
+    /// Lets a function say from now on what the properties are that it sets. It runs once as if it changed them at
+    /// once, to see which those are.
+    /// </summary>
+    public Binding Bind(IScriptFunction function, Action set)
+    {
+        clock.PrepareJump();
+        var first = Write(set, Timing.Jump(clock.Now), nameof(Bind));
+
+        var binding = new Binding(function, set, first, clock, memory);
+        foreach (var track in _tracks) track.Bind(binding);
+        _bindings.Add(binding);
+
+        return binding;
+    }
+
+    /// <summary>Ends all bindings. Each property stays as it is now. Throws if there is none.</summary>
+    public void Unbind()
+    {
+        if (_bindings.Count == 0)
+            throw new InvalidOperationException($"Nothing of this {owner} is bound, so there is nothing to unbind");
+
+        // all are read first, as one can go by another
+        (Binding Binding, Draft Last)[] ending = [.. _bindings.Select(binding => (binding, binding.Values))];
+        foreach (var (binding, last) in ending)
+        {
+            foreach (var track in _tracks) track.Unbind(binding, last);
+            binding.End = clock.Now;
+        }
+
+        _bindings.Clear();
+    }
+
+    /// <summary>
+    /// For something that is made up of several properties, such as the end of a line. A function that is bound may set
+    /// only a part of those, or has not come to all of them yet, and then they are as if it were not bound. At any
+    /// other time this only reads.
+    /// </summary>
+    /// <param name="read">Reads the properties.</param>
+    /// <param name="name">What they make up. Throws if the function sets that, and has not done so yet.</param>
+    public T Underneath<T>(Func<T> read, string? name = null)
+    {
+        if (Draft is not { Binding: { } binding } draft) return read();
+        if (name is not null && binding.Sets(name) && !draft.Has(name)) throw binding.NeedsItself();
+
+        return draft.Underneath(read);
+    }
+
+    private Draft Write(Action set, Timing timing, string what)
+    {
+        var draft = new Draft(this, timing);
+        clock.Write(draft, timing, set);
+        if (draft.Keys.Count == 0)
+            throw new InvalidOperationException($"The function given to {owner}.{what} sets no property of it");
+
+        return draft;
     }
 }

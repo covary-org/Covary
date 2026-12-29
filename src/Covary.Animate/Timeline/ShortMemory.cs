@@ -95,9 +95,15 @@ internal sealed class ShortMemory(Clock clock)
     {
         if (_question.Value is not { } question || !question.Assumed.TryGetValue(thing, out var asking)) return false;
         if (clock.Run?.Asking is { } function && function != asking) throw Run.NeedsItself(function, between: []);
-        question.Used.Add(thing);
+        NoteUse(thing);
 
         return true;
+    }
+
+    /// <summary>Notes that what is being worked out rests on the assumption about a thing, if there is one.</summary>
+    public void NoteUse(object thing)
+    {
+        if (_question.Value is { } question && question.Assumed.ContainsKey(thing)) question.Used.Add(thing);
     }
 
     /// <summary>

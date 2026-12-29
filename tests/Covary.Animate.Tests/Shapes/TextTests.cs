@@ -117,9 +117,15 @@ public class TextTests
         _scene.Play(word.MoveTo((3, 2)));
         Near.Equal((6, 2), word.Bounds.Center);
 
+        // turned about the middle that one sees, also after the plane has been stretched
+        _scene.Play(word.Rotate(Math.PI / 2), word.ScaleBy(2));
+        Near.Equal((6, 2), _scene.At(2.4, () => word.Bounds.Center));
+        Near.Equal((6, 2), word.Bounds.Center);
+        Near.Equal((3, 2), word.Center);
+
         // it is still drawn where nobody can tell which point of the plane is there
         _scene.Play(plane.Apply(Matrix<double>.From([[1, 0], [0, 0]])));
-        Assert.Single(_scene.PictureAt(3).Pieces.OfType<Silhouette>());
+        Assert.Single(_scene.PictureAt(4).Pieces.OfType<Silhouette>());
         Assert.Throws<InvalidOperationException>(() => word.Center);
         var error = Assert.Throws<InvalidOperationException>(() => _scene.Add(word));
         Assert.Contains("Text \"fox\" at (", error.Message);

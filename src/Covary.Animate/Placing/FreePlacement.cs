@@ -29,7 +29,8 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     /// <summary>The group that it is in, or what it is kept beside.</summary>
     public Attachment Attachment { get; } = new(properties, canvas.Stage.Clock);
 
-    // each of the three is worked out without the other two, so that a change that goes by one leaves those free
+    // each of the three is worked out without the other two, so that a change that goes by one leaves those free. Only
+    // the middle of words that are held at a side goes by all
     public override Point Center => ToScene is { } toScene
         ? canvas.FromScene(toScene.Map(ArmBefore))
         : Attachment.ToCanvas.Map(MiddleFromOrigin + _center.Now);
@@ -100,10 +101,12 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     {
         get
         {
-            // At is not noted as a read. No place is worked out from this, and it can change at the same moment
+            // At is not noted as a read. No place is worked out from this, and it can change at the same moment. A
+            // function that is bound may need what a Live gives, which is what wants to know this
             var now = canvas.Stage.Clock.Now;
 
-            return (_center.At(now), _angle.At(now), _scale.At(now)) != ((0, 0), 0, 1)
+            return _center.IsBoundAt(now) || _angle.IsBoundAt(now) || _scale.IsBoundAt(now)
+                || (_center.At(now), _angle.At(now), _scale.At(now)) != ((0, 0), 0, 1)
                 || Pinned || Attachment.Beside is not null;
         }
     }
@@ -119,16 +122,7 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     private Point ArmBefore => _anchor?.Arm ?? (0, 0);
 
     // where its middle is on its canvas or in its group, but for its center
-    private Point MiddleFromOrigin => ArmBefore == (0, 0) ? Origin : Origin + canvas.Stage.Expectations.Read(
-        () =>
-        {
-            // words keep their shape on a plane that is stretched, so there the way to their middle is another one
-            var carried = new Similarity((0, 0), Attachment.Angle, Attachment.Scale);
-
-            return carried.MapBackArrow(canvas.MapBackArrow(carried.Map(Arm)));
-        },
-        (before, after) => before.IsNear(after),
-        () => $"where the middle is of what is {Description}");
+    private Point MiddleFromOrigin => ArmBefore == (0, 0) ? Origin : Origin + _anchor!.ArmOnCanvas;
 
     /// <summary>The point of the thing that one sees at a point of the scene. Throws if there is not one.</summary>
     public Point FromScene(Point point)
@@ -144,17 +138,24 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     public void SetCenter(Point center)
     {
         Attachment.CheckIsNotKept();
-        Set(_center, Attachment.ToCanvas.MapBack(center) - MiddleFromOrigin);
+        Put();
 
-        // what the function sets after this can still move the middle, and that is meant
-        if (properties.Draft is { } draft && _anchor is { } anchor)
-            draft.OnceSet(() => anchor.KeepStill(draft.Change, () => MiddleFromOrigin));
+        // a function can still set the size of words that are held at a side, which moves their middle
+        if (properties.Draft is not { } draft || _anchor is not { } anchor) return;
+        draft.OnceSet(() =>
+        {
+            Put();
+            if (draft.Change is { } timing) anchor.KeepStill(timing, () => MiddleFromOrigin);
+        });
+
+        void Put() => Set(
+            _center, Attachment.ToCanvas.MapBack(center) - properties.Underneath(() => MiddleFromOrigin));
     }
 
     /// <summary>The angle and the scale are set as one sees them, too.</summary>
     public void SetAngle(double angle)
     {
-        _anchor?.TurnAboutMiddle(properties.Draft?.Change);
+        TurnAboutMiddle();
 
         // what is beside something stands upright, and may still grow with that
         if (Attachment.Beside is null) Set(_angle, angle - Attachment.Angle);
@@ -163,7 +164,7 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
 
     public void SetScale(double scale)
     {
-        _anchor?.TurnAboutMiddle(properties.Draft?.Change);
+        TurnAboutMiddle();
         Set(_scale, scale / Attachment.Scale);
     }
 
@@ -220,9 +221,11 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     public void HoldAt(Func<Point> find, Func<Point> findArm, Func<string> name, string mover) => _anchor = new Anchor(
         canvas.Stage,
         properties,
-        time => new Similarity((0, 0), _angle.At(time), _scale.At(time)),
+        _angle,
+        _scale,
         find,
         findArm,
+        ToCanvasArrow,
         name,
         mover);
 
@@ -282,6 +285,23 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
         _isPinned.StartAt(isPinned);
     }
 
+    /// <summary>
+    /// An arrow in the thing as one from place to place on its canvas or in its group. Words keep their shape on a
+    /// plane that is stretched, so there it is another one.
+    /// </summary>
+    private Point ToCanvasArrow(Point arrow)
+    {
+        var carried = new Similarity((0, 0), Attachment.Angle, Attachment.Scale);
+
+        return carried.MapBackArrow(canvas.MapBackArrow(carried.Map(arrow)));
+    }
+
+    // one that is bound goes on turning about where the middle was when that began
+    private void TurnAboutMiddle()
+    {
+        if (properties.Draft is not { Binding: not null }) _anchor?.TurnAboutMiddle(properties.Draft?.Change);
+    }
+
     private void TurnAboutMiddle(Timing timing)
     {
         if (_anchor is { } anchor)
@@ -290,7 +310,7 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
 
     private void Set<T>(Track<T> track, T value)
     {
-        if (properties.Draft is { } draft) Attachment.KeepStillForFixedPlace(draft.Change);
+        if (properties.Draft?.Change is { } timing) Attachment.KeepStillForFixedPlace(timing);
         track.Now = value;
     }
 

@@ -11,6 +11,9 @@ internal readonly record struct Timing(Moment Start, Moment End, Func<double, do
     /// <summary>Its turn among all that is played, or null if the script has set something at once.</summary>
     public Turn? Turn { get; init; }
 
+    /// <summary>For a property that is bound to a function, and could change at any time from then on.</summary>
+    public static Timing Since(Moment time) => new(time, Moment.Never, Easing.Linear);
+
     /// <summary>A change that takes no time.</summary>
     public static Timing Jump(Moment time) => new(time, time, Easing.Linear);
 
@@ -39,6 +42,8 @@ internal readonly record struct Timing(Moment Start, Moment End, Func<double, do
     /// <summary>Whether two changes have been handed to the same Play, and are so written side by side.</summary>
     public bool IsInPlayOf(Timing other) => Turn is { } mine && mine.OfPlay == other.Turn?.OfPlay;
 
-    /// <summary>For messages: from 1 s to 3 s, or at 1 s.</summary>
-    public override string ToString() => Start == End ? $"at {Start}" : $"from {Start} to {End}";
+    /// <summary>For messages: from 1 s to 3 s, from 1 s on, or at 1 s.</summary>
+    public override string ToString() => Start == End ? $"at {Start}"
+        : End == Moment.Never ? $"from {Start} on"
+        : $"from {Start} to {End}";
 }

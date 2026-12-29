@@ -1,5 +1,6 @@
 using Covary.Animate.Drawing;
 using Covary.Animate.Following;
+using Covary.Animate.Functions;
 using Covary.Animate.Geometry;
 using Covary.Animate.Placing;
 using Covary.Animate.Shapes;
@@ -48,7 +49,8 @@ public abstract class Drawable
     /// </summary>
     /// <remarks>
     /// A shape that follows others cannot be moved, and throws. So does one that is to go to a point while its group
-    /// moves, turns or grows, as it would end somewhere else.
+    /// moves, turns or grows, as it would end somewhere else. With a Number x, <c>dot.Center = (x, 0)</c> reads x once,
+    /// and <see cref="DrawableExtensions.Bind"/> goes on reading it.
     /// </remarks>
     public Point Center { get => Placement.Center; set => Placement.Free.SetCenter(value); }
 
@@ -237,6 +239,17 @@ public abstract class Drawable
     }
 
     /// <summary>
+    /// Ends all that Bind has begun on it. Whatever was bound stays as it is now, and can be set and changed again.
+    /// Throws if nothing is bound.
+    /// </summary>
+    public void Unbind()
+    {
+        Stage.Clock.RefuseWhileDrawing(nameof(Unbind));
+
+        Properties.Unbind();
+    }
+
+    /// <summary>
     /// Writes something beside it, in the colour it has now, or inside it, in Ink. That comes, goes, moves and grows
     /// with it, and always reads from left to right. Without a side it is beyond the tip of an arrow, at the right end
     /// of a curve, and above anything else.
@@ -277,6 +290,15 @@ public abstract class Drawable
 
     /// <summary>Changes over time whatever a function sets on it.</summary>
     internal Animation Change(Action set) => MakeChange(nameof(Change), timing => Properties.Change(set, timing));
+
+    /// <summary>Lets a function set some of its properties again for each picture.</summary>
+    internal void Bind(Action set)
+    {
+        Stage.Clock.RefuseWhileDrawing(nameof(Bind));
+
+        _ = new BoundFunction(
+            Stage, Properties, Description, time => Followers.Any || Stage.Cast.IsAnythingThere(this, time), set);
+    }
 
     /// <summary>Throws if there is no box around it.</summary>
     internal void CheckLimits()

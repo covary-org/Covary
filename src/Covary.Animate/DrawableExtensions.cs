@@ -24,6 +24,26 @@ public static class DrawableExtensions
     }
 
     /// <summary>
+    /// Lets a function say what some of its properties are, from now on and until Unbind:
+    /// <c>dot.Bind(d => d.Center = (x, 0))</c>. It is asked again for each picture, and whatever it does not set stays
+    /// free. Throws if one of those that it sets is changing, or is bound already.
+    /// </summary>
+    /// <remarks>
+    /// The rules of <see cref="Scene.Live"/> hold for the function, but it can also set the drawable that it is given,
+    /// and has to set the same properties each time. Setting or changing one of those in any other way throws until
+    /// Unbind is called. The ends of a line move its Center and count as one, so set both in one function.
+    /// </remarks>
+    public static T Bind<T>(this T drawable, Action<T> set) where T : Drawable
+    {
+        ArgumentNullException.ThrowIfNull(drawable);
+        ArgumentNullException.ThrowIfNull(set);
+
+        drawable.Bind(() => set(drawable));
+
+        return drawable;
+    }
+
+    /// <summary>
     /// Puts it beside something and keeps it there, whatever that does. Unlike a Label it comes and goes by itself. The
     /// gap is in units of the scene, and there is none inside. Throws if the target follows it already.
     /// </summary>
@@ -53,7 +73,8 @@ public static class DrawableExtensions
     /// </summary>
     /// <remarks>
     /// That of a group has copies of the members, one of something with labels has copies of those, and that of a plane
-    /// is only the grid. What the original has been told to do goes on without the copy, and so does a Pulse.
+    /// is only the grid. What the original has been told to do goes on without the copy, and so does a Pulse. A copy of
+    /// something that is bound has the values of this moment and is not bound.
     /// </remarks>
     public static T Copy<T>(this T drawable) where T : Drawable
     {
