@@ -11,13 +11,15 @@ namespace Covary.Animate.Timeline;
 /// <param name="memory">Has what has been worked out from it.</param>
 /// <param name="mix">Gives the first value at 0, exactly the second at 1, and something in between elsewhere.</param>
 /// <param name="check">Takes a value and the name, and throws an ArgumentException if the value is not allowed.</param>
+/// <param name="owner">All properties of the same thing, if there are others.</param>
 internal sealed class Track<T>(
     string name,
     T initial,
     Clock clock,
     ShortMemory memory,
     Func<T, T, double, T> mix,
-    Action<T, string>? check = null) : IDraftable
+    Action<T, string>? check = null,
+    Properties? owner = null) : IProperty
 {
     // in the order of time
     private readonly List<Step> _steps = [];
@@ -36,28 +38,26 @@ internal sealed class Track<T>(
     // the changes that take no time and go by the value, of the last moment that has any
     private readonly List<Timing> _readers = [];
 
-    // what has been set while a draft is being written, and null at any other time
-    private Draft? _draft;
-
     /// <summary>
-    /// The value now. Setting it is a change that takes no time, or goes into the draft if one is being written. In the
-    /// function that draws in which it was made, it is the first value.
+    /// The value now. Setting it is a change that takes no time, or goes into a draft in a function that was given the
+    /// thing to set. In the function that draws in which it was made, it is the first value.
     /// </summary>
     public T Now
     {
         get
         {
-            if (_draft is { IsSet: true } draft) return draft.Value;
-            if (clock.Run is { Change: { } change } run) NoteReader(change, run);
+            var run = clock.Run;
+            if (run?.FindDraft(owner) is { } draft && draft.TryGet(this, out var value)) return value;
+            if (run is { Change: { } change }) NoteReader(change, run);
 
             return At(clock.Now);
         }
         set
         {
             check?.Invoke(value, name);
-            if (_draft is not null)
+            if (owner?.Draft is { } draft)
             {
-                _draft = new Draft(IsSet: true, value);
+                draft.Set(this, value);
                 return;
             }
 
@@ -81,16 +81,6 @@ internal sealed class Track<T>(
         return last < 0 ? _initial : InRange(_steps[last].At(time), time);
     }
 
-    public void StartDraft() => _draft = new Draft(IsSet: false, _initial);
-
-    public Action<Timing>? EndDraft()
-    {
-        var draft = _draft;
-        _draft = null;
-
-        return draft is { IsSet: true } set ? timing => ChangeTo(set.Value, timing) : null;
-    }
-
     /// <summary>Gives the first value of something that has just been made.</summary>
     public void StartAt(T value) => _initial = value;
 
@@ -103,6 +93,11 @@ internal sealed class Track<T>(
         var inTheWay = _steps.Find(step => step.Timing.Start < timing.End && step.Timing.End > timing.Start);
         if (inTheWay is not null && timing.End > timing.Start) throw NotStill($"{timing}", inTheWay.Timing);
         if (timing.End > _knownUntil) _knownUntil = timing.End;
+    }
+
+    public void ChangeTo(Draft draft, Timing timing)
+    {
+        if (draft.TryGet(this, out var value)) ChangeTo(value, timing);
     }
 
     /// <summary>Goes to a value, through those in between.</summary>
@@ -200,8 +195,6 @@ internal sealed class Track<T>(
     private InvalidOperationException ReadTogether(Timing change) => new(
         $"{name} changes {change}, and something else that happens at that moment goes by it. Put them in the order "
         + "you mean with InTurn");
-
-    private readonly record struct Draft(bool IsSet, T Value);
 
     private sealed record Step(T From, Func<T, double, T> Change, Timing Timing)
     {

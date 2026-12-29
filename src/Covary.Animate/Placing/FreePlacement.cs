@@ -147,14 +147,14 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
         Set(_center, Attachment.ToCanvas.MapBack(center) - MiddleFromOrigin);
 
         // what the function sets after this can still move the middle, and that is meant
-        if (properties.Changing is { } timing && _anchor is { } anchor)
-            properties.OnceSet(() => anchor.KeepStill(timing, () => MiddleFromOrigin));
+        if (properties.Draft is { } draft && _anchor is { } anchor)
+            draft.OnceSet(() => anchor.KeepStill(draft.Change, () => MiddleFromOrigin));
     }
 
     /// <summary>The angle and the scale are set as one sees them, too.</summary>
     public void SetAngle(double angle)
     {
-        _anchor?.TurnAboutMiddle(properties.Changing);
+        _anchor?.TurnAboutMiddle(properties.Draft?.Change);
 
         // what is beside something stands upright, and may still grow with that
         if (Attachment.Beside is null) Set(_angle, angle - Attachment.Angle);
@@ -163,7 +163,7 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
 
     public void SetScale(double scale)
     {
-        _anchor?.TurnAboutMiddle(properties.Changing);
+        _anchor?.TurnAboutMiddle(properties.Draft?.Change);
         Set(_scale, scale / Attachment.Scale);
     }
 
@@ -290,7 +290,7 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
 
     private void Set<T>(Track<T> track, T value)
     {
-        if (properties.Changing is { } timing) Attachment.KeepStillForFixedPlace(timing);
+        if (properties.Draft is { } draft) Attachment.KeepStillForFixedPlace(draft.Change);
         track.Now = value;
     }
 

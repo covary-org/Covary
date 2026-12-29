@@ -56,6 +56,12 @@ internal sealed class Clock
     public T Hold<T>(Timing change, Func<T> read) =>
         Execute(new Run(change.Start, function: null, Run, change, holds: true), static read => read(), read);
 
+    /// <summary>The same for the function that says what the change sets, which goes into the draft.</summary>
+    public void Write(Draft draft, Action set) => Execute(
+        new Run(draft.Change.Start, function: null, Run, draft.Change, holds: true, draft),
+        static it => { it.draft.Write(it.set); return true; },
+        (draft, set));
+
     /// <summary>Reads something inside Hold and leaves it free to change, for somebody who checks it later.</summary>
     public T LetGo<T>(Func<T> read) =>
         Execute(new Run(Now, function: null, Run, Run?.Change, holds: false), static read => read(), read);
