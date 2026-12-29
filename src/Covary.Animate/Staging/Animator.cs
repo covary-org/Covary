@@ -87,7 +87,7 @@ internal sealed class Animator(Clock clock, FunctionCheck functions)
 
     /// <summary>The easings that somebody wrote, each once however many changes have it.</summary>
     private Dictionary<Func<double, double>, EasingFunction> FindEasings(IReadOnlyList<TimedChange> changes) => changes
-        .Where(change => EasingFunction.IsOwn(change.Timing.Ease))
+        .Where(change => EasingFunction.IsFromScript(change.Timing.Ease))
         .GroupBy(change => change.Timing.Ease)
         .ToDictionary(same => same.Key, same => new EasingFunction(
             same.Key,
