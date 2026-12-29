@@ -30,6 +30,7 @@ internal sealed partial record SmallFilm(
     Axes Axes,
     Graph Graph,
     Bars Bars,
+    Drawable Chart,
     Drawable[] Things)
 {
     private static readonly Quoted<Func<SmallFilm>> Beginning = new(() =>
@@ -67,6 +68,11 @@ internal sealed partial record SmallFilm(
         var bars = axes.Bars([0.5, 1.5], [1, 3]);
         var slider = axes.Dot((1, 1), radius: 0.2).Bind(it => it.Center = graph.At(1));
         var name = graph.Label("graph");
+        var others = axes.Bars([0.4, 1.2, 1.6], [2, 5, 1]);
+        others.Members[1].Label("word");
+        others.Members[1].Outline = SceneColor.Ink;
+        var chart = axes.Group(
+            others, axes.Function(t => 1 / (t - 1)), axes.FillUnder(t => t), axes.Text((1, 2), "two"));
         scene.Add(axes, bars, graph, slider);
         scene.Add(plane, onPlane, saying, dot, spot, outer, live, below, line, note, count, pair, ray, bend, trail);
         scene.Add(scene.Arrow(dot, spot), scene.Rectangle([word, spot], margin: 0.1));
@@ -74,7 +80,7 @@ internal sealed partial record SmallFilm(
         var twin = box.Copy();
 
         return new SmallFilm(
-            scene, x, plane, line, box, hidden, note, saying, ray, spare, rows, twin, bend, axes, graph, bars,
+            scene, x, plane, line, box, hidden, note, saying, ray, spare, rows, twin, bend, axes, graph, bars, chart,
             [
                 dot, spot, label, circle, word, box, twin, inner, outer, plane, onPlane, axes, graph, bars, name,
                 live, below, line, note, saying, part, trail, count, tied, pair, bend, ray,
@@ -101,6 +107,8 @@ internal sealed partial record SmallFilm(
         new((film, it, other, to, by) => it.TurnInto(film.Rows)),
         new((film, it, other, to, by) => film.Rows.TurnInto(film.Spare)),
         new((film, it, other, to, by) => new[] { it, other }.TurnInto(film.Rows)),
+        new((film, it, other, to, by) => it.TurnInto(film.Chart)),
+        new((film, it, other, to, by) => film.Rows.TurnInto(film.Chart)),
         new((film, it, other, to, by) => film.Rows.Members.TurnInto(film.Hidden)),
         new((film, it, other, to, by) =>
             Animation.Staggered(by, film.Twin.MoveBy(to), film.Twin.TurnInto(film.Hidden))),
