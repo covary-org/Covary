@@ -100,6 +100,21 @@ namespace Covary.Animate
         public static double ThereAndBack(double t) { }
     }
     public interface ICanvas { }
+    public static class LayoutExtensions
+    {
+        extension(Covary.Animate.ICanvas canvas)
+        {
+            public Covary.Animate.Shapes.Group<T> Row<T>(Covary.Animate.Point center, System.Collections.Generic.IEnumerable<T> members, double gap = 0.2, Covary.Animate.Side? align = default)
+                where T : Covary.Animate.Drawable { }
+            public Covary.Animate.Shapes.Group Row(Covary.Animate.Point center, System.Collections.Generic.IEnumerable<Covary.Animate.Drawable> members, double gap = 0.2, Covary.Animate.Side? align = default) { }
+            public Covary.Animate.Shapes.Group<T> Column<T>(Covary.Animate.Point center, System.Collections.Generic.IEnumerable<T> members, double gap = 0.2, Covary.Animate.Side? align = default)
+                where T : Covary.Animate.Drawable { }
+            public Covary.Animate.Shapes.Group Column(Covary.Animate.Point center, System.Collections.Generic.IEnumerable<Covary.Animate.Drawable> members, double gap = 0.2, Covary.Animate.Side? align = default) { }
+            public Covary.Animate.Shapes.Group<Covary.Animate.Shapes.Group<T>> Table<T>(Covary.Animate.Point center, System.Collections.Generic.IEnumerable<System.Collections.Generic.IEnumerable<T>> rows, double columnGap = 0.5, double rowGap = 0.2, System.Collections.Generic.IReadOnlyList<Covary.Animate.Side?>? align = null)
+                where T : Covary.Animate.Drawable { }
+            public Covary.Animate.Shapes.Group<Covary.Animate.Shapes.Group> Table(Covary.Animate.Point center, System.Collections.Generic.IEnumerable<System.Collections.Generic.IEnumerable<Covary.Animate.Drawable>> rows, double columnGap = 0.5, double rowGap = 0.2, System.Collections.Generic.IReadOnlyList<Covary.Animate.Side?>? align = null) { }
+        }
+    }
     public sealed class Number : System.IFormattable
     {
         public double Value { get; set; }
@@ -247,11 +262,13 @@ namespace Covary.Animate.Shapes
     }
     public class Group : Covary.Animate.Drawable
     {
+        public Covary.Animate.Drawable this[int index] { get; }
         public System.Collections.Generic.IReadOnlyList<Covary.Animate.Drawable> Members { get; }
     }
     public sealed class Group<T> : Covary.Animate.Shapes.Group
         where T : Covary.Animate.Drawable
     {
+        public new T this[int index] { get; }
         public new System.Collections.Generic.IReadOnlyList<T> Members { get; }
     }
     public sealed class Live : Covary.Animate.Drawable { }

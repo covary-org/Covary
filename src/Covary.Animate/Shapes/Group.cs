@@ -36,6 +36,9 @@ public class Group : Drawable
 
     public IReadOnlyList<Drawable> Members => _members.AsReadOnly();
 
+    /// <summary>One of the members, counted from 0.</summary>
+    public Drawable this[int index] => Members[index];
+
     internal override bool HasLimits => _members.All(member => member.HasLimits);
 
     /// <summary>Where the middle was when it was made.</summary>
@@ -116,6 +119,9 @@ public sealed class Group<T> : Group where T : Drawable
     private Group(ICanvas canvas, T[] members, Point middle) : base(canvas, members, middle) => _members = members;
 
     public new IReadOnlyList<T> Members => _members.AsReadOnly();
+
+    /// <summary>One of the members, counted from 0.</summary>
+    public new T this[int index] => Members[index];
 
     internal override Drawable CopyShape(Copier copier) =>
         new Group<T>(copier.CopyOrSame(Canvas), [.. _members.Select(copier.CopyOrSame)], Origin);

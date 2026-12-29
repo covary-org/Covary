@@ -92,6 +92,9 @@ public class InAFunctionTests
         ("CanvasExtensions.Text", () => _scene.Text((0, 0), () => "a")),
         ("CanvasExtensions.Group", () => _scene.Group(_scene.Dot((0, 0)))),
         ("CanvasExtensions.Group", () => _scene.Group<Drawable>(_scene.Dot((0, 0)))),
+        ("LayoutExtensions.Row", () => _scene.Row((1, 0), [_scene.Dot((0, 0)), _scene.Dot((0, 0))])),
+        ("LayoutExtensions.Column", () => _scene.Column((1, 0), [_scene.Dot((0, 0)), _scene.Dot((0, 0))])),
+        ("LayoutExtensions.Table", () => _scene.Table((1, 0), [[_scene.Dot((0, 0)), _scene.Dot((0, 0))]])),
     ];
 
     /// <summary>One call for each method that would change the scene.</summary>
@@ -153,6 +156,9 @@ public class InAFunctionTests
         ("DrawableExtensions.NextTo", () => _dot.NextTo(_text, Side.Left)),
         ("CanvasExtensions.Group", () => _scene.Group(_hidden)),
         ("CanvasExtensions.Group", () => _scene.Group(_scene.Dot((0, 0)), _hidden)),
+        ("LayoutExtensions.Row", () => _scene.Row((1, 0), [_hidden])),
+        ("LayoutExtensions.Column", () => _scene.Column((1, 0), [_hidden])),
+        ("LayoutExtensions.Table", () => _scene.Table((1, 0), [[_hidden]])),
     ];
 
     [Fact]
@@ -223,6 +229,8 @@ public class InAFunctionTests
         {
             foreach (var property in thing.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
             {
+                if (property.GetIndexParameters().Length > 0) continue;
+
                 // Value of a Number, Center of a drawable, and so on
                 var value = At(0.5, () => property.GetValue(thing));
                 if (property.SetMethod is null) continue;
