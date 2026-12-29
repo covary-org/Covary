@@ -275,14 +275,17 @@ public abstract class Drawable
     public Animation TurnInto(Drawable other) => Transformation.Make($"{Name}.{nameof(TurnInto)}", this, other);
 
     /// <summary>
-    /// Ends all that Bind has begun on it. Whatever was bound stays as it is now, and can be set and changed again.
-    /// Throws if nothing is bound.
+    /// Lets go of whatever it goes by: ends all that Bind has begun on it, and NextTo. It stays as it is now, where it
+    /// is, and can be set and moved again. Throws if there is neither. A label never leaves its owner.
     /// </summary>
     public void Unbind()
     {
         Stage.Clock.RefuseWhileDrawing(nameof(Unbind));
 
-        Properties.Unbind();
+        var beside = (Placement as FreePlacement)?.Attachment.Beside;
+        var isKept = beside is { IsLabel: false };
+        if (Properties.AnyBound || !isKept) Properties.Unbind(); // throws if there is nothing to end
+        if (isKept) Placement.Free.LetGo();
     }
 
     /// <summary>

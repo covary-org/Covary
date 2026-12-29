@@ -17,6 +17,9 @@ internal sealed class Properties(string owner, Clock clock, ShortMemory memory, 
     /// </summary>
     public Draft? Draft => clock.Run?.Draft is { } draft && draft.Owner == this ? draft : null;
 
+    /// <summary>Whether a function says now what some of them are.</summary>
+    public bool AnyBound => _bindings.Count > 0;
+
     /// <summary>To be called when the script has set one of them at once, or bound it.</summary>
     public void NoteSet(string name) => noteSet?.Invoke(name);
 

@@ -221,6 +221,24 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
         Attachment.KeepBeside(place);
     }
 
+    /// <summary>
+    /// Ends that. It stays where one sees it, as large and as far turned as it is, and also on the picture if what it
+    /// was beside is pinned.
+    /// </summary>
+    public void LetGo()
+    {
+        var (seen, wasPinned) = (OnScene.Map(Similarity.Identity), IsPinned);
+        Attachment.LetGo();
+        if (wasPinned && !IsPinned) _isPinned.Now = true;
+
+        // the canvas and the group may have turned it, and until now they had no say
+        if (IsPinned && !canvas.IsPinned) seen = canvas.Stage.Camera.ToPicture.After(seen);
+        var (onScene, group) = (canvas.OnScene, Attachment.ToCanvas);
+        _center.Now = group.MapBack(canvas.FromScene(seen.Center)) - Origin;
+        _angle.Now = seen.Angle - onScene.Angle - group.Angle;
+        _scale.Now = seen.Scale / onScene.Scale / group.Scale;
+    }
+
     /// <summary>Lets something that has just been made be beside another from the start.</summary>
     public void StartBeside(Beside place)
     {

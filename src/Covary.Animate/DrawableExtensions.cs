@@ -44,13 +44,14 @@ public static class DrawableExtensions
     }
 
     /// <summary>
-    /// Puts it beside something and keeps it there, whatever that does. Unlike a Label it comes and goes by itself. The
-    /// gap is in units of the scene, and there is none inside. Throws if the target follows it already.
+    /// Puts it beside something and keeps it there, whatever that does, until Unbind lets it go. Unlike a Label it comes
+    /// and goes by itself. The gap is in units of the scene, and there is none inside. Throws if the target follows it
+    /// already.
     /// </summary>
     /// <remarks>
     /// It keeps its shape and its size, and stands upright. Only a group that both are in makes it larger too, and the
     /// gap. It can still turn, grow and move away with MoveBy, but what goes to a fixed point, such as MoveTo, throws.
-    /// A second NextTo puts it beside something else at once.
+    /// A second NextTo puts it beside something else at once. To put things side by side only once, use Row.
     /// </remarks>
     public static T NextTo<T>(this T drawable, Drawable target, Side side, double gap = 0.2) where T : Drawable
     {
