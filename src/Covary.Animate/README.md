@@ -1,6 +1,6 @@
 # Covary.Animate
 
-Animations written as C#, for .NET 10 and 11: shapes, text and coordinate planes that move, turn and change over time.
+Animations written as C#, for .NET 10 and 11: shapes, text, graphs and coordinate planes that move, turn and change over time.
 
 ```csharp
 using Covary.Animate;
@@ -70,6 +70,51 @@ scene.Preview();
 
 After `square.TurnInto(circle)` the circle is on the scene and the square isn't. To keep the square, turn a copy: `square.Copy().TurnInto(circle)`. To turn two things into one, put them in a group first: `scene.Group(a, b).TurnInto(c)`. A `Text`, a `Curve` or a `Polygon` can also go on as the same object with `ChangeTo`, and an arrow to it stays with it. An arrow to something that turns has to turn as well, in the same `Play`: `arrow.TurnInto(scene.Arrow(circle, target))`.
 
+Axes with numbers, a graph, and its tangent, which follows a number:
+
+```csharp
+using Covary.Animate;
+using static Covary.Animate.SceneColor;
+
+var scene = new Scene();
+var axes = scene.Axes(x: (-3, 3), y: (-2, 2), xLabel: "x");
+var x = scene.Number(-2.5);
+
+var graph = axes.Function(Math.Sin, Blue);
+var tangent = axes.Function(t => Math.Sin(x) + Math.Cos(x) * (t - x), Rust);
+var dot = axes.Dot((0, 0), Rust).Bind(d => d.Center = graph.At(x));
+
+scene.Play(axes.Draw(), graph.Draw());
+scene.Play(tangent.Draw(), dot.Grow());
+scene.Play(x.To(2.5).Over(5));
+scene.Play(tangent.FadeOut(), dot.FadeOut());
+scene.Play(graph.ChangeTo(Math.Cos), graph.Recolor(Green));
+
+scene.Preview();
+```
+
+What is made on axes is in their coordinates, goes along with them, and is cut off at their edges. `axes.ZoomTo` goes to other limits. A point on axes is another place on the scene, so `scene.Dot(graph.At(2))` throws: write `axes.Dot(graph.At(2))`, or `axes.ToScene(graph.At(2))` for the point of the scene. After a sum, as in `graph.At(2) + (0, 1)`, nothing can notice that any more.
+
+Bars go to other heights in the same way, and each is a thing of its own:
+
+```csharp
+using Covary.Animate;
+using static Covary.Animate.SceneColor;
+
+var scene = new Scene();
+var axes = scene.Axes(x: (-0.6, 3.6), y: (0, 50), width: 9, height: 6, yLabel: "percent",
+    xNames: ["bus", "train", "bicycle", "on foot"]);
+var bars = axes.Bars([0, 1, 2, 3], [32, 41, 9, 18]);
+
+scene.Play(axes.Draw(), Animation.Staggered(0.3, bars.Members.Select(bar => bar.Draw())));
+scene.Play(bars.ChangeTo([20, 24, 35, 21]).Over(2));
+scene.Play(bars.Members[2].Change(bar => bar.Fill = Rust));
+bars.Members[2].Label("35");
+scene.Wait();
+
+scene.Preview();
+```
+
 A matrix applied to a plane, which takes along everything on it:
 
 ```csharp
@@ -90,22 +135,23 @@ scene.Play(plane.Apply(Matrix<double>.From([[1, 1], [0, 1]])).Over(3));
 scene.Preview();
 ```
 
-To write the name of a shape, as in `List<Rectangle>` or a method that gives a `Group`, add `using Covary.Animate.Shapes`. Making shapes works without it.
+To write the name of a shape, as in `List<Rectangle>` or a method that gives a `Group`, add `using Covary.Animate.Shapes`, and `using Covary.Animate.Graphs` for `Axes`, `Graph` and `Bars`. Making shapes works without it.
 
 A `Mark` gives a moment a name, and shows up on the bar. For something longer, see [half a minute about determinants](https://github.com/covary-org/Covary/blob/main/examples/Determinant/Program.cs).
 
 | To | Use |
 | --- | --- |
 | Make shapes | `Dot`, `Segment`, `Arrow`, `Circle`, `Rectangle`, `Polygon`, `Curve` |
+| Draw on axes or a plane | `Axes`, `Function`, `FillUnder`, `FillBetween`, `Bars`, `Scatter`, `Contours`, `VectorField`, `SlopeField` |
 | Write words | `Text`, `Label` |
 | Put things together | `Group`, `NextTo`, `Plane`, and `Rectangle` round one or several things |
 | Bring them in, and take them away | `Draw`, `Grow`, `FadeIn`, `FadeOut`, `Erase`, or `Add` and `Remove` at once |
 | Move and change them | `MoveTo`, `MoveBy`, `Rotate`, `ScaleBy`, `FadeTo`, `Recolor`, `Pulse`, `Change` |
-| Turn one into another | `TurnInto`, and `ChangeTo` for a `Text`, a `Curve` or a `Polygon` |
+| Turn one into another | `TurnInto`, and `ChangeTo` for a `Text`, a `Curve`, a `Polygon`, a graph, an area or bars |
 | Follow a value | `Number`, `Bind`, `Unbind`, `Live` |
 | Say when | `Play`, `Start`, `Wait`, `WaitFor`, and `Over(2)`, `After(1)` and `With(Easing.Linear)` on an animation |
 | Choose colours | `Blue`, `Red`, `Ink` and the others of `SceneColor`, `WithOpacity`, and `new Scene(Theme.Paper)` for a light page |
-| Look closer | `Camera.ZoomTo`, `Camera.Reset` |
+| Look closer | `Camera.ZoomTo`, `Camera.Reset`, and `ZoomTo` of axes |
 | Get one picture, or one value | `PictureAt(2.5).ToSvg()`, `scene.At(2.5, () => dot.Center)` |
 
 It can't save a video yet.
