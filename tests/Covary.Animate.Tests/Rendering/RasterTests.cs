@@ -101,8 +101,8 @@ public class RasterTests
         pixels.Fill([Rectangle(0, 0, 2, 1)], new PlotColor(0, 0, 255), opacity: 0.5);
         pixels.Fill([Rectangle(1, 0, 2, 1)], new PlotColor(255, 0, 0), opacity: 0.5);
 
-        // half of the light gets through each, so a quarter gets through both. Of the rest, the upper one gives twice as
-        // much as the lower one: 170 and 85 of 255
+        // half of the light gets through each, so a quarter gets through both. Of the rest, the upper one gives twice
+        // as much as the lower one: 170 and 85 of 255
         Assert.Equal((0, 0, 255, 128), At(pixels, 0));
         Assert.Equal((170, 0, 85, 192), At(pixels, 1));
         Assert.Equal((0, 0, 0, 0), At(pixels, 2));

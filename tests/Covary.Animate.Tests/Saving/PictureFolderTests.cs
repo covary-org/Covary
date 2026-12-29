@@ -46,7 +46,7 @@ public sealed class PictureFolderTests : IDisposable
         Write("many", MovingDot(), atOnce: 8);
         Write("again", MovingDot(), atOnce: 8);
 
-        Assert.Equal(21, Directory.GetFiles(_folder["one"]).Length);
+        Assert.Equal(13, Directory.GetFiles(_folder["one"]).Length);
         foreach (var file in Directory.GetFiles(_folder["one"]).Select(Path.GetFileName))
         {
             var bytes = File.ReadAllBytes(_folder[$"one/{file}"]);
@@ -56,7 +56,7 @@ public sealed class PictureFolderTests : IDisposable
 
         void Write(string name, Scene scene, int atOnce)
         {
-            var writer = new FilmWriter(scene, height: 18, framesPerSecond: 20) { AtOnce = atOnce };
+            var writer = new FilmWriter(scene, height: 18, framesPerSecond: 12) { AtOnce = atOnce };
             writer.WritePictures(_folder[name], [.. writer.TimesUntilEnd(default)]);
         }
     }

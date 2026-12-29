@@ -2,7 +2,7 @@ using Covary.Animate.Saving;
 
 namespace Covary.Animate.Tests.Saving;
 
-/// <summary>What happens if ffmpeg goes wrong, with small shell scripts in its place. It need not be installed.</summary>
+/// <summary>What happens if ffmpeg goes wrong, with small shell scripts in its place.</summary>
 public sealed class FfmpegTests : IDisposable
 {
     private readonly TemporaryFolder _folder = new();

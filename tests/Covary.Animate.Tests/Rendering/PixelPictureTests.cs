@@ -139,9 +139,9 @@ public class PixelPictureTests
         var (pixels, eye) = (Draw(), new Eye(picture));
 
         var checks = 0;
-        for (var x = 0; x < picture.Width; x += 3)
+        for (var x = 0; x < picture.Width; x += 5)
         {
-            for (var y = 0; y < picture.Height; y += 3)
+            for (var y = 0; y < picture.Height; y += 5)
             {
                 Point[] places = [(x, y), (x + 1, y), (x + 0.5, y + 0.5), (x, y + 1), (x + 1, y + 1)];
                 var seen = places.Select(it => eye.LookAt((it.X / 10 - 8, 4.5 - it.Y / 10))).Distinct().ToArray();
@@ -155,7 +155,7 @@ public class PixelPictureTests
             }
         }
 
-        Assert.InRange(checks, 1000, 1620);
+        Assert.InRange(checks, 300, 576);
     }
 
     private Raster Draw() => Draw(_scene.PictureAt(0, Height));

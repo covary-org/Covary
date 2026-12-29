@@ -109,6 +109,8 @@ public class InAFunctionTests
         ("Scene.Mark", () => _scene.Mark("here")),
         ("Scene.PictureAt", () => _scene.PictureAt(0)),
         ("Scene.Preview", () => _scene.CheckBeforePreview()),
+        ("Scene.Save", () => _scene.Save("film/")),
+        ("Scene.SaveClips", () => _scene.SaveClips("clips")),
         ("Camera.Reset", () => _scene.Camera.Reset()),
         ("Camera.Bind", () => _scene.Camera.Bind(camera => camera.Width = 1)),
         ("Camera.Unbind", () => _scene.Camera.Unbind()),

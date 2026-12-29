@@ -79,19 +79,6 @@ public sealed class SaveChecksTests : IDisposable
         Assert.Contains("nowhere", error.Message);
     }
 
-    [Fact]
-    public void Save_WhenAFunctionThatDrawsCallsIt_Throws()
-    {
-        var scene = new Scene();
-
-        Assert.Throws<InvalidOperationException>(() => scene.Add(scene.Live(() =>
-        {
-            scene.Save(_folder["film/"]);
-
-            return scene.Dot((0, 0));
-        })));
-    }
-
     private static Scene Second()
     {
         var scene = new Scene();
