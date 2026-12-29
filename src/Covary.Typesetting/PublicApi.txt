@@ -1,0 +1,60 @@
+namespace Covary.Typesetting
+{
+    public readonly struct CubicBezier : System.IEquatable<Covary.Typesetting.CubicBezier>
+    {
+        public CubicBezier([System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "X",
+                "Y"})] System.ValueTuple<double, double> From, [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "X",
+                "Y"})] System.ValueTuple<double, double> Control1, [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "X",
+                "Y"})] System.ValueTuple<double, double> Control2, [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "X",
+                "Y"})] System.ValueTuple<double, double> To) { }
+        [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "X",
+                "Y"})]
+        public System.ValueTuple<double, double> Control1 { get; init; }
+        [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "X",
+                "Y"})]
+        public System.ValueTuple<double, double> Control2 { get; init; }
+        [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "X",
+                "Y"})]
+        public System.ValueTuple<double, double> From { get; init; }
+        [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "X",
+                "Y"})]
+        public System.ValueTuple<double, double> To { get; init; }
+    }
+    public sealed class Formula
+    {
+        public Formula(string tex) { }
+        public double Depth { get; }
+        public double Height { get; }
+        public System.Collections.Generic.IReadOnlyList<Covary.Typesetting.Mark> Marks { get; }
+        public System.Collections.Generic.IReadOnlyList<Covary.Typesetting.FormulaPart> Terms { get; }
+        public string Tex { get; }
+        public double Width { get; }
+        public System.Collections.Generic.IReadOnlyList<Covary.Typesetting.FormulaPart> Find(string tex) { }
+    }
+    public sealed class FormulaPart
+    {
+        public int End { get; }
+        public System.Collections.Generic.IReadOnlyList<Covary.Typesetting.Mark> Marks { get; }
+        public int Start { get; }
+        public string Tex { get; }
+        public bool IsWrittenLike(Covary.Typesetting.FormulaPart other) { }
+    }
+    public sealed class Mark
+    {
+        public System.Text.Rune? Character { get; }
+        public int End { get; }
+        public System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<Covary.Typesetting.CubicBezier>> Outline { get; }
+        public double Size { get; }
+        public int Start { get; }
+        public double X { get; }
+        public double Y { get; }
+    }
+}
