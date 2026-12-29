@@ -83,7 +83,7 @@ internal sealed class GroupLines
         var size = Lines[0].Columns.Columns;
         var identity = Matrix<double>.Identity(size);
 
-        // start as if heights and slopes varied alike, by one ratio of the variance between groups to that of the noise
+        // first take heights and slopes to vary alike, by one ratio of the variance between groups to that of the noise
         // a search only goes downhill, and there can be several lowest points, so look at the powers of 2 from 1e-6 to
         // 1e30 first. Noise below 1e-15 of y is only rounding, so no ratio is larger than that
         double AtPower(double k) => CriterionAt(Math.Pow(2, k / 2) * identity); // 2^k is a variance, so take its root
@@ -95,13 +95,13 @@ internal sealed class GroupLines
             .Prepend(0)
             .ToArray();
 
-        // with one height each, that is all there is to find
+        // with one height each, that is all there is to find. With slopes, it gives the size of the places below
         var best = deviations.MinBy(deviation => CriterionAt(deviation * identity));
         if (size == 1) return FitAt(best * identity);
 
         // a rough search shows which lowest point is the best, and only that one needs all its digits
-        var rough = deviations.Select(deviation => deviation * identity)
-            .Concat(LinesThroughOnePoint(size, Math.Max(best, SmallestStep)))
+        var rough = LinesThroughOnePoint(size, Math.Max(best, SmallestStep))
+            .Prepend(SpreadOfOwnLines())
             .Select(ImproveRoughly)
             .MinBy(CriterionAt)!;
 
@@ -113,11 +113,43 @@ internal sealed class GroupLines
 
         return FitAt(found);
 
-        Fit FitAt(Matrix<double> root) => TryFit(root) ?? throw new CalculationException(
-            "Rounding hides how the groups differ. Leave out inputs that are nearly the same");
+        Fit FitAt(Matrix<double> root) => TryFit(root) ?? throw RoundingHidesIt();
     }
 
-    /// <summary>Places to start the search from, where the lines of all groups meet in one point.</summary>
+    private static CalculationException RoundingHidesIt() =>
+        new("Rounding hides how the groups differ. Leave out inputs that are nearly the same");
+
+    /// <summary>
+    /// The first place to start the search from: how far the lines that groups have on their own, by least squares, are
+    /// from each other. It is a root of their covariance, in deviations of the noise.
+    /// </summary>
+    private Matrix<double> SpreadOfOwnLines()
+    {
+        // the readings of a group miss the line of an average group by T * (height, slopes). With T = U * S * V^T, its
+        // own height and slopes are V * S^-1 * U^T * miss, and 0 along a direction that its readings do not show
+        var size = _places[0].Columns;
+        var average = TryFit(new Matrix<double>(size, size))?.Coefficients ?? throw RoundingHidesIt();
+        var own = Lines.Zip(_places, (line, place) =>
+        {
+            var inputs = Columns(line.Values, [.. Enumerable.Range(0, average.Length)]);
+            var miss = line.Values.Column(average.Length) - inputs * average;
+            var svd = Svd<double>.Factorize(place);
+            var along = svd.LeftVectors.Transpose() * miss;
+
+            return svd.RightVectors * Vector<double>.Create(
+                along.Length, k => k < svd.Rank ? along[k] / svd.Values[k] : 0);
+        }).ToArray();
+
+        // with those less their mean = U * S * V^T, the covariance is V * S^2 * V^T / (n - 1)
+        var mean = own.Aggregate((sum, line) => sum + line) / own.Length;
+        var unit = Math.Sqrt(SquaredMisses / DegreesOfFreedom * (own.Length - 1));
+        var spread = Svd<double>.Factorize(
+            Matrix<double>.From([.. own.Select(line => ((line - mean) / unit).ToArray())]));
+
+        return Matrix<double>.Create(size, size, (j, k) => spread.RightVectors[j, k] * spread.Values[k]);
+    }
+
+    /// <summary>More places to start from, where the lines of all groups meet in one point.</summary>
     private IEnumerable<Matrix<double>> LinesThroughOnePoint(int size, double deviation)
     {
         // if all lines meet, a height and a slope are cos(angle) and sin(angle) times one number for each group

@@ -1,4 +1,5 @@
 using Covary.Numerics.Algebra;
+using Covary.Numerics.Arithmetic;
 using Covary.Numerics.Calculus;
 using Covary.Numerics.LinearAlgebra;
 using static Covary.Numerics.Tests.LinearAlgebra.MatrixAssertions;
@@ -98,6 +99,53 @@ public class PolynomialTests
 
         // the curve is below the axis between its roots: (18 - 45/2 + 9) - 14/3 = -1/6
         Assert.Equal(-1.0 / 6, Quadratic.Integral(2, 3), 1e-14);
+    }
+
+    [Fact]
+    public void Integral_WhenAShortRangeIsFarFromZero_KeepsItsDigits()
+    {
+        // from a to a + h, x^2 has the area h * (a^2 + ah + h^2 / 3). With a = 2^20 and h = 2^-20 that is
+        // 2^20 + 2^-20 + 2^-60 / 3, but a^3 / 3 is 4e17, where doubles are 64 apart
+        var a = Math.Pow(2, 20);
+        var h = Math.Pow(2, -20);
+
+        Assert.Equal(a + h, new Polynomial(0, 0, 1).Integral(a, a + h), 1e-9);
+        Assert.Equal(-(a + h), new Polynomial(0, 0, 1).Integral(a + h, a), 1e-9);
+    }
+
+    [Fact]
+    public void Integral_ForAnyRange_IsRightToTheRoundingOfItsTerms()
+    {
+        Polynomial[] curves =
+        [
+            5, new(-3, 2), Quadratic, new(1e6, -2000, 1), new(0, 1, 0, -1), new(1e-12, 1, 1e12),
+            new(2, -1, 0.5, 3, 0, -0.7), new([.. Enumerable.Range(0, 31).Select(i => i % 3 - 1.0)])
+        ];
+        double[] ends = [0, 1e-6, 0.3, 1, 1.01, 2, 1000, 1e6];
+
+        foreach (var curve in curves)
+            foreach (var a in ends.Concat(ends.Select(x => -x)))
+            {
+                // the same place, 1e-12 and 1% beside it, and everything further off, on both sides of 0
+                double[] others = [a, a + 1e-12 * a, 1.01 * a, .. ends, .. ends.Select(x => -x)];
+                foreach (var b in others) AssertArea(curve, a, b);
+            }
+    }
+
+    [Fact]
+    public void Integral_WhenTheRangeIsWiderThanTheLargestDouble_StaysFinite()
+    {
+        // to - from would be 2.5e308, and the largest double is 1.8e308
+        Assert.Equal(2.5e307, new Polynomial(0.1).Integral(-1e308, 1.5e308), 1e292);
+    }
+
+    [Theory]
+    [InlineData(1e-100)]
+    [InlineData(1e100)]
+    public void Integral_WhenTheUnitIsFarFromOne_StaysRight(double unit)
+    {
+        AssertArea(new Polynomial(1, 1 / unit, 1 / unit / unit), unit, 1.5 * unit);
+        AssertArea(new Polynomial(1, 1 / unit, 1 / unit / unit), -unit, 1.5 * unit);
     }
 
     [Fact]
@@ -472,5 +520,36 @@ public class PolynomialTests
     private static void AssertRoots(double[] expected, Polynomial polynomial, double tolerance)
     {
         AssertClose(expected, Vector<double>.From(polynomial.RealRoots()), tolerance);
+    }
+
+    /// <summary>
+    /// Compares with exact fractions. Rounding may cost 2e-16 for each coefficient, of the area below
+    /// |a_0| + |a_1 * x| + |a_2 * x^2| and so on.
+    /// </summary>
+    private static void AssertArea(Polynomial curve, double a, double b)
+    {
+        double[] coefficients = curve.Coefficients.ToArray();
+        double[] sizes = [.. coefficients.Select(Math.Abs)];
+
+        var expected = AreaFromZero(coefficients, b) - AreaFromZero(coefficients, a);
+        var size = a < 0 == b < 0
+            ? AreaFromZero(sizes, Math.Abs(b)) - AreaFromZero(sizes, Math.Abs(a))
+            : AreaFromZero(sizes, Math.Abs(b)) + AreaFromZero(sizes, Math.Abs(a));
+
+        var error = Math.Abs(((Fraction)curve.Integral(a, b) - expected).ToDouble());
+        var allowed = 2.3e-16 * coefficients.Length * Math.Abs(size.ToDouble());
+        Assert.True(error <= allowed, $"{curve} from {a:R} to {b:R} is off by {error}, more than {allowed}");
+    }
+
+    /// <summary>x * (a_0 + x * (a_1 / 2 + x * (a_2 / 3 + ...))), in exact fractions.</summary>
+    private static Fraction AreaFromZero(double[] coefficients, double x)
+    {
+        Fraction area = 0;
+        for (var i = coefficients.Length - 1; i >= 0; i--)
+        {
+            area = (area + (Fraction)coefficients[i] / (i + 1)) * (Fraction)x;
+        }
+
+        return area;
     }
 }

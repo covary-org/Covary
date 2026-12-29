@@ -177,6 +177,8 @@ public class GeneralizedExtremeValueTests
         3.72982145905736, 0.607324865645221, 0.320022099757142)]
     [InlineData(new[] { 3.1, 4.2, 3.6, 4.9, 3.3, 4.8, 3.9, 4.4, 3.5, 5.0, 4.1, 3.8 },
         3.85287930402642, 0.602067659718107, -0.337411590948912)]
+    [InlineData(new[] { 4, 5.6, 6.9, 7.1, 2.6, 3.8, 7.9, 6.1, 8.2, 4.1 }, // a very flat top
+        5.50408720821806, 2.34053826058202, -0.848704045248167)]
     public void Fit_WhenComparedWithHighPrecisionValues_Agrees(
         double[] levels, double location, double scale, double shape)
     {

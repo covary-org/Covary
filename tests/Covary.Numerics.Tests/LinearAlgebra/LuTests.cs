@@ -210,14 +210,14 @@ public class LuTests
         // (p + qi)(u + vi) = (pu - qv) + (pv + qu)i, so a complex system is a real one with twice the unknowns
         var a = Matrix<Complex>.Create(5, 5, (i, j) => new Complex(1.0 / (i + j + 1), 1.0 / (i + 2 * j + 2)));
         var b = Vector<Complex>.Create(5, i => new Complex(Math.Sin(i + 1), Math.Cos(i)));
-        var expected = SolveExactly(
+        var expected = ExactEquations.Solve(
             Matrix<double>.Create(10, 10, (i, j) => (i < 5, j < 5) switch
             {
                 (true, false) => -a[i, j - 5].Imaginary,
                 (false, true) => a[i - 5, j].Imaginary,
                 _ => a[i % 5, j % 5].Real,
             }),
-            Vector<double>.Create(10, i => i < 5 ? b[i].Real : b[i - 5].Imaginary));
+            Vector<double>.Create(10, i => i < 5 ? b[i].Real : b[i - 5].Imaginary).AsSpan())!;
 
         var x = Lu<Complex>.Factorize(a).Solve(b);
 
@@ -638,9 +638,9 @@ public class LuTests
     /// <summary>Checks that the error is little more than rounding the largest unknown once.</summary>
     private static void AssertExact<T>(Matrix<T> a, Vector<T> b) where T : System.Numerics.IFloatingPointIeee754<T>
     {
-        var expected = SolveExactly(
+        var expected = ExactEquations.Solve(
             Matrix<double>.Create(a.Rows, a.Columns, (i, j) => double.CreateChecked(a[i, j])),
-            Vector<double>.Create(b.Length, i => double.CreateChecked(b[i])));
+            Vector<double>.Create(b.Length, i => double.CreateChecked(b[i])).AsSpan())!;
 
         var x = Lu<T>.Factorize(a).Solve(b);
 
@@ -655,27 +655,6 @@ public class LuTests
         var error = expected.Zip(actual, (x, y) => Math.Abs((x - (Fraction)y).ToDouble())).Max();
         var largest = expected.Max(x => Math.Abs(x.ToDouble()));
         Assert.True(error <= share * largest, $"{error} of {largest}");
-    }
-
-    /// <summary>Elimination in fractions, which round nothing.</summary>
-    private static Fraction[] SolveExactly(Matrix<double> a, Vector<double> b)
-    {
-        var n = b.Length;
-        var rows = Enumerable.Range(0, n)
-            .Select(i => a.Row(i).ToArray().Append(b[i]).Select(value => (Fraction)value).ToArray())
-            .ToArray();
-        for (var k = 0; k < n; k++)
-        {
-            var pivot = Array.FindIndex(rows, k, row => row[k] != 0);
-            (rows[k], rows[pivot]) = (rows[pivot], rows[k]);
-            foreach (var row in rows.Where(row => row != rows[k]))
-            {
-                var multiple = row[k] / rows[k][k];
-                for (var j = k; j <= n; j++) row[j] -= multiple * rows[k][j];
-            }
-        }
-
-        return [.. rows.Select((row, k) => row[n] / row[k])];
     }
 
     /// <summary>x_j is det(A with column j replaced by b) / det(A).</summary>
