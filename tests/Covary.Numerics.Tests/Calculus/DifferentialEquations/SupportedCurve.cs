@@ -71,7 +71,6 @@ internal sealed record SupportedCurve(
 
     // one tolerance has to do for y and its slope, and is a share of either only where that is above 1. So the tilt is
     // never 0, and a y in a small unit has a slope of the same size
-    // units of a million are left out, as SolveBoundaryValues can refuse such a large y from a guess of 0
     public static Generator<SupportedCurve> Draw { get; } =
         from spring in Generate.Enum<Spring>()
         from ends in Generate.Enum<Ends>()
@@ -81,7 +80,7 @@ internal sealed record SupportedCurve(
         from tilt in Generate.Elements(-2, -1, 1, 2)
         from wave in Generate.Between(-2, 2)
         from turns in Generate.Between(1, 6)
-        from unit in HardNumbers.Positive(-6, 3)
+        from unit in HardNumbers.Positive(-6, 6)
         from length in unit < 1 ? Generate.Constant(1.0) : HardNumbers.Unit
         from factor in Generate.Frequency((1, Generate.Constant(1.0)), (2, HardNumbers.Positive(-12, 12)))
         from digits in Generate.Between(4, 8)

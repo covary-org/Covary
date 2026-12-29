@@ -182,6 +182,36 @@ public class DifferentialEquationBoundaryValuesTests
     }
 
     [Theory]
+    [InlineData(-9.8, 1e-6)]
+    [InlineData(-9.8, 1)]
+    [InlineData(-9.8, 1e5)]
+    [InlineData(-9.8, 1e6)]
+    [InlineData(-9.8, 1e8)]
+    [InlineData(-40, 1e6)]
+    [InlineData(-40, 1e9)]
+    [InlineData(5, 1e6)]
+    public void SolveBoundaryValues_WhenALineIsFarFromZero_NeedsNoGuess(double stiffness, double height)
+    {
+        // y'' = stiffness * (y - line) has the line as its answer. Near -pi^2 and -4 * pi^2 a wave almost fits between
+        // the ends, and then a small error in the derivatives at y = 0 turns a step around
+        for (var start = -9; start <= 9; start += 3)
+        {
+            for (var tilt = 1; tilt <= 9; tilt += 2)
+            {
+                double Line(double t) => height * (start + tilt * t);
+                var path = Solve(
+                    (t, y) => [y[1], stiffness * y[0] - stiffness * Line(t)],
+                    range: (0, 1),
+                    Line(0),
+                    Line(1),
+                    tolerance: 1e-6 * Math.Min(1, height));
+
+                Assert.Equal(Line(0.3) / height, path.At(0.3)[0] / height, 2e-5);
+            }
+        }
+    }
+
+    [Theory]
     [InlineData(1)]
     [InlineData(1e-10)]
     public void SolveBoundaryValues_WhenSlopeBendsWithinTheFirstMove_GivesTheSameCurve(double unit)

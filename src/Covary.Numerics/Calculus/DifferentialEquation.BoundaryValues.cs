@@ -69,7 +69,8 @@ public static partial class DifferentialEquation
             .. Enumerable.Range(0, FewestSteps + 1)
                 .Select(i => double.Lerp(range.From, range.To, i / (double)FewestSteps))
         ];
-        var (values, reach) = Collocate(slope, conditions, times, ValuesOf(guess, slope, times), tolerance);
+        var (values, reach) = Collocate(
+            slope, conditions, times, ValuesOf(guess, slope, times), tolerance, isGuess: true);
         var curve = new Cubics(slope, times, values);
 
         while (true)
@@ -84,7 +85,8 @@ public static partial class DifferentialEquation
             // the error falls with the 4th power of the length, to 1/16, so the new one is about 1/15 of that distance
             var isLastCheck = tooLong.Count == 0;
             var (finerTimes, before) = curve.Halve(i => isLastCheck || tooLong.Contains(i));
-            var (after, finerReach) = Collocate(slope, conditions, finerTimes, before, tolerance);
+            var (after, finerReach) = Collocate(
+                slope, conditions, finerTimes, before, tolerance, isGuess: false);
             curve = new Cubics(slope, finerTimes, after);
 
             var isClose = before.Zip(after, (old, y) => LargestScaledError(y - old, largest, tolerance)).Max() <= 1;
@@ -110,8 +112,10 @@ public static partial class DifferentialEquation
         Func<Vector<double>, Vector<double>, Vector<double>> conditions,
         double[] times,
         Vector<double>[] y,
-        double tolerance)
+        double tolerance,
+        bool isGuess)
     {
+        var canCorrect = isGuess;
         for (var step = 0; step < MostNewtonSteps; step++)
         {
             // as in Root.Near: the equations at y + change are about equations(y) + J * change, so make that 0
@@ -121,6 +125,7 @@ public static partial class DifferentialEquation
             // too long a step makes things worse, so halve it until the step after it, with the same J, is shorter, or
             // too short to matter. Of 240 random problems, 19 had no answer with a limit of 1e-4, 14 with 1e-7
             var length = 1.0;
+            var rate = 1.0;
             var (trial, next) = Try(length);
             while (!(LargestChange(next, y, tolerance) < Math.Max(ShortestChange, LargestChange(change, y, tolerance))))
             {
@@ -130,7 +135,20 @@ public static partial class DifferentialEquation
                         "Rounding moves y by more than the tolerance allows, so use a larger one");
 
                 length /= 2;
-                if (length < 1e-7) throw NoSolution("The steps from the guess get stuck");
+                if (length < 1e-7)
+                {
+                    // if J were right, so short a step would bring y closer. For a guess of 0 beside a large number, J
+                    // can be so wrong that change points the other way. So divide it by how much this step really did.
+                    // Once is enough, as J is far better at a y of the right size
+                    var i = LargestPart(change, y);
+                    var measured = (1 - next[i] / change[i]) / (2 * length);
+                    if (!canCorrect || !(Math.Abs(measured - 1) > 0.5))
+                        throw NoSolution("The steps from the guess get stuck");
+
+                    canCorrect = false;
+                    (rate, change, length) = (measured, change / measured, 1);
+                }
+
                 (trial, next) = Try(length);
             }
 
@@ -149,7 +167,12 @@ public static partial class DifferentialEquation
             (Vector<double>[] Trial, Vector<double> Next) Try(double share)
             {
                 var moved = Moved(y, share * change);
-                return (moved, NewtonStep(lu, Equations(slope, conditions, times, moved)));
+                var left = NewtonStep(lu, Equations(slope, conditions, times, moved));
+                if (rate == 1) return (moved, left);
+
+                // the part along change is as wrong as change was (Broyden's update of J)
+                var i = LargestPart(change, y);
+                return (moved, left + (1 / rate - 1) * left[i] / change[i] * change);
             }
         }
 
@@ -262,6 +285,15 @@ public static partial class DifferentialEquation
         var largest = LargestValues(y);
 
         return Enumerable.Range(0, y.Length).Max(i => LargestScaledError(ChangeOf(step, i, y), largest, tolerance));
+    }
+
+    /// <summary>The place in a Newton step of its largest change.</summary>
+    private static int LargestPart(Vector<double> step, Vector<double>[] y)
+    {
+        var largest = LargestValues(y);
+
+        return Enumerable.Range(0, step.Length)
+            .MaxBy(i => Math.Abs(step[i]) / Math.Max(1, largest[i % largest.Length]));
     }
 
     /// <summary>The largest size of each value of y over the whole range.</summary>
