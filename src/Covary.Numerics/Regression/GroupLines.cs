@@ -100,8 +100,8 @@ internal sealed class GroupLines
         if (size == 1) return FitAt(best * identity);
 
         // a rough search shows which lowest point is the best, and only that one needs all its digits
-        var rough = deviations.Select(deviation => deviation * identity)
-            .Concat(LinesThroughOnePoint(size, Math.Max(best, SmallestStep)))
+        var rough = LinesThroughOnePoint(size, Math.Max(best, SmallestStep))
+            .Prepend(SpreadOfOwnLines())
             .Select(ImproveRoughly)
             .MinBy(CriterionAt)!;
 
@@ -113,11 +113,43 @@ internal sealed class GroupLines
 
         return FitAt(found);
 
-        Fit FitAt(Matrix<double> root) => TryFit(root) ?? throw new CalculationException(
-            "Rounding hides how the groups differ. Leave out inputs that are nearly the same");
+        Fit FitAt(Matrix<double> root) => TryFit(root) ?? throw RoundingHidesIt();
     }
 
-    /// <summary>Places to start the search from, where the lines of all groups meet in one point.</summary>
+    private static CalculationException RoundingHidesIt() =>
+        new("Rounding hides how the groups differ. Leave out inputs that are nearly the same");
+
+    /// <summary>
+    /// The first place to start the search from: how far the lines that groups have on their own, by least squares, are
+    /// from each other. It is a root of their covariance, in deviations of the noise.
+    /// </summary>
+    private Matrix<double> SpreadOfOwnLines()
+    {
+        // the readings of a group miss the line of an average group by T * (height, slopes). With T = U * S * V^T, its
+        // own height and slopes are V * S^-1 * U^T * miss, and 0 along a direction that its readings do not show
+        var size = _places[0].Columns;
+        var average = TryFit(new Matrix<double>(size, size))?.Coefficients ?? throw RoundingHidesIt();
+        var own = Lines.Zip(_places, (line, place) =>
+        {
+            var inputs = Columns(line.Values, [.. Enumerable.Range(0, average.Length)]);
+            var miss = line.Values.Column(average.Length) - inputs * average;
+            var svd = Svd<double>.Factorize(place);
+            var along = svd.LeftVectors.Transpose() * miss;
+
+            return svd.RightVectors * Vector<double>.Create(
+                along.Length, k => k < svd.Rank ? along[k] / svd.Values[k] : 0);
+        }).ToArray();
+
+        // with those less their mean = U * S * V^T, the covariance is V * S^2 * V^T / (n - 1)
+        var mean = own.Aggregate((sum, line) => sum + line) / own.Length;
+        var unit = Math.Sqrt(SquaredMisses / DegreesOfFreedom * (own.Length - 1));
+        var spread = Svd<double>.Factorize(
+            Matrix<double>.From([.. own.Select(line => ((line - mean) / unit).ToArray())]));
+
+        return Matrix<double>.Create(size, size, (j, k) => spread.RightVectors[j, k] * spread.Values[k]);
+    }
+
+    /// <summary>More places to start from, where the lines of all groups meet in one point.</summary>
     private IEnumerable<Matrix<double>> LinesThroughOnePoint(int size, double deviation)
     {
         // if all lines meet, a height and a slope are cos(angle) and sin(angle) times one number for each group
