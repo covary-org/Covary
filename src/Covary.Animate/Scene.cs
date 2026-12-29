@@ -262,7 +262,8 @@ public sealed class Scene : ICanvas
     /// <param name="framesPerSecond">How many pictures there are for each second. The last one is the end.</param>
     /// <remarks>
     /// Throws where PictureAt does, and if no time passes. Throws an IOException if ffmpeg is missing or fails, or if
-    /// a file cannot be written. Whatever was at the path then stays as it was.
+    /// a file cannot be written, and an UnauthorizedAccessException without the right to. Whatever was at the path then
+    /// stays as it was. If you stop the program meanwhile, what is left over has "unfinished" in its name.
     /// </remarks>
     [UnsupportedOSPlatform("browser")]
     public void Save(string path, int height = 1080, int framesPerSecond = 60)
