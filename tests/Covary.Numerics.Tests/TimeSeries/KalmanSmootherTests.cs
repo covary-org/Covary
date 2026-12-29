@@ -278,6 +278,28 @@ public class KalmanSmootherTests
     }
 
     [Theory]
+    [InlineData(1e-307)]
+    [InlineData(1e-301)]
+    [InlineData(1e-299)]
+    [InlineData(1e-6)]
+    [InlineData(1)]
+    [InlineData(1e6)]
+    [InlineData(1e299)]
+    public void Smooth_WhenAReadingIsAsSureAsTheStart_IsHalfwayForAnyVariance(double variance)
+    {
+        // a value that does not move, expected at 0 and then read one deviation higher
+        var value = new KalmanSmoother([0], variance * One);
+        value.Predict(One, 0 * One);
+        value.Update([Math.Sqrt(variance)], One, variance * One);
+
+        foreach (var (mean, covariance) in value.Smooth())
+        {
+            Assert.Equal(0.5, mean[0] / Math.Sqrt(variance), 1e-14);
+            Assert.Equal(0.5, covariance[0, 0] / variance, 1e-14);
+        }
+    }
+
+    [Theory]
     [InlineData(1e-100)]
     [InlineData(1e100)]
     public void Smooth_WhenOneValueHasOtherUnits_GivesTheSameAnswer(double unit)

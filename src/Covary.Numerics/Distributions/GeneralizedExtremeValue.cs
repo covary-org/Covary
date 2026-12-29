@@ -48,7 +48,7 @@ public sealed record GeneralizedExtremeValue : IContinuousDistribution
     /// </remarks>
     /// <exception cref="CalculationException">
     /// The values do not vary by more than rounding, about $10^{-15}$ of their size, or have no most likely shape
-    /// between -1 and 10. The second happens to about 1 in 10 samples of 10 values.
+    /// between -1 and 10, or only a very flat one. That happens to about 1 in 10 samples of 10 values.
     /// </exception>
     public static GeneralizedExtremeValue Fit(ReadOnlySpan<double> values)
     {
