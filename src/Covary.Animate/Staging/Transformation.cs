@@ -16,10 +16,12 @@ namespace Covary.Animate.Staging;
 /// <param name="stage">The one that all are on.</param>
 /// <param name="first">What goes.</param>
 /// <param name="second">What comes.</param>
-/// <param name="there">What is there of the first, and comes and goes by itself.</param>
+/// <param name="parts">
+/// What of both takes part, and comes and goes by itself. A label or a word that the second gets later on does not.
+/// </param>
 /// <param name="timing">When it happens.</param>
 internal sealed class Transformation(
-    Stage stage, IReadOnlyList<Drawable> first, Drawable second, IReadOnlySet<Drawable> there, Timing timing)
+    Stage stage, IReadOnlyList<Drawable> first, Drawable second, IReadOnlySet<Drawable> parts, Timing timing)
 {
     // while eight cards come out of one, they lie on top of each other nearly all of the way
     private const double WayTogether = 0.9;
@@ -30,7 +32,7 @@ internal sealed class Transformation(
     // what goes where, by how many changes the script had made when that was found out. It is for both as they are at
     // the start. If it were done for each picture, a square that turns meanwhile would jump from one corner to the next
     private readonly LastResult<int, Pair[]> _pairs = new(_ => stage.Clock.At(timing.Start, () => Pairing
-        .Of(first, second, there, leaf => PiecesOf(Draw([leaf])))
+        .Of(first, second, parts, leaf => PiecesOf(Draw([leaf])))
         .Select(it => new Pair(
             it.From, it.To, new Morph(PiecesOf(Draw(it.From)), PiecesOf(Draw(it.To)), it.AreOnShapes)))
         .ToArray()));

@@ -67,7 +67,9 @@ internal sealed class Cast(Clock clock)
 
         // what has been told to go by itself does so in its own way
         var turning = first.SelectMany(one => one.Contents.WithLabels).Where(IsThereToStay).ToHashSet();
-        var transformation = new Transformation(second.Stage, first, second, turning, timing);
+        Drawable[] coming = [.. second.Contents.WithLabels];
+        var transformation = new Transformation(
+            second.Stage, first, second, turning.Concat(coming).ToHashSet(), timing);
 
         // of several things it takes the place at the back, as others may lie on them, such as the words of cards. What
         // is on a plane is never behind that
@@ -79,7 +81,7 @@ internal sealed class Cast(Clock clock)
 
         foreach (var one in first)
             Leave(one, it => turning.Contains(it) ? transformation.Hide : Appearance.FadePart, timing, second);
-        foreach (var (k, it) in second.Contents.WithLabels.Index())
+        foreach (var (k, it) in coming.Index())
         {
             var place = new Rank(timing.Start, k, Within: labels.Contains(it) ? rankOfLabels : rank);
             Enter(it, transformation.Show, place, timing);

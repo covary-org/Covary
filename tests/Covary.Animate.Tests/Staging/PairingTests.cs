@@ -79,7 +79,10 @@ public class PairingTests
         var second = Card(5);
 
         var pair = Assert.Single(Pairing.Of(
-            [text], second, text.Contents.WithLabels.ToHashSet(), leaf => SceneDrawing.DrawInFull(leaf)));
+            [text],
+            second,
+            text.Contents.WithLabels.Concat(second.Contents.WithLabels).ToHashSet(),
+            leaf => SceneDrawing.DrawInFull(leaf)));
 
         Assert.Equal([text, text["old"], label], pair.From);
     }
@@ -107,9 +110,9 @@ public class PairingTests
 
     private static string Describe(Drawable first, Drawable second, params Drawable[] gone)
     {
-        var there = first.Contents.WithLabels.Except(gone).ToHashSet();
+        var parts = first.Contents.WithLabels.Except(gone).Concat(second.Contents.WithLabels).ToHashSet();
         var pairs = Pairing.Of(
-            [first], second, there, leaf => SceneDrawing.DrawInFull(leaf));
+            [first], second, parts, leaf => SceneDrawing.DrawInFull(leaf));
 
         return string.Join(' ', pairs.Select(pair => $"{All(pair.From)}>{All(pair.To)}"));
 

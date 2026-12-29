@@ -320,6 +320,21 @@ public class TurnIntoTests
     }
 
     [Fact]
+    public void TurnInto_WhenTheSecondGetsALabelOrLosesWordsLater_LooksNoDifferentBefore()
+    {
+        var (circle, text) = (_scene.Circle((3, 0), 1), _scene.Text((-3, 0), "two words"));
+        var (first, second) = (_scene.Circle((3, 2), 1), _scene.Circle((-3, 2), 1));
+        _scene.Add(first, second);
+        _scene.Play(first.TurnInto(circle), second.TurnInto(text));
+        var before = _scene.PictureAt(0.95).ToSvg();
+
+        circle.Label("new");
+        _scene.Play(text["two"].FadeOut());
+
+        Assert.Equal(before, _scene.PictureAt(0.95).ToSvg());
+    }
+
+    [Fact]
     public void TurnInto_IntoSomethingOnAPlaneThatIsThere_IsInFrontOfThat()
     {
         var (plane, last) = (_scene.Plane((-1, 1), (-1, 1)), _scene.Dot((5, 5)));

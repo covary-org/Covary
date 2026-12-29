@@ -15,31 +15,31 @@ internal static class Pairing
     /// <summary>Which things go to which, and whether there are cards, which words have to stay on.</summary>
     /// <param name="first">What goes.</param>
     /// <param name="second">What comes.</param>
-    /// <param name="there">What is there of the first. Some members may not have come in yet, or be gone.</param>
+    /// <param name="parts">What takes part. Some members may not have come in yet, or be gone.</param>
     /// <param name="draw">What something that comes and goes by itself looks like.</param>
     public static IEnumerable<(Drawable[] From, Drawable[] To, bool AreOnShapes)> Of(
         IEnumerable<Drawable> first,
         Drawable second,
-        IReadOnlySet<Drawable> there,
+        IReadOnlySet<Drawable> parts,
         Func<Drawable, IEnumerable<Piece>> draw)
     {
-        var (from, to) = (Join(first.Select(it => TreeOf(it, there.Contains))), TreeOf(second, _ => true));
+        var (from, to) = (Join(first.Select(TreeOf)), TreeOf(second));
         var areOnShapes = from.Kinds.Contains(Kind.Closed) && to.Kinds.Contains(Kind.Closed);
 
         return Pair(from, to).Select(it => (it.From.Leaves, it.To.Leaves, areOnShapes));
 
         // a label is like another member of a group
-        Tree TreeOf(Drawable drawable, Func<Drawable, bool> isThere)
+        Tree TreeOf(Drawable drawable)
         {
             var own = drawable is Group { Members.Count: > 0 } group
-                ? group.Members.Select(member => TreeOf(member, isThere))
-                : [LeafOf([.. drawable.Contents.Leaves.Where(isThere)])];
+                ? group.Members.Select(TreeOf)
+                : [LeafOf([.. drawable.Contents.Leaves.Where(parts.Contains)])];
 
             // those of words that have been taken out of a text are its own, as those words are read with the rest
             Drawable[] labeled = [drawable, .. (drawable as Text)?.TakenOut ?? []];
             var labels = labeled.SelectMany(it => it.Surroundings.Labels);
 
-            return Join(own.Concat(labels.Select(label => TreeOf(label, isThere))));
+            return Join(own.Concat(labels.Select(TreeOf)));
         }
 
         Tree LeafOf(Drawable[] leaves)
