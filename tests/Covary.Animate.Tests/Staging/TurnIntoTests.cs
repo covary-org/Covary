@@ -437,6 +437,67 @@ public class TurnIntoTests
     }
 
     [Fact]
+    public void Wait_WhenAFunctionGoesByThePlaceOfTheFirst_IsRefused()
+    {
+        Func<Scene, (Drawable, Func<Point>)>[] readings =
+        [
+            scene => scene.Rectangle((0, 0), 1, 1) is var it ? (it, () => it.Center) : default,
+            scene => scene.Rectangle((0, 0), 1, 1) is var it ? (it, () => it.Bounds.Center) : default,
+            scene => scene.Plane((-1, 1), (-1, 1)) is var it ? (it, () => it.ToScene((1, 1))) : default,
+            scene => scene.Curve(t => (t, 0), 0, 1) is var it ? (it, () => it.At(1)) : default,
+            scene => scene.Segment((0, 0), (1, 0)) is var it ? (it, () => it.To) : default,
+        ];
+        Func<Scene, Func<Point>, Drawable?>[] functions =
+        [
+            (scene, place) => scene.Dot((0, 0)).Bind(d => d.Center = place()),
+            (scene, place) => scene.Live(() => scene.Dot(place())),
+            (scene, place) => { scene.Camera.Bind(c => c.Center = place()); return null; },
+        ];
+
+        foreach (var reading in readings)
+        {
+            foreach (var function in functions)
+            {
+                var scene = new Scene();
+                var (first, place) = reading(scene);
+                scene.Add(first);
+                if (function(scene, place) is { } name) scene.Add(name);
+                scene.Play(first.TurnInto(scene.Circle((3, 2), 1))); // until then it goes along
+
+                Refuses<InvalidOperationException>(
+                    "turned into the Circle at (3, 2) at 1 s, so use that one", () => scene.Wait());
+            }
+        }
+
+        _circle.Bind(c => c.Center = _square.Center);
+        _scene.Add(_square);
+        _scene.Play(_square.TurnInto(_circle));
+        Refuses<InvalidOperationException>("goes by its function until Unbind", () => _scene.Wait());
+    }
+
+    [Fact]
+    public void Wait_WhenAFunctionGoesByAnythingElseOfTheFirst_IsFine()
+    {
+        // it looks a second back, or stops in time, or the first is back
+        var echo = _scene.Dot((0, 0)).Bind(
+            d => d.Center = _scene.At(Math.Max(0, _scene.Time - 1), () => _square.Center));
+        var name = _scene.Dot((0, 0)).Bind(d => d.Center = _square.Center + (0, 1));
+        _scene.Add(_square, echo, name);
+        _scene.Play(_square.TurnInto(_circle), _square.MoveBy((1, 0)));
+        name.Unbind();
+        _scene.Wait();
+        Near.Equal((-2, 1), name.Center);
+        Near.Equal((-2, 0), echo.Center);
+        echo.Unbind();
+
+        _scene.Play(_circle.TurnInto(_square));
+        name.Bind(d => d.Center = _square.Center);
+        _scene.Play(_square.MoveBy((1, 0)));
+        Near.Equal((-1, 0), name.Center);
+        Near.Equal((-2, 0), _scene.At(3, () => name.Center));
+    }
+
+    [Fact]
     public void Play_WhenWhatFollowsTheFirstGoesInTime_Works()
     {
         var target = _scene.Dot((0, 3));

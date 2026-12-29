@@ -10,14 +10,14 @@ namespace Covary.Animate.Placing;
 internal sealed class LineEnds
 {
     private readonly Properties _properties;
-    private readonly Placement _placement;
+    private readonly Drawable _line;
     private readonly Track<Point> _half;
 
     /// <summary>Between two points of the canvas or, if there is a joint, between the things that it joins.</summary>
-    public LineEnds(Properties properties, Placement placement, Point from, Point to, Joint? joint)
+    public LineEnds(Drawable line, Properties properties, Point from, Point to, Joint? joint)
     {
         _properties = properties;
-        _placement = placement;
+        _line = line;
         _half = properties.Add("Ends", (to - from) / 2, Point.Lerp);
         Joint = joint;
     }
@@ -66,16 +66,16 @@ internal sealed class LineEnds
     {
         Point.CheckFlat(from, nameof(from));
         Point.CheckFlat(to, nameof(to));
-        _ = _placement.Free; // throws if they do
+        _ = _line.Placement.Free; // throws if they do
 
         return timing => _properties.Change(() => (From, To) = (from, to), timing);
     }
 
-    private Point End(int side) => _placement.OnCanvas.Map(side * Half);
+    private Point End(int side) => _line.PlaceToGoBy.OnCanvas.Map(side * Half);
 
     private bool Put(Point from, Point to)
     {
-        var placement = _placement.Free;
+        var placement = _line.Placement.Free;
         placement.SetCenter(Middle(from, to));
 
         // the arrow to the end is worked out for the angle and scale of now, and would lead elsewhere with others

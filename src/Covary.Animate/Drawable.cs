@@ -52,7 +52,7 @@ public abstract class Drawable
     /// moves, turns or grows, as it would end somewhere else. With a Number x, <c>dot.Center = (x, 0)</c> reads x once,
     /// and <see cref="DrawableExtensions.Bind"/> goes on reading it.
     /// </remarks>
-    public Point Center { get => Placement.Center; set => Placement.Free.SetCenter(value); }
+    public Point Center { get => PlaceToGoBy.Center; set => Placement.Free.SetCenter(value); }
 
     /// <summary>How far it has been turned, with its groups, in radians and anticlockwise.</summary>
     public double Angle { get => Placement.Angle; set => Placement.Free.SetAngle(value); }
@@ -92,6 +92,7 @@ public abstract class Drawable
     public Box Bounds => Stage.Expectations.Read(
         () =>
         {
+            _ = PlaceToGoBy; // throws if it has turned into something else
             CheckLimits();
 
             return Stage.Memory.Answer(() => Box.Around([.. PiecesOnScene().SelectMany(piece => piece.Extent)]));
@@ -119,6 +120,29 @@ public abstract class Drawable
     internal bool IsFromHere => _madeIn == Stage.Clock.Run;
 
     internal Placement Placement { get; }
+
+    /// <summary>
+    /// The same for a script that reads it. Throws in a function that is asked again for each picture if the thing has
+    /// turned into another one, as whatever goes by its place would stay behind.
+    /// </summary>
+    internal Placement PlaceToGoBy
+    {
+        get
+        {
+            // at the last moment it is still right, and Unbind reads everything once more then
+            var now = Stage.Clock.Now;
+            if (Stage.Clock.Run?.Asking is { } function
+                && Stage.Cast.DescribeSuccessor(this, now) is { } successor
+                && Stage.Cast.DescribeSuccessor(this, now.JustBefore) is not null)
+            {
+                throw new InvalidOperationException(
+                    $"The {function.Description} goes by the place of the {Description} at {now}, but that "
+                    + $"{successor}. What is bound goes by its function until Unbind");
+            }
+
+            return Placement;
+        }
+    }
 
     internal Presence Presence { get; }
 

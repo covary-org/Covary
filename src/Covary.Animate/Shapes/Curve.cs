@@ -36,7 +36,7 @@ public sealed class Curve : Shape
 
         var points = _points.Own;
 
-        return Placement.OnCanvas.Map(Polyline.FirstPart(points, fraction * Polyline.Length(points))[^1]);
+        return PlaceToGoBy.OnCanvas.Map(Polyline.FirstPart(points, fraction * Polyline.Length(points))[^1]);
     }
 
     /// <summary>

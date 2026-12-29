@@ -8,13 +8,13 @@ namespace Covary.Animate.Staging;
 /// </summary>
 internal sealed class Departures
 {
-    private readonly Dictionary<Drawable, (Timing Timing, Drawable? Successor)> _latest = [];
+    private readonly Dictionary<Drawable, (Timing Timing, string? Successor)> _latest = [];
 
     /// <param name="drawable">What goes.</param>
     /// <param name="timing">When it does.</param>
     /// <param name="successor">What it turns into, or null.</param>
     public void Note(Drawable drawable, Timing timing, Drawable? successor) =>
-        _latest[drawable] = (timing, successor);
+        _latest[drawable] = (timing, successor?.Description);
 
     /// <summary>When it goes or went, or null if nobody has said so.</summary>
     public Timing? Of(Drawable drawable) => _latest.TryGetValue(drawable, out var latest) ? latest.Timing : null;
@@ -30,7 +30,7 @@ internal sealed class Departures
             if (_latest.TryGetValue(carrier, out var latest) && latest.Timing.End <= time)
             {
                 return latest.Successor is { } successor
-                    ? $"turned into the {successor.Description} at {latest.Timing.End}, so use that one"
+                    ? $"turned into the {successor} at {latest.Timing.End}, so use that one"
                     : null;
             }
         }

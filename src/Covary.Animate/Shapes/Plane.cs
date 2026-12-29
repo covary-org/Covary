@@ -94,6 +94,8 @@ public sealed class Plane : Drawable, ICanvas
     {
         Point.CheckFlat(point, nameof(point));
 
+        _ = PlaceToGoBy; // throws if it has turned into something else
+
         return ((ICanvas)this).OnScene.Map(point);
     }
 

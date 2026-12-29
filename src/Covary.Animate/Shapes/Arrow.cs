@@ -25,7 +25,7 @@ public sealed class Arrow : Shape
         Joint? joint = null)
         : base(canvas, LineEnds.Middle(from, to), color, joint)
     {
-        _ends = new LineEnds(Properties, Placement, from, to, joint);
+        _ends = new LineEnds(this, Properties, from, to, joint);
         _lineWidth = Properties.Add(nameof(LineWidth), lineWidth, double.Lerp, ValueChecks.CheckPositive);
     }
 
