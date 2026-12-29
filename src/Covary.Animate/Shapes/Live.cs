@@ -45,6 +45,8 @@ public sealed class Live : Drawable, IScriptFunction
 
     internal override SceneColor ColorOfLabel => Given.ColorOfLabel;
 
+    internal override SceneColor? ColorInside => Given.ColorInside;
+
     internal override bool HasLimits => Given.HasLimits;
 
     internal override Point GrowsFrom => Given.GrowsFrom;

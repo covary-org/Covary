@@ -54,6 +54,18 @@ public abstract class FilledShape : Drawable
 
     internal override SceneColor ColorOfLabel => Outline ?? Fill ?? SceneColor.Ink;
 
+    internal override SceneColor? ColorInside => Fill;
+
+    /// <summary>
+    /// Goes to another colour. That is the one of its fill or, if it has none, of its outline, and the other stays as
+    /// it is. Say so if one should still see through it: <c>Rust.WithOpacity(0.3)</c>.
+    /// </summary>
+    public Animation Recolor(SceneColor color) => MakeChange(nameof(Recolor), timing =>
+    {
+        var isFilled = Stage.Clock.Hold(timing, () => Fill) is not null;
+        (isFilled ? _fill : _outline).ChangeTo(color, timing);
+    });
+
     internal override IReadOnlyList<Piece> OwnPieces() => PiecesAround(OwnCorners());
 
     internal sealed override Drawable CopyShape(Copier copier)

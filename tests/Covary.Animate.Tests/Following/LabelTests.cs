@@ -2,6 +2,7 @@ using Covary.Animate.Drawing;
 using Covary.Animate.Geometry;
 using Covary.Animate.Shapes;
 using Covary.Numerics.LinearAlgebra;
+using Covary.Plots;
 
 namespace Covary.Animate.Tests.Following;
 
@@ -28,10 +29,35 @@ public class LabelTests
         var label = _box.Label("fox", side);
 
         Near.Equal((1 + x, 2 + y), label.Center);
-        Assert.Equal(side == Side.Inside ? SceneColor.Ink : SceneColor.Rust, label.Color);
+        Assert.Equal(side == Side.Inside ? SceneColor.Background : SceneColor.Rust, label.Color);
         Assert.Equal((SceneColor.Blue, 0.3), Look(_box.Label("fox", side, SceneColor.Blue, 0.3)));
 
         static (SceneColor, double) Look(Text text) => (text.Color, text.Size);
+    }
+
+    [Theory]
+    [InlineData("#ffffff", "#000000", "#ffffff")] // on black, white
+    [InlineData("#ffffff", "#767676", "#000000")] // 4.54 against white and 4.62 against black, by WCAG
+    [InlineData("#ffffff", "#757575", "#ffffff")] // 4.61 against white and 4.56 against black
+    public void Label_InsideAFill_IsInWhicheverStandsOutMore(string background, string fill, string expected)
+    {
+        var scene = new Scene(new Theme { Background = PlotColor.FromHex(background), Ink = PlotColor.FromHex("#000000") });
+        var label = scene.Circle((0, 0), 1, SceneColor.FromHex(fill)).Label("a", Side.Inside);
+
+        Assert.Equal(expected, label.Color.In(scene.Theme).Color.ToString());
+    }
+
+    [Fact]
+    public void Label_Inside_GoesByWhatOneSeesThere()
+    {
+        Assert.Equal(SceneColor.Background, _scene.Dot((0, 0), SceneColor.Blue, 1).Label("a", Side.Inside).Color);
+        Assert.Equal(SceneColor.Background, _box.Label(() => "a", Side.Inside).Given.ColorOfLabel);
+
+        // an outline has nothing in it, and a faint fill is nearly the background
+        Assert.Equal(SceneColor.Ink, _scene.Circle((0, 0), 1).Label("a", Side.Inside).Color);
+        Assert.Equal(
+            SceneColor.Ink, _scene.Circle((0, 0), 1, SceneColor.Blue.WithOpacity(0.2)).Label("a", Side.Inside).Color);
+        Assert.Equal(SceneColor.Red, _box.Label("a", Side.Inside, SceneColor.Red).Color);
     }
 
     [Fact]

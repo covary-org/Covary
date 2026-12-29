@@ -127,6 +127,12 @@ public abstract class Drawable
     /// <summary>The colour of a label if nobody says.</summary>
     internal virtual SceneColor ColorOfLabel => SceneColor.Ink;
 
+    /// <summary>The colour that a word inside it is on, or null if it has no fill.</summary>
+    internal virtual SceneColor? ColorInside => null;
+
+    /// <summary>Whether it gets larger while it is drawn, and takes its labels along.</summary>
+    internal virtual bool IsDrawnWithLabels => false;
+
     /// <summary>Whether there is a box around it.</summary>
     internal virtual bool HasLimits => true;
 
@@ -340,9 +346,9 @@ public abstract class Drawable
     }
 
     /// <summary>
-    /// Writes something beside it, in the colour it has now, or inside it, in Ink. That comes, goes, moves and grows
-    /// with it, and always reads from left to right. Without a side it is beyond the tip of an arrow, at the right end
-    /// of a curve, and above anything else.
+    /// Writes something beside it, in the colour it has now. Inside it, that is Ink or Background, whichever stands out
+    /// more from its fill. The label comes, goes, moves and grows with it, and always reads from left to right. Without
+    /// a side it is beyond the tip of an arrow, at the right end of a curve, and above anything else.
     /// </summary>
     /// <remarks>
     /// If the thing is on the scene already, the label shows at once. To bring it in, say so before any time passes:

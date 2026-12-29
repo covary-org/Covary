@@ -6,9 +6,21 @@ internal static class Labels
     // between a label and its owner, in units of the scene
     private const double Gap = 0.2;
 
-    /// <summary>The colour of a label if nobody says. That of its owner would hide it on the owner itself.</summary>
-    public static SceneColor ColorOn(Drawable owner, Side? side) =>
-        side == Side.Inside ? SceneColor.Ink : owner.ColorOfLabel;
+    /// <summary>
+    /// The colour of a label if nobody says. Beside its owner it is that of the owner, which would hide it inside. There
+    /// it is Ink or, if that stands out less from the fill, Background.
+    /// </summary>
+    public static SceneColor ColorOn(Drawable owner, Side? side)
+    {
+        if (side != Side.Inside) return owner.ColorOfLabel;
+        if (owner.ColorInside is not { } fill) return SceneColor.Ink;
+
+        var theme = owner.Stage.Theme;
+
+        return SceneColor.Ink.ContrastWith(fill, theme) >= SceneColor.Background.ContrastWith(fill, theme)
+            ? SceneColor.Ink
+            : SceneColor.Background;
+    }
 
     /// <summary>Makes something that has just been made a label of its owner.</summary>
     public static T Add<T>(Drawable owner, Side? side, T label) where T : Drawable

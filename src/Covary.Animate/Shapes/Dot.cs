@@ -16,6 +16,8 @@ public sealed class Dot : Shape
     /// <summary>In units of the scene, before Scale makes it larger. Throws if it is below 0.</summary>
     public double Radius { get => _radius.Now; set => _radius.Now = value; }
 
+    internal override SceneColor? ColorInside => Color;
+
     internal override IReadOnlyList<Piece> OwnPieces() => [new Disc((0, 0), Radius / Canvas.Unit, Color)];
 
     internal override Drawable CopyShape(Copier copier) =>

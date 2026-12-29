@@ -109,6 +109,35 @@ public readonly struct SceneColor
     /// <summary>The same colour with another opacity, worked out from the one that it has.</summary>
     internal SceneColor WithOpacity(Func<double, double> change) => new(Look, change(_opacity));
 
+    /// <summary>
+    /// How well one can read it on a fill, from 1 for the same colour to 21 for black on white. A fill that one can see
+    /// through lies on the background.
+    /// </summary>
+    /// <remarks>
+    /// This is the contrast ratio of the rules for web pages, WCAG 2: (a + 0.05) / (b + 0.05) for the luminances a of
+    /// the lighter and b of the darker one.
+    /// </remarks>
+    internal double ContrastWith(SceneColor fill, Theme theme)
+    {
+        var behind = Background.Mix(new SceneColor(fill.Look), fill._opacity);
+        var (mine, its) = (Luminance(this), Luminance(behind));
+
+        return (Math.Max(mine, its) + 0.05) / (Math.Min(mine, its) + 0.05);
+
+        // an eye sees the most light in green and the least in blue. The amounts in a file are not amounts of light:
+        // half of 255 is only about a fifth of it
+        double Luminance(SceneColor color)
+        {
+            var (red, green, blue) = color.Look.In(theme);
+
+            return 0.2126 * ToLight(red) + 0.7152 * ToLight(green) + 0.0722 * ToLight(blue);
+        }
+
+        static double ToLight(double amount) => amount / 255 is var part && part <= 0.04045
+            ? part / 12.92
+            : Math.Pow((part + 0.055) / 1.055, 2.4);
+    }
+
     /// <summary>What it looks like in a theme.</summary>
     internal (PlotColor Color, double Opacity) In(Theme theme)
     {
