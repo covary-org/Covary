@@ -61,14 +61,14 @@ public class GraphTests
     }
 
     [Fact]
-    public void ChangeTo_Halfway_IsHalfwayAboveEachX()
+    public void ChangeTo_PartOfTheWay_HasGoneThatPartAboveEachX()
     {
         var graph = _axes.Function(Math.Sin);
         _scene.Add(graph);
-        _scene.Play(graph.ChangeTo(Math.Cos), graph.MoveBy((0, 1)));
+        _scene.Play(Animation.Together(graph.ChangeTo(Math.Cos), graph.MoveBy((0, 1))).With(Easing.Linear));
         _scene.Play(graph.MoveBy((0, -1)));
 
-        Assert.All(LineAt(0.5), it => Assert.Equal(0.5 + (Math.Sin(it.X) + Math.Cos(it.X)) / 2, it.Y, 1e-9));
+        Assert.All(LineAt(0.25), it => Assert.Equal(0.25 + (3 * Math.Sin(it.X) + Math.Cos(it.X)) / 4, it.Y, 1e-9));
         Assert.All(LineAt(2), point => Assert.Equal(Math.Cos(point.X), point.Y, 1e-9));
     }
 

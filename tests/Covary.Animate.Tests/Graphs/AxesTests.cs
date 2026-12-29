@@ -147,7 +147,7 @@ public class AxesTests
         var axes = _scene.Axes(x: (-2, 2), y: (0, 1));
         var graph = axes.Function(x => 0.5, Red);
         var above = axes.Dot((1, 0.5)).OnLayer(1);
-        _scene.Add(axes, graph, above, _scene.Dot((0, 0), Blue));
+        _scene.Add(axes, graph, _scene.Dot((0, 0), Blue), above);
 
         // those of x are below the lower edge, where nothing is in the way
         var order = _scene.PictureAt(0).Pieces.Select(piece => piece switch
