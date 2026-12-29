@@ -259,13 +259,21 @@ public abstract class Drawable
     /// <summary>What it looks like now, in its own coordinates, where its middle is (0, 0).</summary>
     internal abstract IReadOnlyList<Piece> OwnPieces();
 
-    /// <summary>What it looks like when it has fully come in, in units of the scene.</summary>
-    internal IEnumerable<Piece> PiecesOnScene() =>
-        Contents.Shapes.SelectMany(it => it.OwnPieces(it.Placement.OnScene));
+    /// <summary>
+    /// The same for a picture in which things are that many times larger, if it can be drawn more finely. Only a
+    /// picture asks for this, so that where things are never goes by the camera.
+    /// </summary>
+    internal virtual IReadOnlyList<Piece> PiecesUpClose(double zoom) => OwnPieces();
 
-    /// <summary>The same in the coordinates of its canvas.</summary>
-    internal IEnumerable<Piece> PiecesOnCanvas() =>
-        Contents.Shapes.SelectMany(it => it.OwnPieces(it.Placement.OnCanvas));
+    /// <summary>What it looks like when it has fully come in, in units of the scene.</summary>
+    internal IEnumerable<Piece> PiecesOnScene() => FindPieces(it => it.OwnPieces(), it => it.OnScene);
+
+    /// <summary>The same as finely as a picture needs it.</summary>
+    internal IEnumerable<Piece> PiecesOnPicture(double zoom) =>
+        FindPieces(it => it.PiecesUpClose(zoom), it => it.OnScene);
+
+    /// <summary>What it looks like in the coordinates of its canvas.</summary>
+    internal IEnumerable<Piece> PiecesOnCanvas() => FindPieces(it => it.OwnPieces(), it => it.OnCanvas);
 
     /// <summary>Changes over time whatever a function sets on it.</summary>
     internal Animation Change(Action set) => MakeChange(nameof(Change), timing => Properties.Change(set, timing));
@@ -324,5 +332,7 @@ public abstract class Drawable
     private static double MixOpacities(double from, double to, double t) =>
         Easing.WithoutRounding(double.Lerp(from, to, t));
 
-    private IEnumerable<Piece> OwnPieces(Mapping mapping) => OwnPieces().Select(piece => piece.Map(mapping));
+    private IEnumerable<Piece> FindPieces(
+        Func<Drawable, IReadOnlyList<Piece>> own, Func<Placement, Mapping> place) =>
+        Contents.Shapes.SelectMany(it => own(it).Select(piece => piece.Map(place(it.Placement))));
 }

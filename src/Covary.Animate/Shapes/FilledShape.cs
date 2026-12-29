@@ -53,8 +53,7 @@ public abstract class FilledShape : Drawable
 
     internal override SceneColor ColorOfLabel => Outline ?? Fill ?? SceneColor.Ink;
 
-    internal sealed override IReadOnlyList<Piece> OwnPieces() =>
-        [new Area(OwnCorners(), Fill, Outline is { } color ? new Stroke(color, LineWidth, _isDashed) : null)];
+    internal sealed override IReadOnlyList<Piece> OwnPieces() => PiecesAround(OwnCorners());
 
     internal sealed override Drawable CopyShape(Copier copier)
     {
@@ -65,6 +64,9 @@ public abstract class FilledShape : Drawable
 
         return copy;
     }
+
+    private protected IReadOnlyList<Piece> PiecesAround(IReadOnlyList<Point> corners) =>
+        [new Area(corners, Fill, Outline is { } color ? new Stroke(color, LineWidth, _isDashed) : null)];
 
     /// <summary>Another one with the same points around it and the same colours.</summary>
     private protected abstract FilledShape CopyOutline(Copier copier);

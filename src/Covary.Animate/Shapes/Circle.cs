@@ -1,3 +1,4 @@
+using Covary.Animate.Drawing;
 using Covary.Animate.Staging;
 using Covary.Animate.Timeline;
 using Covary.Numerics;
@@ -30,15 +31,18 @@ public sealed class Circle : FilledShape
     /// <summary>In the units of its canvas, before Scale makes it larger. Throws if it is below 0.</summary>
     public double Radius { get => _radius.Now; set => _radius.Now = value; }
 
-    private protected override IReadOnlyList<Point> OwnCorners()
-    {
-        var closeness = Math.Sqrt(Math.Clamp(Stage.Camera.Zoom, 1, ClosestZoom));
-        var corners = Corners * (int)Math.Ceiling(closeness);
-        var radius = Radius;
+    internal override IReadOnlyList<Piece> PiecesUpClose(double zoom) =>
+        PiecesAround(CornersOf(Corners * (int)Math.Ceiling(Math.Sqrt(Math.Clamp(zoom, 1, ClosestZoom)))));
 
-        return [.. Enumerable.Range(0, corners).Select(k => Point.Polar(radius, 2 * Math.PI * k / corners))];
-    }
+    private protected override IReadOnlyList<Point> OwnCorners() => CornersOf(Corners);
 
     private protected override FilledShape CopyOutline(Copier copier) =>
         new Circle(copier.CopyOrSame(Canvas), (0, 0), Radius, Fill, Outline);
+
+    private IReadOnlyList<Point> CornersOf(int count)
+    {
+        var radius = Radius;
+
+        return [.. Enumerable.Range(0, count).Select(k => Point.Polar(radius, 2 * Math.PI * k / count))];
+    }
 }

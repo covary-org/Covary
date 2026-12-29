@@ -220,5 +220,17 @@ public class CameraTests
         }
     }
 
+    [Fact]
+    public void Bounds_OfACircleWhenTheCameraIsClose_AreTheSame()
+    {
+        var circle = _scene.Circle((0, 0), 1);
+        circle.Angle = 0.01; // so that no corner is at the very top
+        var before = circle.Bounds;
+
+        _scene.Camera.Width = 0.01;
+
+        Assert.Equal(before, circle.Bounds);
+    }
+
     private IReadOnlyList<Point> CornersAt(double time) => ((Area)_scene.PictureAt(time).Pieces[0]).Corners;
 }

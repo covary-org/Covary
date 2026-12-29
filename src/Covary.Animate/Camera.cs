@@ -99,8 +99,6 @@ public sealed class Camera
     /// <summary>Throws, once the script is there, if a thing is not where the camera goes any more.</summary>
     private void KeepInPlace(Drawable drawable, Moment time) => _stage.Expectations.Expect(
         time,
-
-        // measured from close by, where a circle has more corners
         _stage.Clock.At(time, () => drawable.Bounds),
         () => drawable.Bounds,
         (before, after) => before.IsNear(after),

@@ -37,7 +37,7 @@ internal static class SceneDrawing
         var opacity = part.Surroundings.OpacityOnScene * appearance.Opacity;
         var size = FindSizeOfNow(part, appearance);
 
-        return part.PiecesOnScene()
+        return part.PiecesOnPicture(part.Stage.Camera.Zoom)
             .SelectMany(piece => Pen.FirstPart(piece, appearance.Drawn))
             .Select(piece => piece.Map(size) with { Opacity = piece.Opacity * opacity });
     }

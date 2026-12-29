@@ -9,9 +9,8 @@ namespace Covary.Animate.Tests.Scripts;
 /// </summary>
 public class ScriptRules
 {
-    // in units of the scene, so a hundredth of a pixel. A circle has more corners when the camera is close, and the box
-    // around one that is turned goes by those. So a zoom to it differs a little if another zoom is written later
-    private const double Tolerance = 1e-4;
+    // in units of the scene, which is far below a pixel and far above rounding
+    private const double Tolerance = 1e-9;
 
     /// <summary>
     /// Changes that all start at another moment. At the same one, what is written first in two Starts comes first.
