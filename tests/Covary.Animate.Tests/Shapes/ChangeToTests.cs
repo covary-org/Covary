@@ -150,6 +150,19 @@ public class ChangeToTests
     }
 
     [Fact]
+    public void ChangeTo_ForADashedPolygon_LetsItsDashesStartWhereTheNewOnesDo()
+    {
+        // the same square, but its first corner is the next one, so the dashes go a quarter of the way around
+        Point[] square = [(0, 0), (4, 0), (4, 4), (0, 4)];
+        var polygon = _scene.Polygon(square, fill: null, outline: SceneColor.Ink, dashed: true);
+        _scene.Add(polygon);
+        _scene.Play(polygon.ChangeTo([.. square[1..], square[0]]));
+
+        Point[] starts = [.. new[] { 0, 0.5, 1 }.Select(time => ((Area)_scene.PictureAt(time).Pieces[0]).Corners[0])];
+        Near.Equal([(0, 0), (2, 0), (4, 0)], starts);
+    }
+
+    [Fact]
     public void ChangeTo_WhileItMoves_Throws()
     {
         AssertRefused("Center", polygon => polygon.MoveBy((1, 0)));

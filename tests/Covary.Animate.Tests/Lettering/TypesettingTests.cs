@@ -60,6 +60,10 @@ public class TypesettingTests
     }
 
     [Fact]
+    public void WordOf_IsTheWordOfEachLetterAndEndsWithItsLine() =>
+        Assert.Equal([0, 0, 1, 2, 2], Typesetting.Set("ab c\nde", anchor: null).WordOf);
+
+    [Fact]
     public void Set_WhenThereIsNothingToSee_StillTakesRoom()
     {
         var spaces = Typesetting.Set("  ", Side.Left);

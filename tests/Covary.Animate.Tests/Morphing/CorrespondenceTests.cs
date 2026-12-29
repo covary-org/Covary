@@ -222,6 +222,24 @@ public class CorrespondenceTests
         }
     }
 
+    [Fact]
+    public void FindCorners_FindsThoseOfAPolygonAndNoneOnACircle()
+    {
+        // an octagon turns by 45 degrees at each of its corners, and a circle by 5 at each point
+        Assert.Equal(8, CountFor(8));
+        Assert.Equal(0, CountFor(72));
+
+        // so one octagon turns into another corner by corner, however many points lie on its sides
+        Point[] octagon = Circle(8, 1);
+        Point[] refined =
+            [.. octagon.SelectMany((point, k) => new[] { point, Point.Lerp(point, octagon[(k + 1) % 8], 0.3) })];
+        var halfway = Closed(octagon, refined).At(octagon, refined, 0.5);
+        Assert.All(octagon, corner => Assert.Contains(halfway, point => point.IsNear(corner)));
+
+        static int CountFor(int count) => new MeasuredLine(Circle(count, 1), isClosed: true)
+            .FindCorners(Correspondence.SmallestTurn).Count;
+    }
+
     private static Point[] Circle(int count, double radius, double start = 0) =>
         [.. Enumerable.Range(0, count).Select(k => Point.Polar(radius, start + 2 * Math.PI * k / count))];
 

@@ -113,15 +113,11 @@ internal sealed class Transformation
     private double Fraction => _timing.FractionAt(_stage.Clock.Now);
 
     /// <summary>
-    /// What goes where. That is found out once, for the first as it is at the start and the second as it is at the end.
-    /// If it were done for each picture, a square that turns meanwhile would jump from one corner to the next.
+    /// What goes where. That is found out once, for both as they are at the start. If it were done for each picture, a
+    /// square that turns meanwhile would jump from one corner to the next.
     /// </summary>
-    private Morph[] FindMorphs() =>
-    [
-        .. _pairs.Select(pair => new Morph(
-            _stage.Clock.At(_timing.Start, () => PiecesOf(Draw(pair.From))),
-            _stage.Clock.At(_timing.End, () => PiecesOf(Draw(pair.To))))),
-    ];
+    private Morph[] FindMorphs() => _stage.Clock.At(_timing.Start, () => _pairs
+        .Select(pair => new Morph(PiecesOf(Draw(pair.From)), PiecesOf(Draw(pair.To)))).ToArray());
 
     private static (Drawable Part, Piece Piece)[] Draw(Drawable[] leaves) =>
     [

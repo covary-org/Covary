@@ -11,10 +11,7 @@ namespace Covary.Animate.Morphing;
 internal sealed class Correspondence
 {
     // a circle is drawn with turns of 1.4 degrees, and a polygon with 18 corners still has turns of 20
-    private const double SmallestTurn = Math.PI / 10;
-
-    // two shapes with less in common than this are not turned into each other's direction, as there is none
-    private const double LeastLikeness = 0.8;
+    public const double SmallestTurn = Math.PI / 10;
 
     // two ends are one if they are closer than this part of the way of the middle. Arrows from a dot to two others
     // start at different points of its edge
@@ -228,11 +225,10 @@ internal sealed class Correspondence
     private double FindRotation(IReadOnlyList<Point> from, IReadOnlyList<Point> to)
     {
         var (first, second) = (MiddleOf(from, isFirst: true), MiddleOf(to, isFirst: false));
-        var fit = RotationFit.Of(
-            [.. _pairs.Select(pair => pair.First.On(from) - first)],
-            [.. _pairs.Select(pair => pair.Second.On(to) - second)]);
 
-        return fit.Likeness >= LeastLikeness ? fit.Angle : 0;
+        return RotationFit.Of(
+            [.. _pairs.Select(pair => pair.First.On(from) - first)],
+            [.. _pairs.Select(pair => pair.Second.On(to) - second)]).Angle;
     }
 
     private Point MiddleOf(IReadOnlyList<Point> points, bool isFirst)

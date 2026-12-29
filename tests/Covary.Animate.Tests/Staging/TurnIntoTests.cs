@@ -177,6 +177,38 @@ public class TurnIntoTests
     }
 
     [Fact]
+    public void TurnInto_WhenAMemberGoesInItsOwnWay_LetsItDoThat()
+    {
+        var row = _scene.Group(_square, _scene.Dot((0, 3)));
+        _scene.Add(row);
+        _scene.Start(row.Members[1].FadeOut().With(Easing.Linear));
+        _scene.Play(row.TurnInto(_circle));
+
+        // the dot stays where it is, and the circle comes only out of the square
+        var pieces = _scene.PictureAt(0.5).Pieces;
+        Assert.Equal(((0, 3), 0.5), (((Disc)pieces[1]).Center, pieces[1].Opacity));
+        Near.Equal((0, 1), Box.Around(((Area)pieces[0]).Corners).Center);
+        Assert.Equal(2, pieces.Count);
+    }
+
+    [Fact]
+    public void TurnInto_WhenTheSecondChangesMeanwhile_KnowsWhichEndGoesWhere()
+    {
+        // from left to right, into a line from right to left that gets its ends the other way round
+        var (first, second) = (_scene.Curve([(-1, 0), (1, 0)]), _scene.Curve([(1, 0), (-1, 0)]));
+        _scene.Add(first);
+        _scene.Play(
+            first.TurnInto(second).With(Easing.Linear), second.ChangeTo([(-1, 0), (1, 0)]).With(Easing.Linear));
+
+        // nobody can see that, but if each end went to the one with its number, it would be a point halfway
+        for (var time = 0.0; time <= 1; time += 0.05)
+        {
+            var line = (Line)_scene.PictureAt(time).Pieces[0];
+            Assert.Equal(2, Math.Abs(line.Points[1].X - line.Points[0].X), 1e-9);
+        }
+    }
+
+    [Fact]
     public void TurnInto_WhenSomeMembersAreGone_IsForThoseThatAreThere()
     {
         var row = _scene.Group(Enumerable.Range(0, 4).Select(k => _scene.Dot((k, 0))));
@@ -373,6 +405,13 @@ public class TurnIntoTests
         Refuses<InvalidOperationException>("not on the scene at 0 s", () => _scene.Play(_circle.TurnInto(dot)));
         _scene.Add(_square, _circle);
         Refuses<InvalidOperationException>("on the scene already", () => _scene.Play(_square.TurnInto(_circle)));
+
+        // the plane has been told to take along what was on it by then
+        var (scene, square, _) = Fresh();
+        var going = scene.Plane((-1, 1), (-1, 1));
+        scene.Add(going);
+        scene.Start(going.FadeOut().Over(2));
+        Refuses<InvalidOperationException>("Write that first", () => scene.Play(square.TurnInto(going.Dot((0, 0)))));
     }
 
     [Fact]

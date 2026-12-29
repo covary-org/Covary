@@ -21,6 +21,35 @@ public class BoundAmongOthersTests
     }
 
     [Fact]
+    public void Bind_ForSomethingThatIsOnlyFollowed_IsCheckedLikeAnythingElse()
+    {
+        // nobody sees the target, but the arrow goes there
+        var place = 1.0;
+        var target = _scene.Dot((0, 0)).Bind(d => d.Center = (place, 3));
+        _scene.Add(_dot, _scene.Arrow(_dot, target));
+        _scene.Wait();
+        place = 2;
+
+        var error = Assert.Throws<InvalidOperationException>(() => _scene.PictureAt(0));
+        Assert.Contains("reads a variable", error.Message);
+    }
+
+    [Fact]
+    public void Bind_WhenAnotherFunctionReadsWhatThisOneHasSetSoFar_NeedsItsOwnAnswer()
+    {
+        // the width of the box goes by the place of the dot, and that by its height, which is set already
+        var box = _scene.Rectangle((0, 0), 1, 1);
+        var dot = _scene.Dot((0, 0)).Bind(d => d.Center = (box.Height, 0));
+
+        var error = Assert.Throws<InvalidOperationException>(() => box.Bind(b =>
+        {
+            b.Height = 2;
+            b.Width = dot.Center.X;
+        }));
+        Assert.Contains("needs its own answer", error.Message);
+    }
+
+    [Fact]
     public void Bind_ForTheCamera_KeepsADotInTheMiddle()
     {
         _scene.Add(_dot);

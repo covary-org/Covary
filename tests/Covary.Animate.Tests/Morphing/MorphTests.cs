@@ -228,6 +228,28 @@ public class MorphTests
     }
 
     [Fact]
+    public void At_FromWordsToAShape_MakesThemAsLargeAsFit()
+    {
+        // twice as wide and three times as high, so they are twice as large at the end
+        var words = Words("words", (0, 0));
+        var (width, height) = (Box.Around(words.Extent).Width, 3);
+        var box = new Area([(0, 0), (2 * width, 0), (2 * width, height), (0, height)], SceneColor.Blue, null);
+
+        Assert.Equal(1.5, ((Silhouette)Between(words, box, 0.5)).Place.Scale, 1e-12);
+    }
+
+    [Fact]
+    public void At_WhenThreeComeOutOfOne_LetsTheOneInTheMiddleBeThereFromTheStart()
+    {
+        Piece[] one = [new Disc((0, 0), 1, SceneColor.Blue)];
+        Piece[] three = [.. Enumerable.Range(-1, 3).Select(x => new Disc((x, 0), 1, SceneColor.Blue))];
+
+        var shown = new Morph(one, three).At(one, three, 0.01).Select(it => OpacityOf(((Disc)it.Piece).Color));
+
+        Assert.Equal([false, true, false], shown.Select(opacity => opacity > 0.99));
+    }
+
+    [Fact]
     public void At_ForAGrid_TurnsNoLineAcrossIntoOneThatGoesUp()
     {
         var (large, small) = (Grid(9, 5), Grid(3, 3));
@@ -329,6 +351,7 @@ public class MorphTests
             Words("abc", (0, 0), scale: 9), new Line([(0, 0), (1, 0)], new Stroke(Glass, 1)),
             new Line([(0, 0), (1, 0)], new Stroke(Glass, 9), 1),
             new Area([(0, 0), (1, 0), (0, 1)], Glass, new Stroke(Glass, 1, 1)),
+            new Area([(0, 0), (1, 0), (0, 1)], Glass, null) { Opacity = 0.1 },
         ];
 
         foreach (var from in all)
