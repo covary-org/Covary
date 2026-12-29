@@ -68,16 +68,11 @@ internal sealed record Ruler(
     /// out, and so is the one where the axes cross. If a graph can run through them, they are in front of it, and each
     /// is on a plate.
     /// </summary>
-    public IEnumerable<Piece> Numbers(double crossing)
-    {
-        return Limits.FindMarks(FindStep)
-            .Select(it => (it.Tick, Opacity: it.Opacity * (IsAtCrossing(it.Tick) ? 1 - PartCrossed : 1)))
-            .Where(it => it.Opacity > 0)
-            .SelectMany(it => (PartCrossed > 0 ? PutInFront(NumberAt(it.Tick)) : [NumberAt(it.Tick)])
-                .Select(piece => piece.Faded(it.Opacity)));
-
-        bool IsAtCrossing(Tick tick) => Math.Abs(tick.Value - crossing) <= 1e-9 * Limits.Width;
-    }
+    public IEnumerable<Piece> Numbers() => Limits.FindMarks(FindStep)
+        .Select(it => (it.Tick, Opacity: it.Opacity * (1 - PartCrossed * PartAtCrossing(it.Tick))))
+        .Where(it => it.Opacity > 0)
+        .SelectMany(it => (PartCrossed > 0 ? PutInFront(NumberAt(it.Tick)) : [NumberAt(it.Tick)])
+            .Select(piece => piece.Faded(it.Opacity)));
 
     /// <summary>A name at 0, 1, 2 and so on, below a line that is that far from the middle.</summary>
     public IEnumerable<Piece> Names(IReadOnlyList<string> names, double level) => names.Index()
@@ -135,6 +130,10 @@ internal sealed record Ruler(
 
         return [plate with { Family = PlateFamily, IsInFront = true }, number with { IsInFront = true }];
     }
+
+    /// <summary>1 if the other axis goes through a mark, and 0 if not. It is between them on the way.</summary>
+    private double PartAtCrossing(Tick tick) =>
+        Limits.PartOf(limits => Math.Abs(tick.Value - limits.Nearest(0)) <= 1e-9 * limits.Width);
 
     /// <summary>1 if there is room for all numbers, 2 if only for every second one, and so on.</summary>
     private int FindStep(Limits home, Tick[] ticks)

@@ -226,6 +226,24 @@ public class AxesTests
         ];
     }
 
+    [Fact]
+    public void ZoomTo_WhenAnAxisLeavesANumber_ShowsThatNoSoonerThanItFades()
+    {
+        // the y axis goes through 0 at first and through 1 in the end, so neither has a number then
+        var axes = _scene.Axes(x: (0, 2), y: (-1, 1));
+        _scene.Add(axes);
+        _scene.Play(axes.ZoomTo((1, 3), (-1, 1)).With(Easing.Linear));
+
+        Assert.All(new[] { 0, 1e-4 }, time => Assert.InRange(OpacityOf("0.0", time), 0, 1e-3));
+        Assert.All(new[] { 1 - 1e-4, 1 }, time => Assert.InRange(OpacityOf("1.0", time), 0, 1e-3));
+        Assert.Equal(1, OpacityOf("2.0", 0.5));
+
+        // that of the x axis, which is below its line
+        double OpacityOf(string words, double time) => _scene.PictureAt(time).Pieces.OfType<Silhouette>()
+            .Where(piece => piece.Words == words && Box.Around(piece.Extent).Top is < 0 and > -1)
+            .Select(piece => piece.Opacity).DefaultIfEmpty(0).Max();
+    }
+
     [Theory]
     [InlineData(1, 3, -3.5)]
     [InlineData(-3, -1, 3.5)]

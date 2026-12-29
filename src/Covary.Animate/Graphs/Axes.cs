@@ -137,8 +137,8 @@ public sealed class Axes : FlatCoordinates
         List<Piece> pieces = [x.Line, y.Line];
         if (_isNumbered)
         {
-            if (_xNames is null) pieces.AddRange([.. x.Marks(), .. x.Numbers(crossingX)]);
-            pieces.AddRange([.. y.Marks(), .. y.Numbers(crossingY)]);
+            if (_xNames is null) pieces.AddRange([.. x.Marks(), .. x.Numbers()]);
+            pieces.AddRange([.. y.Marks(), .. y.Numbers()]);
         }
 
         if (_xNames is not null) pieces.AddRange(x.Names(_xNames, level: -height / 2));
