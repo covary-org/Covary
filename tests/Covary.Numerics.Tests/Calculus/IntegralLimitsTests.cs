@@ -193,6 +193,50 @@ public class IntegralLimitsTests
             }
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2020)]
+    [InlineData(-739_000)]
+    [InlineData(1.7e9)]
+    [InlineData(1e12)]
+    public void Between_WhenADecayToInfinityStartsFarFromZero_FindsItsArea(double start)
+    {
+        // e^(-s / life) from s = 0 on has the area life. The second one jumps from 0 to 1 at s = life, and the third is
+        // the first with every other life left out: life * (1 - 1/e) * (1 + 1/e^2 + 1/e^4 + ...) = life / (1 + 1/e)
+        var gap = Math.BitIncrement(Math.Abs(start)) - Math.Abs(start);
+        foreach (var life in new[] { 1, 100, 86_400 })
+        {
+            void AssertArea(double area, Func<double, double> f)
+            {
+                // the curves climb and fall by at most 3 in all
+                var tolerance = 1e-9 * life + 2 * 3 * gap;
+                Assert.Equal(area, Integral.Between(x => f(x - start), start, Infinity), tolerance);
+                Assert.Equal(area, Integral.Between(x => f(start - x), -Infinity, start), tolerance);
+            }
+
+            AssertArea(life, s => Math.Exp(-s / life));
+            AssertArea(life, s => s < life ? 0 : Math.Exp(1 - s / life));
+            AssertArea(life / (1 + 1 / Math.E), s => Math.Floor(s / life) % 2 == 0 ? Math.Exp(-s / life) : 0);
+        }
+    }
+
+    [Theory]
+    [InlineData(1e-6)]
+    [InlineData(1)]
+    [InlineData(1e6)]
+    [InlineData(1.7e9)]
+    public void Between_WhenADecayLastsForFewDoubles_ThrowsFromAGapOfOnePercent(double start)
+    {
+        // the curve falls by 1 in all, so the rounding of x can move the area by 1 gap
+        var gap = Math.BitIncrement(start) - start;
+        double Area(int gaps) =>
+            Integral.Between(x => Math.Exp(-(x - start) / (gaps * gap)), start, Infinity) / gap;
+
+        Assert.Equal(200, Area(200), 2.0);
+        var error = Assert.Throws<CalculationException>(() => Area(50));
+        Assert.Contains("The rounding of x can move the area", error.Message);
+    }
+
     [Fact]
     public void Between_WhenFGrowsWithoutLimitInAnOpenRangeFarFromZero_Throws()
     {
