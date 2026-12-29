@@ -1,5 +1,4 @@
 using Covary.Animate.Drawing;
-using Covary.Animate.Morphing;
 using Covary.Animate.Shapes;
 using Covary.Animate.Staging;
 
@@ -34,7 +33,7 @@ public class PairingTests
     [InlineData("SW", "WS", false)]
     [InlineData("SW", "WW", false)] // a card with a name, into the name and a number
     [InlineData("SW", "WWWWW", false)]
-    [InlineData("SWL", "SW", false)]
+    [InlineData("SWL", "SW", true)] // the words are the same, so the line goes along with that
     [InlineData("WWW", "WWW", false)] // the pieces of a formula can go to any place
     [InlineData("WWW", "WW", false)]
     public void Of_ForMembersOfSeveralKinds_GoesInOrderOnlyIfThatTakesMostToTheirOwn(
@@ -50,6 +49,39 @@ public class PairingTests
             'W' => _scene.Text((x, 0), "word"),
             _ => _scene.Segment((x, 0), (x, 1)),
         })));
+    }
+
+    [Theory]
+    [InlineData("ab", "abc", "0>0 1>1+2")]
+    [InlineData("abc", "ab", "0>0 1+2>1")]
+    [InlineData("ab", "xaby", "0>0+1 1>2+3")]
+    [InlineData("abcde", "de", "0+1+2+3>0 4>1")]
+    [InlineData("ab", "xyzv", "0>0+1 1>2+3")] // nothing is the same, so it is even
+    [InlineData("ab", "bxa", "0>0+1 1>2")] // the order comes first, and none is the same in that
+    [InlineData("ab", "ba", "0>0 1>1")]
+    public void Of_ForMoreCardsOnOneSide_TakesThemToThoseThatSayTheSame(string from, string to, string pairs)
+    {
+        var (first, second) = (Row(from), Row(to));
+
+        // the cards are what is at a y of 0, and their words go the same way
+        Assert.Equal(pairs, string.Join(' ', Describe(first, second).Split(' ').Where(it => !it.Contains(".1")))
+            .Replace(".0", ""));
+
+        Group Row(string words) => _scene.Group(words.Select((word, x) =>
+            _scene.Group(_scene.Rectangle((x, 0), 1, 1), _scene.Text((x, 1), $"{word}"))));
+    }
+
+    [Fact]
+    public void Of_ForWordsTakenOutOfAText_LeavesThemWithTheRest()
+    {
+        var text = _scene.Text((0, 0), "old clock");
+        var label = text["old"].Label("new");
+        var second = Card(5);
+
+        var pair = Assert.Single(Pairing.Of(
+            [text], second, text.Contents.WithLabels.ToHashSet(), leaf => SceneDrawing.DrawInFull(leaf)));
+
+        Assert.Equal([text, text["old"], label], pair.From);
     }
 
     [Fact]
@@ -77,7 +109,7 @@ public class PairingTests
     {
         var there = first.Contents.WithLabels.Except(gone).ToHashSet();
         var pairs = Pairing.Of(
-            [first], second, there, leaf => SceneDrawing.DrawInFull(leaf).Select(Kinds.KindOf));
+            [first], second, there, leaf => SceneDrawing.DrawInFull(leaf));
 
         return string.Join(' ', pairs.Select(pair => $"{All(pair.From)}>{All(pair.To)}"));
 

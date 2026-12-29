@@ -1,3 +1,4 @@
+using Covary.Animate.Drawing;
 using Covary.Animate.Morphing;
 using Covary.Animate.Shapes;
 
@@ -5,7 +6,8 @@ namespace Covary.Animate.Staging;
 
 /// <summary>
 /// Which members of some things turn into which of another. Members that are alike go to members in order, so that a
-/// row of cards goes card by card, and one card into three goes to each of them. Everything else is left together, and
+/// row of cards goes card by card, and one card into three goes to each of them. If there are more on one side, those
+/// that say the same go to each other. Everything else is left together, and
 /// <see cref="Morph"/> takes each piece of that to its own kind.
 /// </summary>
 internal static class Pairing
@@ -14,12 +16,12 @@ internal static class Pairing
     /// <param name="first">What goes.</param>
     /// <param name="second">What comes.</param>
     /// <param name="there">What is there of the first. Some members may not have come in yet, or be gone.</param>
-    /// <param name="kindsOf">What there is in something that comes and goes by itself.</param>
+    /// <param name="draw">What something that comes and goes by itself looks like.</param>
     public static IEnumerable<(Drawable[] From, Drawable[] To, bool AreOnShapes)> Of(
         IEnumerable<Drawable> first,
         Drawable second,
         IReadOnlySet<Drawable> there,
-        Func<Drawable, IEnumerable<Kind>> kindsOf)
+        Func<Drawable, IEnumerable<Piece>> draw)
     {
         var (from, to) = (Join(first.Select(it => TreeOf(it, there.Contains))), TreeOf(second, _ => true));
         var areOnShapes = from.Kinds.Contains(Kind.Closed) && to.Kinds.Contains(Kind.Closed);
@@ -40,7 +42,17 @@ internal static class Pairing
             return Join(own.Concat(labels.Select(label => TreeOf(label, isThere))));
         }
 
-        Tree LeafOf(Drawable[] leaves) => new(leaves, leaves.SelectMany(kindsOf).ToHashSet(), []);
+        Tree LeafOf(Drawable[] leaves)
+        {
+            Piece[] pieces = [.. leaves.SelectMany(draw)];
+
+            // the same letter has the same lines wherever it is
+            return new Tree(
+                leaves,
+                pieces.Select(Kinds.KindOf).ToHashSet(),
+                [.. pieces.OfType<Silhouette>().SelectMany(text => text.Parts).Select(letter => letter.Lines)],
+                []);
+        }
     }
 
     // one that is alone in a group is not taken for a row
@@ -48,7 +60,10 @@ internal static class Pairing
     {
         [var only] => only,
         var all => new Tree(
-            [.. all.SelectMany(part => part.Leaves)], all.SelectMany(part => part.Kinds).ToHashSet(), all),
+            [.. all.SelectMany(part => part.Leaves)],
+            all.SelectMany(part => part.Kinds).ToHashSet(),
+            [.. all.SelectMany(part => part.Letters)],
+            all),
     };
 
     private static IEnumerable<(Tree From, Tree To)> Pair(Tree from, Tree to)
@@ -58,7 +73,7 @@ internal static class Pairing
         var both = from.Kinds.Intersect(to.Kinds).ToHashSet();
         if (from.Parts.Length == 0 || to.Parts.Length == 0 || both.SetEquals([Kind.Words])) return [(from, to)];
 
-        var pairs = Morph.Share(from.Parts, to.Parts).Select(it => (From: Join(it.From), To: Join(it.To))).ToArray();
+        var pairs = Share(from.Parts, to.Parts).Select(it => (From: Join(it.From), To: Join(it.To))).ToArray();
         var alike = pairs.Count(AreAlike);
         if (alike == pairs.Length || (from.Parts.Length == to.Parts.Length && 2 * alike > pairs.Length))
             return pairs.SelectMany(it => Pair(it.From, it.To));
@@ -78,9 +93,59 @@ internal static class Pairing
             card.Parts.Length == other.Parts.Length && card.Parts.Zip(other.Parts).All(AreAlike);
     }
 
+    /// <summary>
+    /// Deals out the longer of two rows over the shorter in order. As many as can be go to one that says the same, and
+    /// the rest is dealt out as evenly as that allows.
+    /// </summary>
+    private static IEnumerable<(Tree[] From, Tree[] To)> Share(Tree[] from, Tree[] to)
+    {
+        if (from.Length == to.Length || from.All(it => it.Letters.Length == 0)) return Morph.Share(from, to);
+        if (from.Length > to.Length) return Share(to, from).Select(it => (it.To, it.From));
+        int[] even = [.. Morph.Share(from, to).SelectMany((it, k) => Enumerable.Repeat(k, it.To.Length))];
+
+        // the best for the first of them up to number i, if that one goes to number k. The next goes to k as well, or
+        // to the one after it
+        var best = new (int Same, int Off)[to.Length, from.Length];
+        for (var i = 0; i < to.Length; i++)
+        {
+            for (var k = 0; k < from.Length; k++)
+            {
+                var before = (i, k) switch
+                {
+                    (0, 0) => default,
+                    (0, _) => Impossible,
+                    (_, 0) => best[i - 1, 0],
+                    _ => Better(best[i - 1, k], best[i - 1, k - 1]),
+                };
+                var says = from[k].SaysTheSameAs(to[i]) ? 1 : 0;
+                best[i, k] = (before.Same + says, before.Off - Math.Abs(k - even[i]));
+            }
+        }
+
+        var partners = new int[to.Length];
+        partners[^1] = from.Length - 1;
+        for (var i = to.Length - 1; i > 0; i--)
+        {
+            var k = partners[i];
+            partners[i - 1] = k > 0 && best[i - 1, k - 1].CompareTo(best[i - 1, k]) > 0 ? k - 1 : k;
+        }
+
+        return from.Select((it, k) => (new[] { it }, to.Where((_, i) => partners[i] == k).ToArray()));
+
+        static (int Same, int Off) Better((int Same, int Off) one, (int Same, int Off) other) =>
+            one.CompareTo(other) >= 0 ? one : other;
+    }
+
+    // far below anything that can be reached, and far above where an int ends
+    private static (int Same, int Off) Impossible => (int.MinValue / 2, 0);
+
     /// <summary>A thing with what is in it.</summary>
     /// <param name="Leaves">What comes and goes by itself.</param>
     /// <param name="Kinds">Those of all of them.</param>
+    /// <param name="Letters">What all of them say.</param>
     /// <param name="Parts">Its members and labels, or none for a leaf.</param>
-    private sealed record Tree(Drawable[] Leaves, IReadOnlySet<Kind> Kinds, Tree[] Parts);
+    private sealed record Tree(Drawable[] Leaves, IReadOnlySet<Kind> Kinds, object[] Letters, Tree[] Parts)
+    {
+        public bool SaysTheSameAs(Tree other) => Letters.Length > 0 && Letters.SequenceEqual(other.Letters);
+    }
 }

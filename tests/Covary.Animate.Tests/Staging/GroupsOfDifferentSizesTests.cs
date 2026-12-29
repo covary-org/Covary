@@ -1,4 +1,5 @@
 using Covary.Animate.Drawing;
+using Covary.Animate.Graphs;
 using Covary.Animate.Shapes;
 using static Covary.Animate.SceneColor;
 
@@ -52,7 +53,49 @@ public class GroupsOfDifferentSizesTests
                 s.Rectangle((-4, 0), 2, 0.8, Blue), s.Text((-4, 0), "key"), s.Arrow((-3, 0), (0, 2), Rust, 30)),
             s => Card(s, (4, 0), "key"),
             Shapes: 1, Lines: 0, Letters: 3),
+        ["two cards into three, of which two say the same"] = new(
+            s => s.Group(Card(s, (-3, 2), "query"), Card(s, (3, 2), "key")),
+            s => s.Group(Card(s, (-4, -2), "query"), Card(s, (0, -2), "key"), Card(s, (4, -2), "sum")),
+            Shapes: 3, Lines: 0, Letters: 8),
+        ["a text with a word of its own into a cell of a table"] = new(
+            s =>
+            {
+                var text = s.Text((-4, 2), "the quick fox");
+                text["quick"].Color = Rust;
+
+                return text;
+            },
+            s => s.Table((3, -1), [[Card(s, (0, 0), "quick")]]),
+            Shapes: 0, Lines: 0, Letters: 5),
+        ["bars into cards"] = new(
+            s => Bars(s, hasLabels: false),
+            s => s.Group(Enumerable.Range(0, 4).Select(k => Card(s, (4.1, 2 - k), $"{k}"))),
+            Shapes: 4, Lines: 0, Letters: 0),
+        ["bars that are cut off and have an outline into cards"] = new(
+            s =>
+            {
+                var bars = s.Axes((0, 3), (0, 1), center: (-4, 0), width: 4, height: 3).Bars([1, 2], [0.5, 2]);
+                foreach (var bar in bars.Members) bar.Outline = Ink;
+
+                return bars;
+            },
+            s => s.Group(Card(s, (4, 1), "a"), Card(s, (4, -1), "b")),
+            Shapes: 2, Lines: 0, Letters: 0),
+        ["a graph into a curve"] = new(
+            s => s.Axes((0, 5), (-1, 1), center: (-4, 0), width: 5, height: 3).Function(Math.Sin),
+            s => s.Curve([(2, 1), (4, -1), (6, 2)], Rust),
+            Shapes: 0, Lines: 1, Letters: 0),
+        ["an area into a rectangle"] = new(
+            s => s.Axes((0, 5), (-1, 1), center: (-4, 0), width: 5, height: 3).FillUnder(x => x / 5),
+            s => s.Rectangle((4, 0), 2, 1, Rust),
+            Shapes: 1, Lines: 0, Letters: 0),
+        ["a table into bars with labels"] = new(
+            s => s.Table((-4, 0), Heights.Select(height => new[] { s.Text((0, 0), "x"), s.Text((0, 0), $"{height}") })),
+            s => Bars(s, hasLabels: true),
+            Shapes: 0, Lines: 0, Letters: 12),
     };
+
+    private static double[] Heights => [0.2, 0.5, 0.9, 0.4];
 
     public static TheoryData<string, bool> Names
     {
@@ -248,6 +291,14 @@ public class GroupsOfDifferentSizesTests
 
     private static Group Card(Scene scene, Point center, string words, double width = 2) =>
         scene.Group(scene.Rectangle(center, width, 0.8, Blue), scene.Text(center, words));
+
+    private static Bars Bars(Scene scene, bool hasLabels)
+    {
+        var bars = scene.Axes((0, 5), (0, 1), center: (3, 0), width: 5, height: 4).Bars([1, 2, 3, 4], Heights);
+        foreach (var bar in bars.Members.Where(_ => hasLabels)) bar.Label($"{bar.Height}");
+
+        return bars;
+    }
 
     private static Group Column(Scene scene, Point center, string name) => scene.Group(
     [

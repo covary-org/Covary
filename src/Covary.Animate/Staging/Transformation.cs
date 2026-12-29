@@ -30,7 +30,7 @@ internal sealed class Transformation(
     // what goes where, by how many changes the script had made when that was found out. It is for both as they are at
     // the start. If it were done for each picture, a square that turns meanwhile would jump from one corner to the next
     private readonly LastResult<int, Pair[]> _pairs = new(_ => stage.Clock.At(timing.Start, () => Pairing
-        .Of(first, second, there, leaf => Draw([leaf]).Select(it => Kinds.KindOf(it.Piece)))
+        .Of(first, second, there, leaf => PiecesOf(Draw([leaf])))
         .Select(it => new Pair(
             it.From, it.To, new Morph(PiecesOf(Draw(it.From)), PiecesOf(Draw(it.To)), it.AreOnShapes)))
         .ToArray()));
