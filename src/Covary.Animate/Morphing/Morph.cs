@@ -45,11 +45,12 @@ internal sealed class Morph
         // the lines of a grid that go up are a family, and so are those that go across
         var first = mine.ToLookup(index => KeyOf(index.In(from)));
         var second = its.ToLookup(index => KeyOf(index.In(to)));
+        var areOnShapes = first.Contains((Kind.Closed, 0)) && second.Contains((Kind.Closed, 0));
         foreach (var some in first.Where(some => second.Contains(some.Key)))
         {
             PieceIndex[] others = [.. second[some.Key]];
             if (some.Key.Kind == Kind.Words)
-                Add([.. some], others, new LetterMorph(In(some, from), In(others, to)));
+                Add([.. some], others, new LetterMorph(In(some, from), In(others, to), areOnShapes));
             else
                 AddPairs([.. some], others, from, to);
         }

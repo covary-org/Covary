@@ -48,6 +48,19 @@ internal readonly struct Similarity(Point center, double angle, double scale)
         double.Lerp(from.Angle, to.Angle, t),
         Math.Max(SmallestScale, double.Lerp(from.Scale, to.Scale, t)));
 
+    /// <summary>
+    /// What turns this one into another size and angle, and takes a point from where it has it to somewhere else.
+    /// </summary>
+    /// <param name="other">The size and the angle.</param>
+    /// <param name="point">In the coordinates before this one.</param>
+    /// <param name="target">Where the point goes.</param>
+    public Similarity To(Similarity other, Point point, Point target)
+    {
+        var change = new Similarity((0, 0), other.Angle - angle, other.Scale / scale);
+
+        return new Similarity(target - change.Map(Map(point)), change.Angle, change.Scale);
+    }
+
     /// <summary>Another one first, and then this.</summary>
     public Similarity After(Similarity first) =>
         new(Map(first.Center), angle + first.Angle, scale * first.Scale);

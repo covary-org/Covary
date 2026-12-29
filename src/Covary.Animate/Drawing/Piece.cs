@@ -123,11 +123,11 @@ internal sealed record Silhouette(IReadOnlyList<Outline> Parts, Box Box, Similar
         Words = null,
     };
 
-    /// <summary>The same without some of its parts. The room that it takes stays as it is.</summary>
-    public Silhouette Without(IReadOnlySet<int> numbers) => this with
+    /// <summary>Some of its parts. The room that it takes stays as it is.</summary>
+    public Silhouette Only(IReadOnlyList<int> numbers) => this with
     {
-        Parts = [.. Parts.Where((_, k) => !numbers.Contains(k))],
-        WordOf = [.. WordOf.Where((_, k) => !numbers.Contains(k))],
+        Parts = [.. numbers.Select(k => Parts[k])],
+        WordOf = [.. numbers.Select(k => WordOf[k])],
         Words = null,
     };
 

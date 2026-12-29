@@ -180,6 +180,42 @@ public class MorphTests
     }
 
     [Fact]
+    public void At_WhenAWordStays_KeepsTheOthersAsFarFromItAsInTheirText()
+    {
+        var first = Words("spring", (-4, 2));
+        var second = Words("how much spring listens to each word", (0, 0), scale: 2);
+
+        foreach (var (from, to, fraction) in new[] { (first, second, 0.7), (second, first, 0.3) })
+        {
+            // all are the sentence, 1.7 times as large as the word, with the letters of "spring" from the 8th on
+            var now = new Morph([from], [to]).At([from], [to], fraction)
+                .Where(IsSeen).Select(it => (Silhouette)it.Piece).ToArray();
+            var spring = Assert.Single(now, it => it.Opacity == 1);
+            var start = spring.Place.Map(spring.Parts[0].Offset);
+            var rest = now.Where(it => it.Opacity < 1)
+                .SelectMany(it => it.Parts.Select(part => it.Place.Map(part.Offset)));
+
+            Near.Equal(
+                [.. second.Parts.Where((_, k) => k is < 7 or >= 13).Select(it => it.Offset - second.Parts[7].Offset)],
+                [.. rest.OrderBy(it => it.X).Select(it => (it - start) / 1.7)]);
+        }
+    }
+
+    [Fact]
+    public void At_WhenAWordStaysInPart_KeepsItTogether()
+    {
+        var (first, second) = (Words("we were arriving", (0, 0)), Words("have arrived", (3, 0)));
+
+        // "ed" is next to the v as in the finished text
+        var pieces = new Morph([first], [second]).At([first], [second], 0.6).Where(IsSeen).ToArray();
+        var carried = pieces.Select(it => (Silhouette)it.Piece).Single(it => it.Opacity == 1);
+        var coming = pieces.Select(it => (Silhouette)it.Piece).Single(it => it.Parts.Count == 2);
+
+        var (v, e) = (carried.Place.Map(carried.Parts[^1].Offset), coming.Place.Map(coming.Parts[0].Offset));
+        Near.Equal(second.Parts[9].Offset - second.Parts[8].Offset, e - v);
+    }
+
+    [Fact]
     public void At_FromOneTextToSeveral_LetsItFadeWithTheLast()
     {
         // each of the three has a shape under it, which is drawn over what belongs to the one before

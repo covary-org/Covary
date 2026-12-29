@@ -670,8 +670,8 @@ public class TurnIntoTests
             scene.Play(first.TurnInto(second));
             scene.Wait();
 
-            AssertLooksAlike(scene.PictureAt(0), scene.PictureAt(0.001), $"{from} into {to} at the start");
-            AssertLooksAlike(scene.PictureAt(1), scene.PictureAt(0.999), $"{from} into {to} at the end");
+            Eye.AssertLooksAlike(scene.PictureAt(0), scene.PictureAt(0.001), $"{from} into {to} at the start");
+            Eye.AssertLooksAlike(scene.PictureAt(1), scene.PictureAt(0.999), $"{from} into {to} at the end");
         }
     }
 
@@ -723,22 +723,4 @@ public class TurnIntoTests
 
     private static void Refuses<T>(string reason, Action action) where T : Exception =>
         Assert.Contains(reason, Assert.Throws<T>(action).Message);
-
-    /// <summary>Compares what is seen at places all over two pictures. A few may differ, at an edge.</summary>
-    private static void AssertLooksAlike(Picture one, Picture other, string what)
-    {
-        var (first, second) = (new Eye(one), new Eye(other));
-        var (count, different) = (0, 0);
-        for (var x = -4.03; x < 4; x += 0.37)
-        {
-            for (var y = -2.51; y < 3; y += 0.37)
-            {
-                var (a, b) = (first.LookAt((x, y)), second.LookAt((x, y)));
-                count++;
-                if (Math.Abs(a.Red - b.Red) + Math.Abs(a.Green - b.Green) + Math.Abs(a.Blue - b.Blue) > 6) different++;
-            }
-        }
-
-        Assert.True(different <= count / 200, $"{what}: {different} of {count} places differ");
-    }
 }
