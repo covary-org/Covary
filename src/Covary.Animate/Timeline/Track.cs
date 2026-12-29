@@ -74,6 +74,7 @@ internal sealed class Track<T>(
             clock.RefuseWhileDrawing($"Setting {name}");
             clock.PrepareJump();
             ChangeTo(value, Timing.Jump(clock.Now));
+            owner?.NoteSet(name);
         }
     }
 
@@ -120,7 +121,10 @@ internal sealed class Track<T>(
 
     public void Bind(Binding binding)
     {
-        if (binding.Sets(this)) Insert(new Step(_initial, (from, _) => from, Timing.Since(binding.Start), binding));
+        if (!binding.Sets(this)) return;
+
+        Insert(new Step(_initial, (from, _) => from, Timing.Since(binding.Start), binding));
+        owner?.NoteSet(name);
     }
 
     public void Unbind(Binding binding, Draft last)

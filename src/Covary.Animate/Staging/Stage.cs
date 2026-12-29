@@ -47,9 +47,13 @@ internal sealed class Stage
         Expectations.CheckUntil(time);
     }
 
-    /// <summary>Throws if an animation is still waiting to be played.</summary>
-    public void CheckAllIsPlayed()
+    /// <summary>
+    /// Throws if something in the script does nothing: an animation that is still waiting to be played, or a property
+    /// of something that has turned into another thing.
+    /// </summary>
+    public void CheckAllIsUsed()
     {
+        Cast.CheckNothingIsSetInVain();
         if (Animator.Unplayed is [var forgotten, ..])
         {
             throw new InvalidOperationException(

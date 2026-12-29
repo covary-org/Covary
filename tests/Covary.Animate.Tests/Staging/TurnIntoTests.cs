@@ -326,6 +326,84 @@ public class TurnIntoTests
     }
 
     [Fact]
+    public void PictureAt_WhenSomethingWasSetOnWhatHadTurnedIntoAnotherThing_NamesThat()
+    {
+        const string Reason = "the Rectangle at (-3, 0) had turned into the Circle at (3, 2) at 1 s, so use that one";
+        Action<Scene, Rectangle>[] sets =
+        [
+            (_, square) => square.Fill = Green,
+            (_, square) => square.Opacity = 0.5,
+            (scene, square) => { square.Bind(s => s.Width = 1 + scene.Time); },
+        ];
+        foreach (var (set, name) in sets.Zip(["Fill", "Opacity", "Width"]))
+        {
+            var (scene, square, circle) = Fresh();
+            scene.Play(square.TurnInto(circle));
+            set(scene, square);
+            scene.Wait();
+
+            Refuses<InvalidOperationException>($"Rectangle.{name} was set at 1 s, but {Reason}", () =>
+                scene.PictureAt(0));
+        }
+
+        // also through a group that has turned into something
+        var group = _scene.Group(_square, _scene.Dot((-3, 0)));
+        _scene.Add(group);
+        _scene.Play(group.TurnInto(_circle));
+        _square.Fill = Green;
+        Refuses<InvalidOperationException>("Rectangle.Fill was set at 1 s", () => _scene.PictureAt(1));
+    }
+
+    [Fact]
+    public void PictureAt_WhenWhatWasSetIsSeenAfterAll_HasIt()
+    {
+        // while it is still turning, before it comes back, for a time when it does, and for a copy
+        Action<Scene, Rectangle, Circle>[] scripts =
+        [
+            (scene, square, circle) =>
+            {
+                scene.Start(square.TurnInto(circle));
+                scene.Wait(0.5);
+                square.Fill = Green;
+                scene.Wait();
+                scene.Add(square);
+            },
+            (scene, square, circle) =>
+            {
+                scene.Play(square.TurnInto(circle));
+                square.Fill = Green;
+                scene.Play(circle.TurnInto(square));
+            },
+            (scene, square, circle) =>
+            {
+                scene.Play(square.TurnInto(circle));
+                scene.Start(square.FadeIn().After(1));
+                square.Fill = Green;
+                scene.Wait(2);
+            },
+            (scene, square, circle) =>
+            {
+                scene.Play(square.TurnInto(circle));
+                square.Fill = Green;
+                scene.Add(square.Copy());
+            },
+        ];
+        foreach (var script in scripts)
+        {
+            var (scene, square, circle) = Fresh();
+            script(scene, square, circle);
+
+            Assert.Contains(scene.PictureAt(scene.Time).Pieces.OfType<Area>(), area => Green.Equals(area.Fill));
+        }
+
+        // nobody has said that something else is in its place
+        _scene.Add(_square);
+        _scene.Play(_square.FadeOut());
+        _square.Fill = Green;
+        Assert.Empty(_scene.PictureAt(1).Pieces);
+    }
+
+    [Fact]
     public void Play_WhenSomethingStaysThatFollowsTheFirst_IsRefused()
     {
         const string Reason = "follows the Rectangle at (-3, 0), which turned into the Circle at (3, 2) at 1 s";

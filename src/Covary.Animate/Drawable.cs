@@ -31,7 +31,7 @@ public abstract class Drawable
         Surroundings = new Surroundings(this, canvas);
         Contents = new Contents(this);
         Followers = new Followers(this);
-        Properties = new Properties(Name, Stage.Clock, Stage.Memory);
+        Properties = new Properties(Name, Stage.Clock, Stage.Memory, name => Stage.Cast.NoteSet(this, name));
         Placement = follows is null
             ? new FreePlacement(canvas, Properties, center)
             : new FollowingPlacement(canvas, follows);

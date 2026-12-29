@@ -64,6 +64,7 @@ internal sealed class Copier
         if (original.Placement is FreePlacement { Attachment.Beside: { } place })
             copy.Placement.Free.StartBeside(place.Copy(copy, this));
         StartLike(original, copy);
+        original.Stage.Cast.NoteUse(original);
 
         // a label is copied with its owner. The copy of one alone is another label of the same owner
         if (original.Surroundings.Owner is { } owner)

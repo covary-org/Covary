@@ -192,7 +192,7 @@ public sealed class Scene : ICanvas
     {
         _stage.Clock.RefuseWhileDrawing(nameof(PictureAt));
         var moment = Check(time);
-        _stage.CheckAllIsPlayed();
+        _stage.CheckAllIsUsed();
         _stage.CheckBeforeLooking(moment);
 
         return new Picture(_stage.Clock.At(moment, () => SceneDrawing.Draw(_stage)), this, height);
@@ -213,7 +213,7 @@ public sealed class Scene : ICanvas
         if (!_stage.Clock.IsDrawing)
         {
             // in Play(a.FadeIn(), b.MoveTo(scene.At(0, ...))) one is still waiting, but cannot change what has been
-            if (moment > _stage.Clock.Reached) _stage.CheckAllIsPlayed();
+            if (moment > _stage.Clock.Reached) _stage.CheckAllIsUsed();
             _stage.CheckBeforeLooking(moment);
         }
 

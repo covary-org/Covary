@@ -16,6 +16,9 @@ internal sealed class Cast(Clock clock)
 
     private readonly Departures _departures = new();
 
+    // what was set on each thing that had turned into another one by then, for a message
+    private readonly Dictionary<Drawable, string> _setInVain = [];
+
     /// <summary>
     /// Who is there now, by when each came in. It has the members of a group one by one, so making a group changes
     /// nothing.
@@ -179,6 +182,29 @@ internal sealed class Cast(Clock clock)
         foreach (var it in leaving) it.Presence.Leave(Appearance.AtOnce, Timing.Jump(time));
     }
 
+    /// <summary>
+    /// Notes that the script sets something on a thing. If that has turned into another one, nobody would see it unless
+    /// it comes back.
+    /// </summary>
+    public void NoteSet(Drawable drawable, string property)
+    {
+        if (DescribeSuccessor(drawable, clock.Reached) is { } successor
+            && !drawable.Contents.Leaves.Any(it => it.Presence.IsStillToCome(clock.Reached)))
+        {
+            _setInVain[drawable] =
+                $"{property} was set at {clock.Reached}, but the {drawable.Description} had {successor}";
+        }
+    }
+
+    /// <summary>Notes that something has been made of a thing that is not there, such as a copy.</summary>
+    public void NoteUse(Drawable drawable) => _setInVain.Remove(drawable);
+
+    /// <summary>Throws if something was set on a thing that has turned into another one and is not back.</summary>
+    public void CheckNothingIsSetInVain()
+    {
+        if (_setInVain.Count > 0) throw new InvalidOperationException(_setInVain.Values.First());
+    }
+
     /// <summary>Throws if neither a thing nor anything in it or on it is on the scene.</summary>
     /// <param name="drawable">The thing.</param>
     /// <param name="time">The time to look at.</param>
@@ -199,7 +225,9 @@ internal sealed class Cast(Clock clock)
     /// Circle at (1, 2) at 3 s. Null if it has not, or if it is back.
     /// </summary>
     public string? DescribeSuccessor(Drawable drawable, Moment time) =>
-        IsAnythingThere(drawable, time) ? null : _departures.DescribeSuccessor(drawable, time);
+        _departures.DescribeSuccessor(drawable, time) is { } successor && !IsAnythingThere(drawable, time)
+            ? successor
+            : null;
 
     /// <summary>Throws if anything on the scene follows something that has turned into another thing.</summary>
     public void CheckNothingFollowsWhatHasTurned(Moment time) =>
@@ -242,6 +270,7 @@ internal sealed class Cast(Clock clock)
 
         drawable.Presence.Enter(partly, rank, timing);
         _everyone.Add(drawable);
+        foreach (var carrier in drawable.Surroundings.Carriers) NoteUse(carrier);
     }
 
     private IEnumerable<Drawable> FindThere(Drawable drawable, Moment time) =>

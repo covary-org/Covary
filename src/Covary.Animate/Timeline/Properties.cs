@@ -4,7 +4,8 @@ namespace Covary.Animate.Timeline;
 /// <param name="owner">For messages, such as Dot.</param>
 /// <param name="clock">Says when now is.</param>
 /// <param name="memory">Has what has been worked out from them.</param>
-internal sealed class Properties(string owner, Clock clock, ShortMemory memory)
+/// <param name="noteSet">Hears the name of each one that the script sets at once, or binds.</param>
+internal sealed class Properties(string owner, Clock clock, ShortMemory memory, Action<string>? noteSet = null)
 {
     private readonly List<IProperty> _tracks = [];
 
@@ -15,6 +16,9 @@ internal sealed class Properties(string owner, Clock clock, ShortMemory memory)
     /// What is being set on the thing, if a function is running that was given it. Null at any other time.
     /// </summary>
     public Draft? Draft => clock.Run?.Draft is { } draft && draft.Owner == this ? draft : null;
+
+    /// <summary>To be called when the script has set one of them at once, or bound it.</summary>
+    public void NoteSet(string name) => noteSet?.Invoke(name);
 
     /// <summary>A new property. Throws if its first value is not allowed.</summary>
     public Track<T> Add<T>(string name, T initial, Func<T, T, double, T> mix, Action<T, string>? check = null)
