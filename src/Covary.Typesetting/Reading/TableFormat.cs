@@ -57,6 +57,7 @@ internal sealed record TableFormat(string Name, string Alignments, int Level)
     public static TableFormat Aligned(string name) =>
         new(name, "rl", Level: 0)
         {
+            Repeats = name != "split", // which has one equation in each row
             BaselineSkip = 1.5,
             LineSkipLimit = 0.3,
             LineSkip = 0.4,
@@ -65,6 +66,7 @@ internal sealed record TableFormat(string Name, string Alignments, int Level)
 
     public static TableFormat Gathered { get; } = new("gathered", "c", Level: 0)
     {
+        Repeats = false,
         BaselineSkip = 1.5,
         LineSkipLimit = 0.3,
         LineSkip = 0.4,

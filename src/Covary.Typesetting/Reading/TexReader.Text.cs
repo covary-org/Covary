@@ -88,7 +88,7 @@ internal sealed partial class TexReader
             case @"\%" or @"\&" or @"\#" or @"\$" or @"\_" or @"\{" or @"\}":
                 _at += token.Length;
                 return CheckLetter(token[1], start, command, alphabet);
-            case { Length: > 1 } or @"\" or "{" or "#" or "%" or "&" or "^" or "_":
+            case ['\\', ..] or "{" or "#" or "%" or "&" or "^" or "_":
                 throw Error(start, $"{token} cannot be in {command}, which takes words, and formulas between dollars");
         }
 

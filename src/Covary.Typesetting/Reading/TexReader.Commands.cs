@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using Covary.Typesetting.Fonts;
 
 namespace Covary.Typesetting.Reading;
@@ -108,6 +109,7 @@ internal sealed partial class TexReader
             "scriptscriptstyle" => new StyleChange(3),
             "begin" => ReadEnvironment(start),
             "substack" => ReadSubstack(token),
+            "limits" or "nolimits" => throw Error(start, $@"{token} can only follow an operator, such as \sum"),
             _ => throw Error(start, $"{token} is not a command that Covary knows"),
         };
     }
@@ -156,7 +158,8 @@ internal sealed partial class TexReader
         };
         const NumberStyles Decimal = NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint
             | NumberStyles.AllowTrailingWhite;
-        if (unit is null || !double.TryParse(text[..^2], Decimal, CultureInfo.InvariantCulture, out var number))
+        if (unit is null || !double.TryParse(text[..^2], Decimal, CultureInfo.InvariantCulture, out var number)
+            || double.IsNaN(number)) // which is parsed whatever the style
             throw Error(start, $"\"{text}\" is not a length such as 1em, 6pt or -2mu");
 
         // a bracket around a gap is put together from pieces, and a length of 1e9 em would need millions
@@ -235,18 +238,17 @@ internal sealed partial class TexReader
 
     private Words Mod(int start) => new(ToCharacters("mod"), AtomClass.Ordinary) { Start = start, End = _at };
 
-    private Symbol ReadNot(string command)
+    private Node ReadNot(string command)
     {
         SkipSpaces();
         if (IsAtEnd) throw Error(_at, $"An argument of {command} is missing");
 
         var (start, token) = (_at, NextToken());
         _at += token.Length;
-        var sign = token.Length > 1 ? SymbolTable.Find(token[1..]) : SymbolTable.Find(token[0]);
-        if (sign is not Symbol symbol || !Opposites.TryGetValue(symbol.Character, out var opposite))
+        if (FindSign(token) is not Symbol sign || !Opposites.TryGetValue(sign.Character, out var opposite))
             throw Error(start, $"There is no sign for {command}{token}");
 
-        return new Symbol(opposite, AtomClass.Relation);
+        return SymbolTable.Find(opposite);
     }
 
     // a function f: A -> B has less space before its colon than after it, and a ratio 1 : 2 has the same
@@ -271,12 +273,19 @@ internal sealed partial class TexReader
     {
         var start = _at;
         SkipSpaces();
-        var token = NextToken();
+        var next = FindSign(NextToken());
         _at = start;
-        var next = token.Length > 1 ? SymbolTable.Find(token[1..]) : token == "" ? null : SymbolTable.Find(token[0]);
 
         return next?.Class is AtomClass.Binary or AtomClass.Relation or AtomClass.Operator;
     }
+
+    /// <summary>What a token stands for if it is a character or the command for a sign, and otherwise null.</summary>
+    private static Node? FindSign(string token) => token switch
+    {
+        "" => null,
+        ['\\', _, ..] => SymbolTable.Find(token[1..]),
+        _ => Rune.TryGetRuneAt(token, 0, out var typed) ? SymbolTable.Find(typed.Value) : null,
+    };
 
     private static int[] ToCharacters(string letters) => [.. letters.Select(letter => (int)letter)];
 }

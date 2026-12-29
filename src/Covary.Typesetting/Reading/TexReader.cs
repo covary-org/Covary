@@ -249,13 +249,16 @@ internal sealed partial class TexReader
     private string NextToken()
     {
         if (IsAtEnd) return "";
-        if (_tex[_at] != '\\' || _at + 1 == _tex.Length) return _tex[_at].ToString();
+        if (_tex[_at] != '\\' || _at + 1 == _tex.Length) return CharacterAt(_at);
 
         // a command is a backslash and letters, or a backslash and one other character
         var end = _at + 1;
         while (end < _tex.Length && char.IsAsciiLetter(_tex[end])) end++;
 
-        return _tex[_at..Math.Max(end, _at + 2)];
+        return end > _at + 1 ? _tex[_at..end] : @"\" + CharacterAt(end);
+
+        // a character after U+FFFF is two chars
+        string CharacterAt(int i) => _tex.Substring(i, i + 1 < _tex.Length && char.IsSurrogatePair(_tex, i) ? 2 : 1);
     }
 
     /// <summary>Goes past a token if it is the next one.</summary>
@@ -283,6 +286,8 @@ internal sealed partial class TexReader
     private FormatException Error(int at, string message)
     {
         const int Shown = 40;
+        const int Longest = 200;
+        if (message.Length > Longest) message = message[..Longest] + "..."; // a name can be as long as the formula
         var (from, to) = (Math.Max(0, at - Shown), Math.Min(_tex.Length, at + Shown));
         var formula = (from > 0 ? "..." : "") + _tex[from..to] + (to < _tex.Length ? "..." : "");
 

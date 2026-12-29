@@ -53,8 +53,7 @@ internal sealed partial class TexReader
         _at += token.Length;
         if (token == ".") return NoDelimiter;
 
-        var sign = token.Length > 1 ? SymbolTable.Find(token[1..]) : SymbolTable.Find(token[0]);
-        if (sign is not Symbol { Character: var character } || !IsBracket(sign.Class, ref character))
+        if (FindSign(token) is not Symbol { Character: var character } sign || !IsBracket(sign.Class, ref character))
             throw Error(start, $"{token} is not a bracket that {command} can take");
 
         return character;
@@ -170,7 +169,11 @@ internal sealed partial class TexReader
             while (IsNext("&"))
             {
                 if (!format.Repeats && cells.Count == format.Alignments.Length)
-                    throw Error(_at, $"{format.Name} has no more than {cells.Count} columns here");
+                {
+                    throw Error(
+                        _at, $"This & begins column {cells.Count + 1}, and {format.Name} ends at {cells.Count}");
+                }
+
                 Take("&");
                 cells.Add(ReadRow());
             }
