@@ -22,7 +22,7 @@ internal sealed class LetterMorph : PartialMorph
     /// <summary>Between one or several texts and others. All pieces have to be silhouettes.</summary>
     /// <param name="from">The first texts.</param>
     /// <param name="to">The second texts.</param>
-    /// <param name="areOnShapes">Whether there are shapes with them, which each text has to stay on.</param>
+    /// <param name="areOnShapes">Whether they are on cards, so that each text has to stay on its own.</param>
     /// <param name="onlyFades">Whether all letters fade, whatever the texts say.</param>
     public LetterMorph(
         IReadOnlyList<Piece> from, IReadOnlyList<Piece> to, bool areOnShapes = false, bool onlyFades = false)
@@ -149,28 +149,27 @@ internal sealed class LetterMorph : PartialMorph
     }
 
     /// <summary>
-    /// The letters that fade, by which traveling one they go along with: one of the same word or, if there is none, the
-    /// one closest to the word. A word stays together.
+    /// The letters that fade, in runs between traveling ones, so that a word stays together and so do several. Each run
+    /// goes along with the traveling letter that is closest to it.
     /// </summary>
     private static Company[] FindCompanies(Silhouette[] side, Letter[] traveling, bool areOnShapes)
     {
         var done = traveling.Select(it => (it.Text, it.Number)).ToHashSet();
 
-        return [.. side.SelectMany((text, number) => FindAllOf(number, LettersOf(text, number)))];
+        return [.. side.SelectMany((text, number) => FindRunsOf(number, [.. LettersOf(text, number)]))];
 
-        IEnumerable<Company> FindAllOf(int text, IEnumerable<Letter> letters)
+        IEnumerable<Company> FindRunsOf(int text, Letter[] letters)
         {
             // a word on a card of its own does not go along with the word on another one
             int[] leaders =
                 [.. Enumerable.Range(0, traveling.Length).Where(k => !areOnShapes || traveling[k].Text == text)];
-            var words = letters.Where(it => !done.Contains((it.Text, it.Number))).ToLookup(it => it.Word);
-            if (words.Count == 0 || leaders.Length == 0)
-                return [new Company(text, [.. words.SelectMany(word => word).Select(it => it.Number)], Leader: null)];
+            var fading = letters.Where(it => !done.Contains((it.Text, it.Number))).ToArray();
+            if (fading.Length == 0 || leaders.Length == 0)
+                return [new Company(text, [.. fading.Select(it => it.Number)], Leader: null)];
 
-            return words.GroupBy(
-                word => leaders.MinBy(
-                    k => (!traveling[k].IsInWordOf(word.First()), word.Min(DistanceTo(traveling[k])))),
-                (leader, all) => new Company(text, [.. all.SelectMany(word => word).Select(it => it.Number)], leader));
+            // letters that follow each other are as far from their numbers here
+            return fading.Index().GroupBy(it => it.Item.Number - it.Index, it => it.Item).Select(run => new Company(
+                text, [.. run.Select(it => it.Number)], leaders.MinBy(k => run.Min(DistanceTo(traveling[k])))));
         }
 
         Func<Letter, double> DistanceTo(Letter other) => it => (PlaceOf(it) - PlaceOf(other)).Length;

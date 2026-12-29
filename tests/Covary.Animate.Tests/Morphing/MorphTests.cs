@@ -202,6 +202,42 @@ public class MorphTests
     }
 
     [Fact]
+    public void At_WhenTwoWordsGoFromBetweenOthers_KeepsThemApart()
+    {
+        // both go along with the same letter, though each is closer to another one
+        var (first, second) = (Words("the big old clock", (0, 0)), Words("the clock", (3, 0)));
+
+        var going = new Morph([first], [second]).At([first], [second], 0.3).First();
+
+        Assert.Equal(6, ((Silhouette)going.Piece).Parts.Count);
+    }
+
+    [Theory]
+    [InlineData(false, 0.6)] // "no" is 1 below "yes", which has gone that far to the right, and 1 to the left of that
+    [InlineData(true, 0.0)]
+    public void At_ForTextsOnCards_LetsEachGoItsOwnWay(bool areOnShapes, double x)
+    {
+        Piece[] one = [Words("yes", (0, 0))];
+        Piece[] two = [Words("yes", (1, 0)), Words("no", (0, -1))];
+
+        var pieces = new Morph(one, two, areOnShapes).At(one, two, 0.6).Select(it => (Silhouette)it.Piece);
+
+        Assert.Equal(x - (areOnShapes ? 0 : 1), pieces.Single(it => it.Parts.Count == 2).Place.Center.X, 1e-9);
+    }
+
+    [Fact]
+    public void At_WhenOnlyAPartOfATextIsAlsoInAnother_TakesTheLettersOnlyOnce()
+    {
+        // "0.1" goes to "0.10", and "0.2" has only the "0." of that
+        Piece[] two = [Words("0.1", (0, 0)), Words("0.2", (2, 0))];
+        Piece[] one = [Words("0.10", (1, 1))];
+
+        var halfway = new Morph(two, one).At(two, one, 0.5).Select(it => (Silhouette)it.Piece);
+
+        Assert.Equal(3, halfway.Where(it => it.Opacity == 1).Sum(it => it.Parts.Count));
+    }
+
+    [Fact]
     public void At_WhenAWordStaysInPart_KeepsItTogether()
     {
         var (first, second) = (Words("we were arriving", (0, 0)), Words("have arrived", (3, 0)));

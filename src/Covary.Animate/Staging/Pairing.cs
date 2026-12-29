@@ -5,23 +5,26 @@ namespace Covary.Animate.Staging;
 
 /// <summary>
 /// Which members of some things turn into which of another. Members that are alike go to members in order, so that a
-/// row of cards goes card by card. Everything else is left together, and <see cref="Morph"/> takes each piece of that
-/// to its own kind.
+/// row of cards goes card by card, and one card into three goes to each of them. Everything else is left together, and
+/// <see cref="Morph"/> takes each piece of that to its own kind.
 /// </summary>
 internal static class Pairing
 {
+    /// <summary>Which things go to which, and whether there are cards, which words have to stay on.</summary>
     /// <param name="first">What goes.</param>
     /// <param name="second">What comes.</param>
     /// <param name="there">What is there of the first. Some members may not have come in yet, or be gone.</param>
     /// <param name="kindsOf">What there is in something that comes and goes by itself.</param>
-    public static IEnumerable<(Drawable[] From, Drawable[] To)> Of(
+    public static IEnumerable<(Drawable[] From, Drawable[] To, bool AreOnShapes)> Of(
         IEnumerable<Drawable> first,
         Drawable second,
         IReadOnlySet<Drawable> there,
         Func<Drawable, IEnumerable<Kind>> kindsOf)
     {
-        return Pair(
-            Join(first.Select(it => TreeOf(it, there.Contains))), Join([TreeOf(second, _ => true)]));
+        var (from, to) = (Join(first.Select(it => TreeOf(it, there.Contains))), TreeOf(second, _ => true));
+        var areOnShapes = from.Kinds.Contains(Kind.Closed) && to.Kinds.Contains(Kind.Closed);
+
+        return Pair(from, to).Select(it => (it.From.Leaves, it.To.Leaves, areOnShapes));
 
         // a label is like another member of a group
         Tree TreeOf(Drawable drawable, Func<Drawable, bool> isThere)
@@ -42,19 +45,31 @@ internal static class Pairing
             [.. all.SelectMany(part => part.Leaves)], all.SelectMany(part => part.Kinds).ToHashSet(), all),
     };
 
-    private static IEnumerable<(Drawable[] From, Drawable[] To)> Pair(Tree from, Tree to)
+    private static IEnumerable<(Tree From, Tree To)> Pair(Tree from, Tree to)
     {
-        var pairs = Morph.Share(from.Parts, to.Parts).Select(it => (From: Join(it.From), To: Join(it.To))).ToArray();
-
         // a kind that the other side does not have makes no difference, as it finds no partner in any order. Words
         // that have only words to go to may go to any of them, like the pieces of a formula
         var both = from.Kinds.Intersect(to.Kinds).ToHashSet();
-        if (pairs.Length == 0 || both.SetEquals([Kind.Words])) return [(from.Leaves, to.Leaves)];
+        if (from.Parts.Length == 0 || to.Parts.Length == 0 || both.SetEquals([Kind.Words])) return [(from, to)];
 
-        var alike = pairs.Count(it => it.From.Kinds.Intersect(both).ToHashSet().SetEquals(it.To.Kinds.Intersect(both)));
-        var isInOrder = alike == pairs.Length || (from.Parts.Length == to.Parts.Length && 2 * alike > pairs.Length);
+        var pairs = Morph.Share(from.Parts, to.Parts).Select(it => (From: Join(it.From), To: Join(it.To))).ToArray();
+        var alike = pairs.Count(AreAlike);
+        if (alike == pairs.Length || (from.Parts.Length == to.Parts.Length && 2 * alike > pairs.Length))
+            return pairs.SelectMany(it => Pair(it.From, it.To));
 
-        return isInOrder ? pairs.SelectMany(it => Pair(it.From, it.To)) : [(from.Leaves, to.Leaves)];
+        // one card into a row of them, or a row into one: its first member goes to the first of each, and so on
+        if (to.Parts.All(card => IsLike(from, card)))
+            return from.Parts.SelectMany((part, k) => Pair(part, Join(to.Parts.Select(card => card.Parts[k]))));
+        if (from.Parts.All(card => IsLike(card, to)))
+            return to.Parts.SelectMany((part, k) => Pair(Join(from.Parts.Select(card => card.Parts[k])), part));
+
+        return [(from, to)];
+
+        bool AreAlike((Tree From, Tree To) it) =>
+            it.From.Kinds.Intersect(both).ToHashSet().SetEquals(it.To.Kinds.Intersect(both));
+
+        bool IsLike(Tree card, Tree other) =>
+            card.Parts.Length == other.Parts.Length && card.Parts.Zip(other.Parts).All(AreAlike);
     }
 
     /// <summary>A thing with what is in it.</summary>

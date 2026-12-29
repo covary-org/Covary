@@ -12,10 +12,10 @@ public class PairingTests
     // each thing by where it is: x is the number of its card, and y is its place on that
     [Theory]
     [InlineData(2, 2, "0.0>0.0 0.1>0.1 1.0>1.0 1.1>1.1")]
-    [InlineData(2, 3, "0.0+0.1>0.0+0.1+1.0+1.1 1.0>2.0 1.1>2.1")]
-    [InlineData(3, 2, "0.0+0.1+1.0+1.1>0.0+0.1 2.0>1.0 2.1>1.1")]
-    [InlineData(1, 3, "0.0+0.1>0.0+0.1+1.0+1.1+2.0+2.1")]
-    [InlineData(1, 2, "0.0+0.1>0.0+0.1+1.0+1.1")] // as many cards as a card has members
+    [InlineData(2, 3, "0.0>0.0+1.0 0.1>0.1+1.1 1.0>2.0 1.1>2.1")]
+    [InlineData(3, 2, "0.0+1.0>0.0 0.1+1.1>0.1 2.0>1.0 2.1>1.1")]
+    [InlineData(1, 3, "0.0>0.0+1.0+2.0 0.1>0.1+1.1+2.1")]
+    [InlineData(1, 2, "0.0>0.0+1.0 0.1>0.1+1.1")] // as many cards as a card has members
     public void Of_ForCards_GoesCardByCardIfBothAreRows(int from, int to, string pairs)
     {
         Assert.Equal(pairs, Describe(Cards(from), Cards(to)));

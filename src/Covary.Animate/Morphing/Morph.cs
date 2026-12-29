@@ -23,8 +23,10 @@ internal sealed class Morph
 
     /// <param name="from">What goes.</param>
     /// <param name="to">What comes.</param>
+    /// <param name="areOnShapes">Whether words are on cards, so that each text has to stay on its own.</param>
     /// <param name="onlyFades">Whether nothing bends or travels, for what is something else in each picture.</param>
-    public Morph(IReadOnlyList<Piece> from, IReadOnlyList<Piece> to, bool onlyFades = false)
+    public Morph(
+        IReadOnlyList<Piece> from, IReadOnlyList<Piece> to, bool areOnShapes = false, bool onlyFades = false)
     {
         (_from, _to) = (FormOf(from), FormOf(to));
 
@@ -45,7 +47,6 @@ internal sealed class Morph
         // the lines of a grid that go up are a family, and so are those that go across
         var first = mine.ToLookup(index => KeyOf(index.In(from)));
         var second = its.ToLookup(index => KeyOf(index.In(to)));
-        var areOnShapes = first.Contains((Kind.Closed, 0)) && second.Contains((Kind.Closed, 0));
         foreach (var some in first.Where(some => second.Contains(some.Key)))
         {
             PieceIndex[] others = [.. second[some.Key]];
