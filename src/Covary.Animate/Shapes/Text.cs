@@ -23,6 +23,10 @@ public sealed class Text : Shape
     private readonly LastResult<(Wording From, Wording To), Morph> _morph =
         new(it => new Morph(it.From.Pieces, it.To.Pieces));
     private readonly Track<double> _size;
+    private readonly List<Part> _parts = [];
+
+    // when it stops changing what it says, if it ever does
+    private Moment _knownFrom;
 
     internal Text(ICanvas canvas, Point at, string words, SceneColor color, double? size, Side? anchor = null)
         : base(canvas, at, color)
@@ -52,33 +56,111 @@ public sealed class Text : Shape
     {
         get
         {
-            var words = _wording.At(Stage.Clock.Now).Words.ReplaceLineEndings(" ");
-            var shown = words.Length > LongestName ? words[..LongestName] + "..." : words;
-
-            return $"Text \"{shown}\"";
+            return $"Text \"{Shorten(_wording.At(Stage.Clock.Now).Words)}\"";
         }
     }
 
-    // from the typesetting, where a line is 1 high
-    private Similarity Growth => Similarity.ScaleAbout((0, 0), Size / Canvas.Unit);
+    /// <summary>The words that have been taken out of it, which are things of their own.</summary>
+    internal IReadOnlyList<Part> TakenOut => _parts;
+
+    /// <summary>Takes the coordinates of the typesetting, where a line is 1 high, to those of the text.</summary>
+    internal Similarity Growth => Similarity.ScaleAbout((0, 0), Size / Canvas.Unit);
+
+    /// <summary>With those that have been taken out.</summary>
+    internal int CountOfLetters => AllLetters.Parts.Count;
+
+    private Silhouette AllLetters => _wording.Now.Pieces.Single();
+
+    /// <summary>
+    /// Some of its words, as a thing of its own that still goes along with the text: <c>text["quick"].Recolor(Red)</c>.
+    /// They have to be written exactly so, also within a longer word. Throws if they are not there, or more than once.
+    /// </summary>
+    /// <remarks>
+    /// The same words are always the same thing. Throws if they share letters with others that have been taken, while
+    /// the text comes, goes or changes its words, and for words from a function.
+    /// </remarks>
+    public Part this[string words]
+    {
+        get
+        {
+            var starts = Find(words);
+            if (starts.Count > 1)
+            {
+                throw new ArgumentException(
+                    $"\"{Shorten(words)}\" is in the {Description} {starts.Count} times. Say which: 0 for the first is "
+                    + $"text[\"{Shorten(words)}\", 0]",
+                    nameof(words));
+            }
+
+            return Take(words, starts[0]);
+        }
+    }
+
+    /// <summary>The same for words that are there several times. The occurrence is counted from 0.</summary>
+    public Part this[string words, int occurrence]
+    {
+        get
+        {
+            var starts = Find(words);
+            if (occurrence < 0 || occurrence >= starts.Count)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(occurrence),
+                    occurrence,
+                    $"\"{Shorten(words)}\" is in the {Description} {starts.Count} times, counted from 0");
+            }
+
+            return Take(words, starts[occurrence]);
+        }
+    }
 
     /// <summary>
     /// Changes what it says. Letters that stay go to their new places, and the others fade. Throws if a letter has no
-    /// outline.
+    /// outline, or if some of its words have been taken out, as nobody knows what becomes of them.
     /// </summary>
     public Animation ChangeTo(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
         var wording = Wording.Of(text, _anchor);
 
-        return MakeChange(nameof(ChangeTo), timing => _wording.ChangeTo(wording, timing));
+        return MakeChange(nameof(ChangeTo), timing =>
+        {
+            if (_parts is [var part, ..])
+            {
+                throw new InvalidOperationException(
+                    $"The {Description} cannot change what it says, as the {part.Kind} is a thing of its own. Let it "
+                    + "turn into a new text with TurnInto");
+            }
+
+            _wording.ChangeTo(wording, timing);
+            if (timing.End > _knownFrom) _knownFrom = timing.End;
+        });
     }
 
     internal override IReadOnlyList<Piece> OwnPieces()
     {
-        var (growth, color) = (Growth, Color);
+        var (growth, color, now) = (Growth, Color, Stage.Clock.Now);
+        var taken = _parts.Where(part => part.TakenAt <= now).SelectMany(part => part.Excerpt.Numbers).ToHashSet();
+        var pieces = taken.Count == 0 ? _wording.Now.Pieces : [WithoutTaken(taken)];
 
-        return [.. _wording.Now.Pieces.Select(piece => piece with { Place = growth, Color = color })];
+        return [.. pieces.Select(piece => piece with { Place = growth, Color = color })];
+    }
+
+    internal static string Shorten(string words)
+    {
+        words = words.ReplaceLineEndings(" ");
+
+        return words.Length > LongestName ? words[..LongestName] + "..." : words;
+    }
+
+    /// <summary>Makes some of its words a thing of their own, which this does not draw any more from a time on.</summary>
+    internal Part TakeOut(Excerpt excerpt, Moment takenAt)
+    {
+        var others = Enumerable.Range(0, CountOfLetters).Except(excerpt.Numbers).ToHashSet();
+        var part = new Part(this, excerpt, AllLetters.Without(others) with { Box = excerpt.Box }, takenAt);
+        _parts.Add(part);
+
+        return part;
     }
 
     internal override Drawable CopyShape(Copier copier)
@@ -87,6 +169,48 @@ public sealed class Text : Shape
         copy._wording.StartAt(_wording.Now);
 
         return copy;
+    }
+
+    private IReadOnlyList<int> Find(string words)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(words);
+        var starts = Typesetting.Set(_wording.Now.Words, _anchor).Find(words.ReplaceLineEndings("\n"));
+
+        return starts.Count > 0 ? starts : throw new ArgumentException(
+            $"There is no \"{Shorten(words)}\" in the {Description}", nameof(words));
+    }
+
+    private Part Take(string words, int start)
+    {
+        var length = words.ReplaceLineEndings("\n").Length;
+        var excerpt = Typesetting.Set(_wording.Now.Words, _anchor).Take(start, length);
+        if (_parts.Find(part => part.Excerpt.Numbers.Intersect(excerpt.Numbers).Any()) is { } other)
+        {
+            return other.Excerpt.Numbers.SequenceEqual(excerpt.Numbers) ? other : throw new InvalidOperationException(
+                $"\"{Shorten(words)}\" has letters that belong to the {other.Kind}, which is a thing of its own");
+        }
+
+        if (!IsFromHere) Stage.Clock.RefuseWhileDrawing("Taking words out of a text that was made elsewhere");
+        if (_knownFrom > Stage.Clock.Now || _wording.Now.Pieces is not [{ Words: not null }])
+        {
+            throw new InvalidOperationException(
+                $"The {Description} is still to change what it says, until {_knownFrom}. Take words out of it after "
+                + "that");
+        }
+
+        Stage.Cast.CheckCanTakeWords(this);
+        var part = TakeOut(excerpt, Stage.Clock.Now);
+        Stage.Cast.AddWords(this, part);
+
+        return part;
+    }
+
+    private Silhouette WithoutTaken(HashSet<int> taken)
+    {
+        var all = AllLetters;
+        int[] left = [.. Enumerable.Range(0, all.Parts.Count).Where(number => !taken.Contains(number))];
+
+        return all.Without(taken) with { InWhole = new LettersInWhole(this, left, all.Parts.Count), Words = all.Words };
     }
 
     private Wording Mix(Wording from, Wording to, double fraction) => fraction switch

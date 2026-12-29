@@ -22,6 +22,7 @@ public class InAFunctionTests
     private readonly Rectangle _rectangle;
     private readonly Polygon _polygon;
     private readonly Text _text;
+    private readonly Part _part;
     private readonly Plane _plane;
     private readonly Live _live;
     private readonly Group _group;
@@ -42,6 +43,7 @@ public class InAFunctionTests
         _rectangle = _scene.Rectangle((0, 0), 1, 1);
         _polygon = _scene.Polygon([(0, 0), (1, 1), (2, 0)]);
         _text = _scene.Text((0, 0), "a");
+        _part = _scene.Text((0, 3), "some words")["words"];
         _plane = _scene.Plane(x: (-1, 1), y: (-1, 1));
         _live = _scene.Live(() => _scene.Dot((0, 0)));
         _group = _scene.Group(_circle, _rectangle);
@@ -56,7 +58,7 @@ public class InAFunctionTests
     private IEnumerable<object> All =>
     [
         _scene, _scene.Camera, _number, _dot, _segment, _arrow, _curve, _circle, _rectangle, _polygon, _text, _plane,
-        _live, _group,
+        _live, _group, _part,
     ];
 
     /// <summary>One call for each method that makes something or reads a value.</summary>
@@ -279,6 +281,7 @@ public class InAFunctionTests
             () => _scene.Circle((0, 0), 1), () => _scene.Rectangle((0, 0), 1, 1),
             () => _scene.Polygon([(0, 0), (1, 1), (2, 0)]), () => _scene.Text((0, 0), "a"), () => _scene.Plane(),
             () => _scene.Live(() => _scene.Dot((0, 0))), () => _scene.Group(_scene.Dot((0, 0))),
+            () => _scene.Text((0, 0), "some words")["some"],
         ];
 
         foreach (var make in makers)

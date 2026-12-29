@@ -175,7 +175,7 @@ public abstract class Drawable
     private string Name => GetType().Name.Split('`')[0];
 
     /// <summary>Brings it in as a pen would: lines from their start, and a fill last. Throws if it is there.</summary>
-    public Animation Draw() => Enter(nameof(Draw), Appearance.DrawPart);
+    public Animation Draw() => Enter(nameof(Draw), (full, fraction) => Appearance.DrawPart(full, fraction, this));
 
     /// <summary>Brings it in by letting it slowly appear. Throws if it is there already.</summary>
     public Animation FadeIn() => Enter(nameof(FadeIn), Appearance.FadePart);
@@ -196,7 +196,7 @@ public abstract class Drawable
     public Animation FadeOut() => Leave(nameof(FadeOut), Appearance.FadePart);
 
     /// <summary>Draw backwards. After that it is off the scene, as with FadeOut. Throws if it is not there.</summary>
-    public Animation Erase() => Leave(nameof(Erase), Appearance.DrawPart);
+    public Animation Erase() => Leave(nameof(Erase), (full, fraction) => Appearance.DrawPart(full, fraction, this));
 
     /// <summary>Changes the opacity, from 0 to 1. Unlike with FadeOut, it stays on the scene at 0.</summary>
     public Animation FadeTo(double opacity)
@@ -320,15 +320,13 @@ public abstract class Drawable
     /// </summary>
     internal virtual IReadOnlyList<Piece> PiecesUpClose(double zoom) => OwnPieces();
 
-    /// <summary>What it looks like when it has fully come in, in units of the scene.</summary>
-    internal IEnumerable<Piece> PiecesOnScene() => FindPieces(it => it.OwnPieces(), it => it.OnScene);
+    /// <summary>
+    /// What it looks like when it has fully come in, with everything in it, in units of the scene.
+    /// </summary>
+    internal IEnumerable<Piece> PiecesOnScene() => FindPieces(it => it.OnScene);
 
-    /// <summary>What it looks like when it has fully come in, as finely as a picture needs it.</summary>
-    internal IEnumerable<Piece> PiecesOnPicture(double zoom) =>
-        FindPieces(it => it.PiecesUpClose(zoom), it => it.OnScene);
-
-    /// <summary>What it looks like in the coordinates of its canvas.</summary>
-    internal IEnumerable<Piece> PiecesOnCanvas() => FindPieces(it => it.OwnPieces(), it => it.OnCanvas);
+    /// <summary>The same in the coordinates of its canvas.</summary>
+    internal IEnumerable<Piece> PiecesOnCanvas() => FindPieces(it => it.OnCanvas);
 
     /// <summary>Changes over time whatever a function sets on it.</summary>
     internal Animation Change(Action set) => MakeChange(nameof(Change), timing => Properties.Change(set, timing));
@@ -396,7 +394,6 @@ public abstract class Drawable
     private static double MixOpacities(double from, double to, double t) =>
         Easing.WithoutRounding(double.Lerp(from, to, t));
 
-    private IEnumerable<Piece> FindPieces(
-        Func<Drawable, IReadOnlyList<Piece>> own, Func<Placement, Mapping> place) =>
-        Contents.Shapes.SelectMany(it => own(it).Select(piece => piece.Map(place(it.Placement))));
+    private IEnumerable<Piece> FindPieces(Func<Placement, Mapping> place) =>
+        Contents.Shapes.SelectMany(it => it.OwnPieces().Select(piece => piece.Map(place(it.Placement))));
 }

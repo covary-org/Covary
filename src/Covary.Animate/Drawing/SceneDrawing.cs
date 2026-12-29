@@ -1,4 +1,5 @@
 using Covary.Animate.Geometry;
+using Covary.Animate.Shapes;
 using Covary.Animate.Staging;
 
 namespace Covary.Animate.Drawing;
@@ -25,7 +26,7 @@ internal static class SceneDrawing
 
     /// <summary>What a part looks like now if it neither comes nor goes, in units of the scene.</summary>
     public static IEnumerable<Piece> DrawInFull(Drawable part) =>
-        Finish(part, part.PiecesOnScene(), Appearance.InFull(default))
+        Finish(part, part.OwnPieces(), Appearance.InFull(default))
             .Select(piece => piece with { Angle = part.Placement.OnScene.Angle });
 
     private static IEnumerable<(Drawable Part, Appearance Appearance)> FindParts(Drawable drawable)
@@ -45,14 +46,20 @@ internal static class SceneDrawing
 
     private static IEnumerable<Piece> Draw(Drawable part, Appearance appearance) =>
         appearance.ComesFrom?.Parts[part].Pieces
-            ?? Finish(part, part.PiecesOnPicture(part.Stage.Camera.Zoom), appearance);
+            ?? Finish(part, part.PiecesUpClose(part.Stage.Camera.Zoom), appearance);
 
+    /// <summary>Its own pieces, without those of anything that is in it, as they are on the scene now.</summary>
     private static IEnumerable<Piece> Finish(Drawable part, IEnumerable<Piece> pieces, Appearance appearance)
     {
         var opacity = part.Surroundings.OpacityOnScene * appearance.Opacity;
-        var size = FindSizeOfNow(part, appearance);
+        var (onScene, size) = (part.Placement.OnScene, FindSizeOfNow(part, appearance));
+
+        // words that come out of a text alone do not wait for the letters before them
+        if (part is Part && appearance.DrawnWith == part)
+            pieces = pieces.Select(piece => piece is Silhouette words ? words with { InWhole = null } : piece);
 
         return pieces
+            .Select(piece => piece.Map(onScene))
             .SelectMany(piece => Pen.FirstPart(piece, appearance.Drawn))
             .Select(piece => piece.Map(size) with { Opacity = piece.Opacity * opacity });
     }

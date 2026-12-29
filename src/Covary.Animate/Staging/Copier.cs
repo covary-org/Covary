@@ -22,7 +22,9 @@ internal sealed class Copier
     {
         var copier = new Copier(original);
         var copy = copier.CopyOrSame(original);
-        foreach (var it in copier._originals) copier.CopyOrSame(it); // the labels, which nothing else asks for
+
+        // the labels, and the words of a text, which nothing else asks for
+        foreach (var it in copier._originals) copier.CopyOrSame(it);
         foreach (var (from, to) in copier._copies)
         {
             // only now are the copies in their groups
@@ -97,6 +99,7 @@ internal sealed class Copier
     {
         _originals.Add(drawable);
         foreach (var label in drawable.Surroundings.Labels) Note(label);
+        foreach (var part in (drawable as Text)?.TakenOut ?? []) Note(part);
         if (drawable is not Group group) return;
         foreach (var member in group.Members) Note(member);
     }

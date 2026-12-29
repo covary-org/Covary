@@ -127,6 +127,32 @@ internal sealed class Cast(Clock clock)
     }
 
     /// <summary>
+    /// Throws if a text comes or goes, or has been told to come. Words that are taken out of it now would do neither.
+    /// </summary>
+    public void CheckCanTakeWords(Drawable text)
+    {
+        if (text.Presence.IsStillToCome(clock.Reached) || text.Presence.Now is { IsThere: true, IsInFull: false })
+        {
+            throw new InvalidOperationException(
+                $"The {text.Description} has been told to come or to go already, and will do so without its words as "
+                + "a thing of their own. Take them before or after that");
+        }
+    }
+
+    /// <summary>
+    /// Shows some words of a text as a thing of their own from now on, in the place of the text from the back to the
+    /// front, if that is there.
+    /// </summary>
+    public void AddWords(Drawable text, Drawable words)
+    {
+        if (text.Presence.Now is not { IsThere: true } now) return;
+
+        var rank = new Rank(clock.Reached, _arrivals++, Within: now.Arrival.Rank);
+        Enter(words, Appearance.AtOnce, rank, Timing.Jump(clock.Reached));
+        CheckCarriersStay([words], clock.Reached);
+    }
+
+    /// <summary>
     /// Throws if something came in on a plane or in a group that is about to go. That has taken along what was there
     /// when it was told to, so this would stay behind. A label also needs its owner to be there.
     /// </summary>

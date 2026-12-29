@@ -58,9 +58,13 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     public Similarity ToCanvas => Attachment.ToCanvas.After(Own);
 
     /// <summary>
-    /// OnScene as a map that can be undone, if the thing is kept beside something, and otherwise null.
+    /// OnScene as a map that can be undone, if the thing goes straight to the scene, and otherwise null. See
+    /// <see cref="Attachment.ToScene"/>.
     /// </summary>
     public Similarity? ToScene => Attachment.ToScene?.After(Own);
+
+    /// <summary>Whether its canvas has only been moved, turned and grown, so that shapes on it keep theirs.</summary>
+    public bool IsOnSimilarCanvas => canvas.OnScene.IsSimilarity;
 
     public override Mapping OnCanvas => ToScene is { } toScene
         ? new Mapping(canvas.FromScene, 1 / canvas.OnScene.Scale).After(toScene)
@@ -147,11 +151,10 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
         draft.OnceSet(() =>
         {
             Put();
-            if (draft.Change is { } timing) anchor.KeepStill(timing, () => MiddleFromOrigin);
+            if (draft.Change is { } timing) anchor.KeepStill(timing, () => MiddleFromOrigin - MapBack(center));
         });
 
-        void Put() => Set(
-            _center, Attachment.ToCanvas.MapBack(center) - properties.BeforeBinding(() => MiddleFromOrigin));
+        void Put() => Set(_center, MapBack(center) - properties.BeforeBinding(() => MiddleFromOrigin));
     }
 
     /// <summary>The angle and the scale are set as one sees them, too.</summary>
@@ -178,6 +181,13 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
 
     public void MoveBy(Point offset, Timing timing)
     {
+        if (canvas.Stage.Clock.At(timing.Start, () => Attachment is { IsKept: false, ToScene: not null }))
+        {
+            throw new InvalidOperationException(
+                $"Words of a text on a plane that has been stretched stay in line with that, so nobody knows how far "
+                + $"({offset.X}, {offset.Y}) is for them. MoveTo takes them to a point");
+        }
+
         var own = Attachment.MapBackArrow(offset, timing);
         _center.Change((from, fraction) => from + fraction * own, timing);
     }
@@ -232,11 +242,24 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
         if (wasPinned && !IsPinned) _isPinned.Now = true;
 
         // the canvas and the group may have turned it, and until now they had no say
+        if (Attachment.ToScene is { } group)
+        {
+            Start(group, seen);
+            return;
+        }
+
         if (IsPinned && !canvas.IsPinned) seen = canvas.Stage.Camera.ToPicture.After(seen);
-        var (onScene, group) = (canvas.OnScene, Attachment.ToCanvas);
-        _center.Now = group.MapBack(canvas.FromScene(seen.Center)) - Origin;
-        _angle.Now = seen.Angle - onScene.Angle - group.Angle;
-        _scale.Now = seen.Scale / onScene.Scale / group.Scale;
+        var onScene = canvas.OnScene;
+        Start(
+            Attachment.ToCanvas,
+            new Similarity(canvas.FromScene(seen.Center), seen.Angle - onScene.Angle, seen.Scale / onScene.Scale));
+
+        void Start(Similarity from, Similarity place)
+        {
+            _center.Now = from.MapBack(place.Center) - Origin;
+            _angle.Now = place.Angle - from.Angle;
+            _scale.Now = place.Scale / from.Scale;
+        }
     }
 
     /// <summary>Lets something that has just been made be beside another from the start.</summary>
@@ -286,6 +309,13 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     }
 
     /// <summary>
+    /// The point of its group, or whatever else it goes along with, that is at a point of the canvas now.
+    /// </summary>
+    private Point MapBack(Point onCanvas) => Attachment.ToScene is { } toScene
+        ? toScene.MapBack(canvas.OnScene.Map(onCanvas))
+        : Attachment.ToCanvas.MapBack(onCanvas);
+
+    /// <summary>
     /// Takes an arrow in the thing to the one between the same two places of its canvas, or of its group. Words keep
     /// their shape on a plane that is stretched, so there it is another one.
     /// </summary>
@@ -317,9 +347,9 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
         {
             Attachment.CheckIsNotKept();
             var (arm, arms) = (Arm, ArmsToCanvas());
-            _anchor?.KeepStill(timing, () => Origin + ArmsToCanvas().Map(arm));
+            _anchor?.KeepStill(timing, () => Origin + ArmsToCanvas().Map(arm) - MapBack(point));
 
-            return (Attachment.ToCanvas.MapBack(point) - Origin, arm, arms);
+            return (MapBack(point) - Origin, arm, arms);
         });
 
         // the center says where the anchor is, and that is one arm from the middle, which has turned as well

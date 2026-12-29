@@ -10,6 +10,7 @@ namespace Covary.Animate.Staging;
 /// <param name="Drawn">The part of its lines that a pen has drawn, from 0 to 1.</param>
 /// <param name="Grown">Its size as a part of the full one. It can be above 1 for a moment.</param>
 /// <param name="GrowsWith">What it grows with: itself or its group. Null if it is not growing.</param>
+/// <param name="DrawnWith">What a pen draws it with, in the same way.</param>
 /// <param name="TurnsInto">The change in which it turns into something else, or null.</param>
 /// <param name="ComesFrom">The change in which something else turns into it, or null.</param>
 internal readonly record struct Appearance(
@@ -19,6 +20,7 @@ internal readonly record struct Appearance(
     double Drawn,
     double Grown,
     Drawable? GrowsWith = null,
+    Drawable? DrawnWith = null,
     Transformation? TurnsInto = null,
     Transformation? ComesFrom = null)
 {
@@ -40,8 +42,8 @@ internal readonly record struct Appearance(
     /// What a thing in full looks like when a pen has drawn a part of it. This and the next three are ways to come in
     /// and, backwards, to go.
     /// </summary>
-    public static Appearance DrawPart(Appearance full, double fraction) =>
-        full with { Drawn = Easing.WithoutRounding(fraction) };
+    public static Appearance DrawPart(Appearance full, double fraction, Drawable root) =>
+        full with { Drawn = Easing.WithoutRounding(fraction), DrawnWith = root };
 
     public static Appearance FadePart(Appearance full, double fraction) =>
         full with { Opacity = Easing.WithoutRounding(fraction) };

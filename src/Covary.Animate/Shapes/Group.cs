@@ -67,6 +67,14 @@ public class Group : Drawable
                     nameof(members));
             }
 
+            if (member.Surroundings.Container is Text text)
+            {
+                throw new ArgumentException(
+                    $"The {member.Description} belongs to the {text.Description}, and goes where that goes. Put the "
+                    + "text in the group, or a copy of these words",
+                    nameof(members));
+            }
+
             if (member.Surroundings.Container is not null)
             {
                 throw new ArgumentException(

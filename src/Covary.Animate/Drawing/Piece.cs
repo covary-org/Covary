@@ -109,6 +109,11 @@ internal sealed record Silhouette(IReadOnlyList<Outline> Parts, Box Box, Similar
     /// <summary>The number of the word that each part belongs to.</summary>
     public required IReadOnlyList<int> WordOf { get; init; }
 
+    /// <summary>
+    /// Where its parts are in a whole text, if that is drawn as several of these. Null if this is all of it.
+    /// </summary>
+    public LettersInWhole? InWhole { get; init; }
+
     /// <summary>What it says, for somebody who cannot see it, or null if it says nothing.</summary>
     public string? Words { get; init; }
 
@@ -120,6 +125,7 @@ internal sealed record Silhouette(IReadOnlyList<Outline> Parts, Box Box, Similar
         Parts = [Parts[number]],
         WordOf = [WordOf[number]],
         Box = Box.Around([.. Parts[number].ToPolylines(stepsPerCurve: 1).SelectMany(line => line)]),
+        InWhole = null,
         Words = null,
     };
 
@@ -128,6 +134,7 @@ internal sealed record Silhouette(IReadOnlyList<Outline> Parts, Box Box, Similar
     {
         Parts = [.. Parts.Where((_, k) => !numbers.Contains(k))],
         WordOf = [.. WordOf.Where((_, k) => !numbers.Contains(k))],
+        InWhole = null,
         Words = null,
     };
 
@@ -136,6 +143,15 @@ internal sealed record Silhouette(IReadOnlyList<Outline> Parts, Box Box, Similar
 
     protected override Piece Put(Mapping mapping) => this with { Place = mapping.Map(Place) };
 }
+
+/// <summary>
+/// Some letters of a text, from which others have been taken out. They are still drawn, and read, in the order of the
+/// whole.
+/// </summary>
+/// <param name="Whole">The same object for all that belong together.</param>
+/// <param name="Numbers">The number of each letter in the whole, counted from 0.</param>
+/// <param name="Count">How many letters the whole has.</param>
+internal sealed record LettersInWhole(object Whole, IReadOnlyList<int> Numbers, int Count);
 
 /// <summary>How a line is drawn.</summary>
 /// <param name="Color">The colour.</param>

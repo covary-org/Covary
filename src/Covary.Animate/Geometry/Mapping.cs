@@ -24,6 +24,18 @@ internal sealed class Mapping(
 
     public double LongestStep => longestStep;
 
+    /// <summary>Whether shapes keep their shape, so that it is a similarity transformation.</summary>
+    public bool IsSimilarity
+    {
+        get
+        {
+            if (double.IsFinite(longestStep)) return false;
+            var place = Map(Similarity.Identity);
+
+            return map((1, 0)).IsNear(place.Map((1, 0))) && map((0, 1)).IsNear(place.Map((0, 1)));
+        }
+    }
+
     public Point Map(Point point) => map(point);
 
     /// <summary>

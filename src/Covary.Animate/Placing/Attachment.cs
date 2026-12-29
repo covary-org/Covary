@@ -48,8 +48,8 @@ internal sealed class Attachment(Properties properties, Clock clock)
         : _group?.ToCanvas ?? Similarity.Identity;
 
     /// <summary>
-    /// Takes them straight to the scene, if it is kept beside something. The canvas may be bent, or pressed flat, and
-    /// has no say in it.
+    /// Takes them straight to the scene, if it is kept beside something, or is part of a text on a plane that has been
+    /// stretched. The canvas may be bent, or pressed flat, and has no say in it.
     /// </summary>
     public Similarity? ToScene => Beside is { } place ? place.ToScene : _group?.ToScene;
 

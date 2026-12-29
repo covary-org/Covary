@@ -15,15 +15,19 @@ namespace Covary.Animate.Staging;
 /// Parts of the Live        arrow, label of the arrow                        what is drawn for one leaf
 /// Seen of the Live         arrow                                            what somebody would say that it is
 /// </code>
+/// Words that have been taken out of a text are in it as if it were a group, and it is one of the leaves itself.
 /// </remarks>
 internal sealed class Contents(Drawable drawable)
 {
     /// <summary>
     /// What comes and goes by itself. A group does not, as it is there if one of its members is, unless it has none.
     /// </summary>
-    public IEnumerable<Drawable> Leaves => drawable is Group { Members.Count: > 0 } group
-        ? group.Members.SelectMany(member => member.Contents.Leaves)
-        : [drawable];
+    public IEnumerable<Drawable> Leaves => drawable switch
+    {
+        Group { Members.Count: > 0 } group => group.Members.SelectMany(member => member.Contents.Leaves),
+        Text text => [text, .. text.TakenOut],
+        _ => [drawable],
+    };
 
     /// <summary>All that comes in with it. Labels are last, so that they are on top.</summary>
     public IEnumerable<Drawable> WithLabels => Leaves.Concat(Labels);
@@ -35,9 +39,12 @@ internal sealed class Contents(Drawable drawable)
         {
             var own = drawable.Surroundings.Labels.SelectMany(label => label.Contents.WithLabels);
 
-            return drawable is Group group
-                ? group.Members.SelectMany(member => member.Contents.Labels).Concat(own)
-                : own;
+            return drawable switch
+            {
+                Group group => group.Members.SelectMany(member => member.Contents.Labels).Concat(own),
+                Text text => text.TakenOut.SelectMany(part => part.Contents.Labels).Concat(own),
+                _ => own,
+            };
         }
     }
 
@@ -46,6 +53,7 @@ internal sealed class Contents(Drawable drawable)
     {
         Group group => group.Members.SelectMany(member => member.Contents.Shapes),
         Live live => live.Given.Contents.Shapes,
+        Text text => [text, .. text.TakenOut],
         _ => [drawable],
     };
 
