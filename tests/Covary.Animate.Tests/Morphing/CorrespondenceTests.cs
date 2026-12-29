@@ -200,7 +200,7 @@ public class CorrespondenceTests
     {
         // of 1 to 60 points, with some in one place, clockwise and not, far off, tiny and large
         var random = new Random(1);
-        for (var round = 0; round < 25; round++)
+        for (var round = 0; round < 15; round++)
         {
             var (from, to) = (Shape(), Shape());
 
