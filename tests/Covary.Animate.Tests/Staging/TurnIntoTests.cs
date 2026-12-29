@@ -359,6 +359,9 @@ public class TurnIntoTests
         Refuses<ArgumentException>("one is in the other", () => _square.TurnInto(group));
         Refuses<ArgumentException>("one is in the other", () => group.TurnInto(_square));
         Refuses<ArgumentException>("one is in the other", () => plane.TurnInto(plane.Dot((0, 0))));
+        var beside = _scene.Dot((0, 0)).NextTo(_square, Side.Right);
+        Refuses<ArgumentException>("follows what is to turn into it", () => _square.TurnInto(beside));
+        Refuses<ArgumentException>("follows what is to turn into it", () => group.TurnInto(_scene.Group(beside)));
         Refuses<ArgumentException>("another scene", () => _circle.TurnInto(new Scene().Dot((0, 0))));
         Assert.Throws<ArgumentNullException>(() => _circle.TurnInto(null!));
 
@@ -380,7 +383,9 @@ public class TurnIntoTests
             var (scene, square, circle) = Fresh();
             var (turn, fade) = (square.TurnInto(circle), square.FadeOut());
 
-            Assert.Throws<InvalidOperationException>(() => scene.Play(isFirst ? [turn, fade] : [fade, turn]));
+            Refuses<InvalidOperationException>(
+                "The Rectangle at (-3, 0) already comes or goes from 0 s to 1 s, so it cannot also do so",
+                () => scene.Play(isFirst ? [turn, fade] : [fade, turn]));
         }
 
         var (other, a, b) = Fresh();

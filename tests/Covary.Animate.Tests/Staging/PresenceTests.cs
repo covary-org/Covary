@@ -162,7 +162,7 @@ public class PresenceTests
 
         var error = Assert.Throws<InvalidOperationException>(() => _scene.Add(_dot));
 
-        Assert.Contains("already comes or goes at 2 s", error.Message);
+        Assert.Contains("already comes or goes from 2 s to 3 s", error.Message);
     }
 
     [Fact]

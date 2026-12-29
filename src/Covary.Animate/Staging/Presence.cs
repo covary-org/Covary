@@ -11,8 +11,8 @@ internal sealed class Presence(Drawable drawable, Properties properties)
     private readonly Track<Appearance> _appearance =
         properties.Add("Appearance", Appearance.Gone, (_, to, _) => to, Appearance.Check);
 
-    // the start of the last coming or going, or null if there was none
-    private Moment? _latest;
+    // the last time it was told to come or to go, or null if it never was
+    private Timing? _latest;
 
     // the last time it was told to go
     private Timing? _leaving;
@@ -25,12 +25,12 @@ internal sealed class Presence(Drawable drawable, Properties properties)
     public Rank RankAt(Moment time) => _appearance.At(time).Arrival.Rank;
 
     /// <summary>Whether it was there before a time, and is not any more.</summary>
-    public bool HasGoneBy(Moment time) => _latest <= time && !IsThereAt(time);
+    public bool HasGoneBy(Moment time) => _latest?.Start <= time && !IsThereAt(time);
 
     /// <summary>Whether it has been told to come, and is not there in full at a time.</summary>
     public bool IsStillToCome(Moment time) => _appearance.At(time) is { IsThere: true } appearance
         ? !appearance.IsInFull && LeavingAfter(time) is null
-        : _latest > time;
+        : _latest?.Start > time;
 
     /// <summary>Whether it was there before a time, and still is then.</summary>
     public bool StaysPast(Moment time) =>
@@ -54,7 +54,7 @@ internal sealed class Presence(Drawable drawable, Properties properties)
 
         var full = Appearance.InFull(new Arrival(timing.Start, rank));
         _appearance.Change((_, fraction) => partly(full, fraction), timing);
-        _latest = timing.Start;
+        _latest = timing;
     }
 
     /// <summary>Lets it go, if it is there. The same function as for coming in is used backwards.</summary>
@@ -64,18 +64,19 @@ internal sealed class Presence(Drawable drawable, Properties properties)
 
         _appearance.Change((full, fraction) => partly(full, 1 - fraction), timing);
         _appearance.ChangeTo(Appearance.Gone, Timing.Jump(timing.End));
-        _latest = timing.Start;
+        _latest = timing;
         _leaving = timing;
     }
 
     private void CheckTiming(Timing timing)
     {
-        // otherwise something that is to fade in later could be added now, and would blink when that time comes
-        if (timing.Start < _latest)
+        // also if it is over before the other begins. Something that is to fade in later could be added now otherwise,
+        // and would blink when that time comes
+        if (_latest is { } other && (timing.Start < other.End || other.IsTogetherWith(timing)))
         {
+            var advice = timing.Start < other.Start ? ". Write what happens first before the rest" : "";
             throw new InvalidOperationException(
-                $"The {drawable.Description} already comes or goes at {_latest}, so it cannot do so at {timing.Start}. "
-                + "Write what happens first before the rest");
+                $"The {drawable.Description} already comes or goes {other}, so it cannot also do so {timing}{advice}");
         }
 
         if (timing.FractionAt(timing.End) < 0.5)

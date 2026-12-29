@@ -269,7 +269,8 @@ public abstract class Drawable
     /// <remarks>
     /// Both can move and change meanwhile. What comes takes the place of this from the back to the front, on its own
     /// layer. To keep this one, turn a copy: <c>a.Copy().TurnInto(b)</c>. Throws if either is in or on the other, or if
-    /// something that stays follows this, such as an arrow to it.
+    /// something that stays follows this, such as an arrow to it. That can turn into another arrow in the same Play. Of
+    /// a network, turn the nodes, and let the edges fade out and in.
     /// </remarks>
     public Animation TurnInto(Drawable other) => Transformation.Make($"{Name}.{nameof(TurnInto)}", this, other);
 

@@ -45,7 +45,9 @@ scene.Play(x.To(2).Over(4));
 scene.Preview();
 ```
 
-`dot.Center = (x, 0)` reads `x` once, and `Bind` goes on reading it until `dot.Unbind()`. It works for the camera too: `scene.Camera.Bind(c => c.Center = dot.Center)`. For a shape that has to be drawn again each time, such as the area under a curve up to `x`, there is `scene.Live(() => ...)`.
+`dot.Center = (x, 0)` reads `x` once, and `Bind` goes on reading it until `dot.Unbind()`. It works for the camera too: `scene.Camera.Bind(c => c.Center = dot.Center)`. A height grows from the middle, so a bar that stands on a line needs both: `bar.Bind(b => { b.Height = h; b.Center = (0, h / 2); })`.
+
+For a shape that has to be drawn again each time, such as the area under a curve up to `x`, there is `scene.Live(() => ...)`. Words from a function are one too, so they follow their numbers and have no `ChangeTo`.
 
 One thing can turn into another. Shapes bend, words keep the letters that both have, and groups go member by member:
 
@@ -66,7 +68,7 @@ scene.Play(circle.TurnInto(dots).Over(2), words.ChangeTo("five dots").Over(2));
 scene.Preview();
 ```
 
-After `square.TurnInto(circle)` the circle is on the scene and the square isn't. To keep the square, turn a copy: `square.Copy().TurnInto(circle)`. A `Text`, a `Curve` or a `Polygon` can also go on as the same object with `ChangeTo`, and an arrow to it stays with it.
+After `square.TurnInto(circle)` the circle is on the scene and the square isn't. To keep the square, turn a copy: `square.Copy().TurnInto(circle)`. To turn two things into one, put them in a group first: `scene.Group(a, b).TurnInto(c)`. A `Text`, a `Curve` or a `Polygon` can also go on as the same object with `ChangeTo`, and an arrow to it stays with it. An arrow to something that turns has to turn as well, in the same `Play`: `arrow.TurnInto(scene.Arrow(circle, target))`.
 
 A matrix applied to a plane, which takes along everything on it:
 

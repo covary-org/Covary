@@ -55,10 +55,16 @@ internal sealed class FollowingOrder(Drawable leader)
 
                 throw new InvalidOperationException(
                     $"The {follower.Description} is on the scene at {time} and follows the {leader.Description}, "
-                    + $"which {successor}. Let the {follower.Kind} go by then");
+                    + $"which {successor}. Let the {follower.Kind} go by then, or let it turn into another one in the "
+                    + "same Play");
             }
         }
     }
+
+    /// <summary>Whether something in a thing follows another one, also through others.</summary>
+    public static bool Follows(Drawable thing, Drawable other) => thing.Contents.Leaves
+        .SelectMany(leaf => FindLeaders(leaf, []))
+        .Any(leader => leader.Surroundings.Carriers.Contains(other));
 
     /// <summary>All that a thing follows, also through others, but for those that are known already.</summary>
     private static HashSet<Drawable> FindLeaders(Drawable follower, HashSet<Drawable> known)

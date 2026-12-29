@@ -1,4 +1,5 @@
 using Covary.Animate.Drawing;
+using Covary.Animate.Following;
 using Covary.Animate.Morphing;
 using Covary.Animate.Timeline;
 
@@ -46,6 +47,14 @@ internal sealed class Transformation
         {
             throw new ArgumentException(
                 $"The {first.Description} cannot turn into the {other.Description}, as one is in the other or on it",
+                nameof(other));
+        }
+
+        if (FollowingOrder.Follows(other, first))
+        {
+            throw new ArgumentException(
+                $"The {other.Description} follows what is to turn into it, and that is gone afterwards. Make it at a "
+                + "place of its own, without NextTo",
                 nameof(other));
         }
 
