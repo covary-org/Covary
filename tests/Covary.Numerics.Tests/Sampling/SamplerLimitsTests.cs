@@ -129,6 +129,54 @@ public class SamplerLimitsTests
     }
 
     [Fact]
+    public void Sample_WhenASpreadIsBelowTheGapBetweenDoubles_Throws()
+    {
+        // no start could be anywhere but at the guess
+        foreach (var (name, sample) in Samplers)
+            foreach (var initial in new[] { 1e-6, -1, 1e6, -1e6, 1.7e9 })
+            {
+                var gap = Math.BitIncrement(Math.Abs(initial)) - Math.Abs(initial);
+                Draws WithSpread(double gaps, double lower) => sample(
+                    p => new(-Math.Pow((p[0] - initial) / gap / 1e3, 2) / 2, [-(p[0] - initial) / gap / gap / 1e6]),
+                    [initial], [gaps * gap], lower: [lower]);
+
+                Assert.Equal(400, WithSpread(1.01, None).Values(p => p[0]).Length);
+                foreach (var lower in new[] { None, initial - 1e4 * gap })
+                {
+                    var error = Assert.Throws<ArgumentException>("initialSpread", () => WithSpread(0.99, lower));
+                    Assert.Contains("start in the same place", error.Message);
+                }
+            }
+
+        // beside 0 every spread is wide enough
+        Assert.All(Samplers, x => Assert.Equal(400, x.Sample(
+            p => new(-p[0] * p[0] / 2, [-p[0]]), [0], [1e-6]).Values(p => p[0]).Length));
+    }
+
+    [Fact]
+    public void Sample_WhenAStartFallsBeyondALimit_StillBegins()
+    {
+        // e^-x for each of 40 unknowns above 0. One in six starts of each falls below 0, so all 40 are above it in
+        // 1 of 1,000. And flat between two limits, with a spread that is up to 1e300 times as wide
+        foreach (var (_, sample) in Samplers)
+            foreach (var unit in Units)
+            {
+                double[] units = [.. Enumerable.Repeat(unit, 40)];
+                var many = sample(
+                    p => new(-p.ToArray().Sum() / unit, Vector<double>.Create(40, _ => -1 / unit)), units, units,
+                    lower: new double[40]);
+                Assert.All(many.Values(p => p.ToArray().Min()), x => Assert.True(x > 0));
+
+                foreach (var spread in new[] { 0.1, 10, 1e6, 1e300 })
+                {
+                    var flat = sample(
+                        _ => new(0, [0]), [2.5 * unit], [spread * unit], lower: [2 * unit], upper: [3 * unit]);
+                    Assert.All(flat.Values(p => p[0] / unit), x => Assert.InRange(x, 2, 3));
+                }
+            }
+    }
+
+    [Fact]
     public void Sample_WhenListsOrCountsDoNotFit_NamesTheArgument()
     {
         foreach (var (_, sample) in Samplers)

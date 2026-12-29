@@ -49,7 +49,7 @@ public static class Metropolis
     /// </param>
     /// <remarks>
     /// Suits up to about 30 unknowns, and Nuts is faster from about 10. The density is never asked for a value on a
-    /// limit, or beyond it.
+    /// limit, or beyond it. A chain whose start falls beyond a limit begins at its mirror image inside.
     /// <para>
     /// With flat priors and only about three readings, the ends of a range can come out too close to the middle, and
     /// nothing shows it. Give the deviation a prior that makes values far above the spread of the readings unlikely,

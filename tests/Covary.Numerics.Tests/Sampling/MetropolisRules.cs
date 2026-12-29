@@ -110,8 +110,8 @@ public class MetropolisRules
         var moves = draws.Where((x, k) => k == 0 || !Same(x, draws[k - 1])).ToArray();
         var steps = new List<Step>();
 
-        // each draw is one step, also a refused one, and LogDensity never sees a step onto a limit. So there are no
-        // more places left than draws. An earlier place can be the same, as doubles next to a limit are few
+        // each draw is one step, also a refused one, and LogDensity sees all but those too far for a double. So there
+        // are no more places left than draws. An earlier place can be the same, as doubles next to a limit are few
         var earliest = Math.Max(0, tried.Count - (draws.Length - begin));
         var first = tried.FindIndex(earliest, place => Same(place.X, draws[begin]));
         Assert.True(first >= 0, "The draws are not the places of the last steps, one for each");
@@ -134,7 +134,7 @@ public class MetropolisRules
     // that is the density of y, such as log(x), which is the one of x times dx / dy
     private static void AddAcceptance(Bias bias, Step[] steps)
     {
-        foreach (var step in steps)
+        foreach (var step in steps.Where(step => !step.Here.IsNextToALimit && !step.There.IsNextToALimit))
         {
             var probability = Math.Exp(Math.Min(0, step.There.LogFreeDensity - step.Here.LogFreeDensity));
             var (error, variance) = ((step.IsAccepted ? 1 : 0) - probability, probability * (1 - probability));
@@ -247,6 +247,8 @@ public class MetropolisRules
             }
 
             LogFreeDensity = logDensity + LogWidth;
+            IsNextToALimit = Enumerable.Range(0, x.Length).Any(i =>
+                x[i] == Math.BitIncrement(target.Lower[i]) || x[i] == Math.BitDecrement(target.Upper[i]));
         }
 
         public KnownTarget Target { get; }
@@ -258,6 +260,11 @@ public class MetropolisRules
 
         /// <summary>The log density of y.</summary>
         public double LogFreeDensity { get; }
+
+        /// <summary>
+        /// Whether x is the last double before a limit. All y further down are rounded to it, so x does not tell y.
+        /// </summary>
+        public bool IsNextToALimit { get; }
 
         public double[] Uniforms => _uniforms.Value;
         public bool IsFarOut => Uniforms.Any(u => Math.Abs(u - 0.5) > 0.499);
