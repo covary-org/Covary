@@ -15,30 +15,53 @@ scene.Wait();
 scene.Preview();
 ```
 
-`Preview` opens the film in your browser, with a bar to drag. The space bar plays it, and the arrow keys go one picture on or back. The picture is 16 units wide and 9 high, with (0, 0) in the middle, and times are in seconds.
+`Preview` opens the film in your browser. The space bar plays it, the arrow keys go one picture on or back, and there is a bar to drag. The picture is 16 units wide and 9 high, with (0, 0) in the middle. Times are in seconds, and angles in radians.
 
-A film can be a single file, `film.cs`. The package isn't on NuGet yet, so for now its first line has to lead to a clone of this repository:
+The package isn't on NuGet yet. For now, clone this repository and begin a file such as `film.cs` with the way to it:
 
 ```
 #:project ../Covary/src/Covary.Animate
 ```
 
-Start it with `dotnet watch film.cs`. Each time you save, the page shows the new film at the second where you were. `dotnet watch` may warn that a change to top-level code has no effect until you restart (ENC0118), but `Preview` runs the script again, so it does.
+Start it with `dotnet watch film.cs`. Each time you save the file, the page shows the new film at the second where you were. `dotnet watch` may warn that a change has no effect until you restart (ENC0118). You can ignore that, because `Preview` runs the script again.
 
-When the film is done, put `scene.Save("film.mp4")` before the preview, or in its place. The ending says what is written:
+## Boxes and arrows
 
-| Path | What you get |
-| --- | --- |
-| `film.mp4` | A video that plays nearly everywhere |
-| `film.webm` | A video for a web page |
-| `film.mov` | ProRes 4444 with nothing behind the shapes, to lay over something else in a video editor. These files are large |
-| `film/` | A folder with a PNG file for each picture |
+Things can follow others. An arrow between two boxes stays with them, and so does a label:
 
-It has 1080 rows of pixels and 60 pictures a second, unless you say otherwise: `scene.Save("film.mp4", height: 720, framesPerSecond: 30)`. The videos need [ffmpeg](https://ffmpeg.org), which isn't part of the package. On a Mac you get it with `brew install ffmpeg`, on Windows with `winget install ffmpeg`, and on Linux from your package manager.
+```csharp
+using Covary.Animate;
+using Covary.Animate.Shapes;
+using static Covary.Animate.SceneColor;
 
-If you speak over the film, name each part with its line: `scene.Mark("shear", "Everything slides to the right.")`. Then `scene.SaveClips("clips")` writes `shear.mp4` and one like it for every other mark, and `script.txt` with the times and the lines.
+var scene = new Scene();
+var boxes = scene.Row((0, 0), [Box("browser"), Box("server"), Box("database")], gap: 2);
+var there = scene.Arrow(boxes[0], boxes[1]);
+var further = scene.Arrow(boxes[1], boxes[2]);
 
-A number that changes, and what follows from it:
+scene.Play(Animation.Staggered(0.3, boxes.Members.Select(box => box.FadeIn())));
+scene.Play(there.Grow(), further.Grow().After(0.5));
+scene.Play(boxes[1].MoveBy((0, 2)), boxes[1].Recolor(Rust));
+scene.Play(scene.Camera.ZoomTo(boxes[1], margin: 1));
+
+scene.Preview();
+
+Rectangle Box(string name)
+{
+    var box = scene.Rectangle((0, 0), width: 3, height: 1.2, Blue);
+    box.Label(name, Side.Inside);
+
+    return box;
+}
+```
+
+Making a shape needs only `using Covary.Animate`. To write the name of its type, as in the last method, add `Covary.Animate.Shapes`, or `Covary.Animate.Graphs` for `Axes`, `Graph` and `Bars`.
+
+`Row`, `Column` and `Table` put things in their places once, and each of them can move freely after that. `NextTo` keeps a thing beside another until you call `Unbind`.
+
+## Numbers that change
+
+A `Number` changes over time, and other things can be worked out from it:
 
 ```csharp
 using Covary.Animate;
@@ -58,11 +81,11 @@ scene.Play(x.To(2).Over(4));
 scene.Preview();
 ```
 
-`dot.Center = (x, 0)` reads `x` once, and `Bind` goes on reading it until `dot.Unbind()`. It works for the camera too: `scene.Camera.Bind(c => c.Center = dot.Center)`. A height grows from the middle, so a bar that stands on a line needs both: `bar.Bind(b => { b.Height = h; b.Center = (0, h / 2); })`.
+`dot.Center = (x, 0)` reads `x` once. `Bind` goes on reading it until `dot.Unbind()`, and works for the camera too: `scene.Camera.Bind(c => c.Center = dot.Center)`. If a shape has to be made again for each picture, such as a polygon whose number of corners changes, use `scene.Live(() => ...)`.
 
-For a shape that has to be drawn again each time, such as the area under a curve up to `x`, there is `scene.Live(() => ...)`. Words from a function are one too, so they follow their numbers and have no `ChangeTo`.
+## One thing into another
 
-One thing can turn into another. Shapes bend, and words keep the letters that both have:
+`TurnInto` bends one shape into another. Between two texts, the letters that both have go to their new places:
 
 ```csharp
 using Covary.Animate;
@@ -81,13 +104,13 @@ scene.Play(circle.TurnInto(dots).Over(2), words.ChangeTo("five dots").Over(2));
 scene.Preview();
 ```
 
-After `square.TurnInto(circle)` the circle is on the scene and the square isn't. To keep the square, turn a copy: `square.Copy().TurnInto(circle)`. Several things turn into one with `new Drawable[] { a, b }.TurnInto(c)`, also if they are members of groups: `rows.Select(row => row.Members[0]).TurnInto(tile)`.
+After `square.TurnInto(circle)` the circle is on the scene and the square isn't. To keep the square, turn a copy: `square.Copy().TurnInto(circle)`. Several things turn into one with `new Drawable[] { a, b }.TurnInto(c)`. With `ChangeTo`, a text, a curve or a polygon stays the same object, so an arrow to it stays too.
 
-Groups whose members are alike, such as two rows of cards, go member by member in order. If one has more, several go to one, and members that say the same go to each other. Otherwise words go to words, closed shapes to closed shapes, and lines and arrows to lines and arrows, and several can go into one or come out of it. What has no partner of its own kind goes to something that has none either, as a word goes to a circle, or fades where it is.
+In two groups with alike members, such as two rows of cards, each member goes to the one in its place. Otherwise words go to words, closed shapes to closed shapes, and lines to lines. Whatever finds no partner fades.
 
-A `Text`, a `Curve` or a `Polygon` can also go on as the same object with `ChangeTo`, and an arrow to it stays with it. An arrow to something that turns has to turn as well, in the same `Play`: `arrow.TurnInto(scene.Arrow(circle, target))`.
+## Text
 
-`Row`, `Column` and `Table` put things in their places once, and give a group whose members can move freely after that. Words can be taken out of a text, to be coloured, moved, framed or turned into something, while the rest stays:
+Words can be taken out of a text, to be coloured, moved or turned into something, while the rest stays:
 
 ```csharp
 using Covary.Animate;
@@ -115,9 +138,11 @@ foreach (var (row, word) in new[] { (1, "red"), (2, "blue") })
 scene.Preview();
 ```
 
-If a word is there several times, `text["the", 1]` is the second. `NextTo` keeps a thing beside another, whatever that does, until `Unbind` lets it go.
+If a word is there several times, `text["the", 1]` is the second. A line break in the text, `\n`, starts a new line.
 
-A thing can go along a curve or any other path, and leave a trail:
+## Paths
+
+A thing can go along any path, and leave a trail:
 
 ```csharp
 using Covary.Animate;
@@ -135,9 +160,11 @@ scene.Play(
 scene.Preview();
 ```
 
-For a curve it is `dot.MoveAlong(curve.At)`, and `scene.Arc(center, radius, from, to)` is a part of a circle. The dot has to be at the start of it already.
+The path is a function of t from 0 to 1, and the thing has to be at its start already. For a curve or an `Arc` it is `dot.MoveAlong(curve.At)`.
 
-Axes with numbers, a graph, and its tangent, which follows a number:
+## Graphs and charts
+
+A graph on numbered axes, and its tangent, which follows a number:
 
 ```csharp
 using Covary.Animate;
@@ -160,29 +187,32 @@ scene.Play(graph.ChangeTo(Math.Cos), graph.Recolor(Green));
 scene.Preview();
 ```
 
-What is made on axes is in their coordinates, goes along with them, and is cut off at their edges. `axes.ZoomTo` goes to other limits. A point on axes is another place on the scene, so `scene.Dot(graph.At(2))` throws: write `axes.Dot(graph.At(2))`, or `axes.ToScene(graph.At(2))` for the point of the scene. After a sum, as in `graph.At(2) + (0, 1)`, nothing can notice that any more.
+Whatever you make on axes is in their coordinates, goes along with them, and is cut off at their edges. So a point on axes is another place on the scene, and `scene.Dot(graph.At(2))` throws. Write `axes.Dot(graph.At(2))`, or `axes.ToScene(graph.At(2))` for the point of the scene.
 
-Bars go to other heights in the same way, and each is a thing of its own:
+Each bar of a chart is a thing of its own, with its own height, colour and label:
 
 ```csharp
 using Covary.Animate;
 using static Covary.Animate.SceneColor;
 
 var scene = new Scene();
-var axes = scene.Axes(x: (-0.6, 3.6), y: (0, 50), width: 9, height: 6, yLabel: "percent",
-    xNames: ["bus", "train", "bicycle", "on foot"]);
-var bars = axes.Bars([0, 1, 2, 3], [32, 41, 9, 18]);
+var axes = scene.Axes(x: (-0.6, 3.6), y: (0, 100), width: 10, height: 6, yLabel: "% of the air",
+    xNames: ["nitrogen", "oxygen", "argon", "carbon dioxide"]);
+var title = scene.Text((0, 4), "Earth", font: Font.Bold);
+var bars = axes.Bars([0, 1, 2, 3], [78.1, 20.9, 0.9, 0.04]);
+foreach (var bar in bars.Members) bar.Label(() => $"{bar.Height:F1}");
 
-scene.Play(axes.Draw(), Animation.Staggered(0.3, bars.Members.Select(bar => bar.Draw())));
-scene.Play(bars.ChangeTo([20, 24, 35, 21]).Over(2));
-scene.Play(bars.Members[2].Change(bar => bar.Fill = Rust));
-bars.Members[2].Label("35");
+scene.Play(axes.Draw(), title.FadeIn(), Animation.Staggered(0.3, bars.Members.Select(bar => bar.Draw())));
 scene.Wait();
+scene.Play(bars.ChangeTo([2.6, 0.2, 1.9, 95.1]).Over(2), title.ChangeTo("Mars"));
+scene.Play(bars.Members[3].Recolor(Rust));
 
 scene.Preview();
 ```
 
-A matrix applied to a plane, which takes along everything on it:
+## Matrices
+
+A matrix applied to a plane takes along everything on it:
 
 ```csharp
 using Covary.Animate;
@@ -196,29 +226,55 @@ var j = plane.Arrow((0, 1), Rust);
 
 scene.Play(plane.Draw());
 scene.Play(i.Grow(), j.Grow().After(0.5));
-scene.Mark("shear");
+scene.Mark("shear", "Everything slides to the right.");
 scene.Play(plane.Apply(Matrix<double>.From([[1, 1], [0, 1]])).Over(3));
 
 scene.Preview();
 ```
 
-To write the name of a shape, as in `List<Rectangle>` or a method that gives a `Group`, add `using Covary.Animate.Shapes`, and `using Covary.Animate.Graphs` for `Axes`, `Graph` and `Bars`. Making shapes works without it.
+`Mark` gives a moment a name, which the preview shows on its bar with the line to be spoken there. The line can be left out. For something longer, see [half a minute about determinants](https://github.com/covary-org/Covary/blob/main/examples/Determinant/Program.cs).
 
-A `Mark` gives a moment a name, and shows up on the bar. For something longer, see [half a minute about determinants](https://github.com/covary-org/Covary/blob/main/examples/Determinant/Program.cs).
+## Save a film
+
+Put `scene.Save("film.mp4")` before the preview, or in its place. The ending says what is written:
+
+| Path | What you get |
+| --- | --- |
+| `film.mp4` | A video that plays nearly everywhere |
+| `film.webm` | A video for a web page |
+| `film.mov` | ProRes 4444 with nothing behind the shapes, to lay over something else in a video editor. These files are large |
+| `film/` | A folder with a PNG file for each picture |
+
+It has 1080 rows of pixels and 60 pictures a second, unless you say otherwise: `scene.Save("film.mp4", height: 720, framesPerSecond: 30)`. The videos need [ffmpeg](https://ffmpeg.org), which isn't part of the package. On a Mac you get it with `brew install ffmpeg`, on Windows with `winget install ffmpeg`, and on Linux from your package manager.
+
+`scene.SaveClips("clips")` writes one video from each mark to the next, such as `shear.mp4`, and `script.txt` with the times and the lines to speak.
+
+## If something doesn't show
+
+- A shape that was only made isn't in the film yet. `scene.Add(shape)` shows it at once, and `Draw`, `Grow` or `FadeIn` in `scene.Play` bring it in.
+- `double y = x * x` and `$"x = {x}"` keep the value of that moment. Give a function, as in `scene.Text((0, 0), () => $"x = {x:F1}")`.
+- Text that is wider than the picture is cut. Make it smaller with `size`, or break the line.
+
+## What there is
 
 | To | Use |
 | --- | --- |
 | Make shapes | `Dot`, `Segment`, `Arrow`, `Circle`, `Rectangle`, `Polygon`, `Curve`, `Arc`, `Trail` |
-| Draw on axes or a plane | `Axes`, `Function`, `FillUnder`, `FillBetween`, `Bars`, `Scatter`, `Contours`, `VectorField`, `SlopeField` |
-| Write words | `Text`, `Label`, `text["word"]` for a part of them, and `font: Font.Bold` or `Font.Code` |
-| Put things together | `Group`, `Row`, `Column`, `Table`, `NextTo`, `Plane`, and `Rectangle` round one or several things |
+| Draw on axes or a plane | `Axes`, `Plane`, `Function`, `FillUnder`, `FillBetween`, `Bars`, `Scatter`, `Contours`, `VectorField`, `SlopeField` |
+| Write words | `Text`, `Label`, `text["word"]`, and `font: Font.Bold` or `Font.Code` |
+| Put things together | `Group`, `Row`, `Column`, `Table`, `NextTo`, and `Rectangle` round one or several things |
 | Put one behind another | `OnLayer(-1)` in the line that makes it |
 | Bring them in, and take them away | `Draw`, `Grow`, `FadeIn`, `FadeOut`, `Erase`, or `Add` and `Remove` at once |
-| Move and change them | `MoveTo`, `MoveBy`, `MoveAlong`, `Rotate`, `ScaleBy`, `FadeTo`, `Recolor`, `Pulse`, `Change` |
-| Turn one into another | `TurnInto`, and `ChangeTo` for a `Text`, a `Curve`, a `Polygon`, a graph, an area or bars |
+| Clear the scene | `scene.Play(scene.Shown.Select(it => it.FadeOut()))` |
+| Move and change them | `MoveTo`, `MoveBy`, `MoveAlong`, `Rotate`, `ScaleBy`, `FadeTo`, `Recolor`, `Pulse`, and `Change(c => c.Radius = 3)` for any property |
+| Turn one into another | `TurnInto`, and `ChangeTo` for a text, a curve, a polygon, a graph, an area or bars |
 | Follow a value | `Number`, `Bind`, `Unbind`, `Live` |
-| Say when | `Play`, `Start`, `Wait`, `WaitFor`, and `Over(2)`, `After(1)` and `With(Easing.Linear)` on an animation |
-| Choose colours | `Blue`, `Red`, `Ink` and the others of `SceneColor`, `WithOpacity`, and `new Scene(Theme.Paper)` for a light page |
+| Say when | `Play`, `Start`, `Wait`, `WaitFor`, and `Over(2)` and `After(1)` on an animation |
+| Play several | `Animation.Together`, `InTurn`, `Staggered` |
+| Change the speed on the way | `With(Easing.Linear)`, or `SpeedUp`, `SlowDown`, `ThereAndBack`, and `Smooth`, which it is if you say nothing |
+| Choose colours | `Blue`, `Apricot`, `Green`, `Rust`, `Red`, `Ink`, `Quiet`, `Faint` and `Background` of `SceneColor`, `FromHex("#3366cc")`, `WithOpacity(0.5)` |
+| Choose a theme | `new Scene(Theme.Paper)` is dark on a light page. `Theme.Night` is the other way round, and the default |
 | Look closer | `Camera.ZoomTo`, `Camera.Reset`, and `ZoomTo` of axes |
-| Save it | `Save`, `SaveClips` |
 | Get one picture, or one value | `PictureAt(2.5).ToPng()`, `PictureAt(2.5).ToSvg()`, `scene.At(2.5, () => dot.Center)` |
+
+The letters are those of the fonts Inter and JetBrains Mono, which are under the SIL Open Font License. The rest is under the MIT license.
