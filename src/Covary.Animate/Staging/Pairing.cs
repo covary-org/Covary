@@ -40,12 +40,12 @@ internal static class Pairing
                     k => Pair([.. some.Select(members => members[k])], [.. others.Select(members => members[k])]));
             }
 
+            // otherwise a single group is taken apart, until there is none
+            if (some is not [{ Length: > 0 }] && others is not [{ Length: > 0 }]) return [(mine, its)];
             if (some is [{ Length: > 0 } only]) from = only;
             if (others is [{ Length: > 0 } single]) to = single;
 
-            return from.Length > 1 && to.Length > 1
-                ? Morph.Share(from, to).SelectMany(both => Pair(both.From, both.To))
-                : [(mine, its)];
+            return Morph.Share(from, to).SelectMany(both => Pair(both.From, both.To));
         }
 
         Drawable[][] MembersOf(Drawable[] all) =>

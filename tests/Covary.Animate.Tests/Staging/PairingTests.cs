@@ -24,6 +24,17 @@ public class PairingTests
     }
 
     [Fact]
+    public void Of_ForARowWithOnlyOneCardInIt_TakesThatForTheCard()
+    {
+        var (row, one) = (_scene.Group(Card(0), Card(1)), _scene.Group(Card(5)));
+
+        Assert.Equal("0.0+1.0>5.0 0.1+1.1>5.1", Describe(row, one));
+        Assert.Equal("5.0>0.0+1.0 5.1>0.1+1.1", Describe(one, row));
+
+        Group Card(int x) => _scene.Group(_scene.Rectangle((x, 0), 1, 1), _scene.Text((x, 1), "word"));
+    }
+
+    [Fact]
     public void Of_ForPiecesOfAFormula_KeepsThemTogether()
     {
         var (first, second) = (Words(0, 1, 2), _scene.Group(Words(3), Words(4, 5)));
