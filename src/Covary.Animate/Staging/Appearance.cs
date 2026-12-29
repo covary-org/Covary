@@ -24,9 +24,6 @@ internal readonly record struct Appearance(
     Transformation? TurnsInto = null,
     Transformation? ComesFrom = null)
 {
-    // the shapes are nearly in their places by then
-    private const double TimeWithoutLabels = 0.7;
-
     public static Appearance Gone => default;
 
     /// <summary>Whether it is there and neither comes nor goes.</summary>
@@ -39,7 +36,7 @@ internal readonly record struct Appearance(
     public static Appearance InFull(Arrival arrival) => new(IsThere: true, arrival, Opacity: 1, Drawn: 1, Grown: 1);
 
     /// <summary>
-    /// What a thing in full looks like when a pen has drawn a part of it. This and the next three are ways to come in
+    /// What a thing in full looks like when a pen has drawn a part of it. This and the next two are ways to come in
     /// and, backwards, to go.
     /// </summary>
     public static Appearance DrawPart(Appearance full, double fraction, Drawable root) =>
@@ -47,13 +44,6 @@ internal readonly record struct Appearance(
 
     public static Appearance FadePart(Appearance full, double fraction) =>
         full with { Opacity = Easing.WithoutRounding(fraction) };
-
-    /// <summary>
-    /// For a label of only one of two things that turn into each other. It comes last or, backwards, goes first, so it
-    /// is not in the open for long.
-    /// </summary>
-    public static Appearance FadeLate(Appearance full, double fraction) =>
-        FadePart(full, Math.Clamp((fraction - TimeWithoutLabels) / (1 - TimeWithoutLabels), 0, 1));
 
     /// <summary>Its size is that part of the full one, about the point that it grows from, or its group does.</summary>
     public static Appearance GrowPart(Appearance full, double fraction, Drawable root) =>
@@ -70,8 +60,15 @@ internal readonly record struct Appearance(
     }
 }
 
-/// <summary>When something came in, and its place from the back to the front.</summary>
-internal readonly record struct Arrival(Moment Time, Rank Rank);
+/// <summary>When something came in.</summary>
+/// <param name="Time">When it did.</param>
+/// <param name="Rank">Its place from the back to the front among all that has come in.</param>
+/// <param name="Origin">What it is a copy of, if it is one that lay on the original when it was made.</param>
+internal readonly record struct Arrival(Moment Time, Rank Rank, Origin? Origin = null)
+{
+    /// <summary>Its place from the back to the front now, which for a copy goes by where it is.</summary>
+    public Rank Place => Origin is { } origin ? origin.PlaceOf(Rank, origin.IsClear) : Rank;
+}
 
 /// <summary>
 /// A place from the back to the front within a layer: what came in later is further to the front. What another thing

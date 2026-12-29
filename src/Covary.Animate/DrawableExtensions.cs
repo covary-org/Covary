@@ -44,6 +44,21 @@ public static class DrawableExtensions
     }
 
     /// <summary>
+    /// Turns several things into one that is not on the scene yet, as if they were a group:
+    /// <c>rows.Select(row => row.Members[0]).TurnInto(tile)</c>. They can be members of groups, whose others stay.
+    /// </summary>
+    /// <remarks>
+    /// The rules of <see cref="Drawable.TurnInto"/> hold for each. Throws if there are none, if one comes twice or is
+    /// in or on another, if one is a label, or if they are on different canvases.
+    /// </remarks>
+    public static Animation TurnInto(this IEnumerable<Drawable> drawables, Drawable other)
+    {
+        ArgumentNullException.ThrowIfNull(drawables);
+
+        return Transformation.Make(nameof(TurnInto), Transformation.CheckTogether([.. drawables]), other);
+    }
+
+    /// <summary>
     /// Puts it beside something and keeps it there, whatever that does, until Unbind lets it go. Unlike a Label it
     /// comes and goes by itself. The gap is in units of the scene, and there is none inside. Throws if the target
     /// follows it already.
@@ -89,7 +104,9 @@ public static class DrawableExtensions
     /// That of a group has copies of the members, one of something with labels has copies of those, and that of a plane
     /// is only the grid. What the original has been told to do goes on without the copy, and so does a Pulse. A copy of
     /// something that is bound has the values of this moment and is not bound. A copy of one member of a group is in no
-    /// group, so it has the size, the opacity and the layer that the member has with its group.
+    /// group, so it has the size, the opacity and the layer that the member has with its group. A copy is seen as soon
+    /// as it or the original changes: right on top of that at first, and in front of everything once it is clear of its
+    /// place.
     /// </remarks>
     public static T Copy<T>(this T drawable) where T : Drawable
     {

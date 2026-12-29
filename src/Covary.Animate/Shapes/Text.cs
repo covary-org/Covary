@@ -160,8 +160,7 @@ public sealed class Text : Shape
     internal Part TakeOut(Excerpt excerpt, Moment takenAt)
     {
         var all = AllLetters;
-        var others = Enumerable.Range(0, all.Parts.Count).Except(excerpt.Numbers).ToHashSet();
-        var letters = all.Without(others) with
+        var letters = all.Only(excerpt.Numbers) with
         {
             Box = excerpt.Box,
             InWhole = new LettersInWhole(this, excerpt.Numbers, all.Parts.Count),
@@ -220,7 +219,7 @@ public sealed class Text : Shape
         var all = AllLetters;
         int[] left = [.. Enumerable.Range(0, all.Parts.Count).Where(number => !taken.Contains(number))];
 
-        return all.Without(taken) with { InWhole = new LettersInWhole(this, left, all.Parts.Count), Words = all.Words };
+        return all.Only(left) with { InWhole = new LettersInWhole(this, left, all.Parts.Count), Words = all.Words };
     }
 
     private Wording Mix(Wording from, Wording to, double fraction) => fraction switch

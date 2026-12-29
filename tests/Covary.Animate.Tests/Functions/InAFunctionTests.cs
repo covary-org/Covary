@@ -186,6 +186,7 @@ public class InAFunctionTests
         ("DrawableExtensions.Bind", () => _dot.Bind(dot => dot.Radius = 1)),
         ("DrawableExtensions.Copy", () => _dot.Copy()),
         ("DrawableExtensions.Copy", () => _hiddenLabel.Copy()),
+        ("DrawableExtensions.TurnInto", () => new[] { _dot }.TurnInto(_hidden)),
         ("DrawableExtensions.NextTo", () => _dot.NextTo(_text, Side.Left)),
         ("DrawableExtensions.OnLayer", () => _dot.OnLayer(2)),
         ("CanvasExtensions.Group", () => _scene.Group(_hidden)),

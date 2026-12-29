@@ -62,7 +62,7 @@ scene.Preview();
 
 For a shape that has to be drawn again each time, such as the area under a curve up to `x`, there is `scene.Live(() => ...)`. Words from a function are one too, so they follow their numbers and have no `ChangeTo`.
 
-One thing can turn into another. Shapes bend, words keep the letters that both have, and groups go member by member:
+One thing can turn into another. Shapes bend, and words keep the letters that both have:
 
 ```csharp
 using Covary.Animate;
@@ -81,7 +81,11 @@ scene.Play(circle.TurnInto(dots).Over(2), words.ChangeTo("five dots").Over(2));
 scene.Preview();
 ```
 
-After `square.TurnInto(circle)` the circle is on the scene and the square isn't. To keep the square, turn a copy: `square.Copy().TurnInto(circle)`. To turn two things into one, put them in a group first: `scene.Group(a, b).TurnInto(c)`. A `Text`, a `Curve` or a `Polygon` can also go on as the same object with `ChangeTo`, and an arrow to it stays with it. An arrow to something that turns has to turn as well, in the same `Play`: `arrow.TurnInto(scene.Arrow(circle, target))`.
+After `square.TurnInto(circle)` the circle is on the scene and the square isn't. To keep the square, turn a copy: `square.Copy().TurnInto(circle)`. Several things turn into one with `new Drawable[] { a, b }.TurnInto(c)`, also if they are members of groups: `rows.Select(row => row.Members[0]).TurnInto(tile)`.
+
+Groups whose members are alike, such as two rows of cards, go member by member in order. Otherwise words go to words, closed shapes to closed shapes, and lines and arrows to lines and arrows, and several can go into one or come out of it. What has no partner of its own kind goes to something that has none either, as a word goes to a circle, or fades where it is.
+
+A `Text`, a `Curve` or a `Polygon` can also go on as the same object with `ChangeTo`, and an arrow to it stays with it. An arrow to something that turns has to turn as well, in the same `Play`: `arrow.TurnInto(scene.Arrow(circle, target))`.
 
 `Row`, `Column` and `Table` put things in their places once, and give a group whose members can move freely after that. Words can be taken out of a text, to be coloured, moved, framed or turned into something, while the rest stays:
 

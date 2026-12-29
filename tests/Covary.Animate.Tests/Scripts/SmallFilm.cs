@@ -4,6 +4,7 @@ using Covary.Animate.Graphs;
 using Covary.Animate.Shapes;
 using Covary.Numerics.LinearAlgebra;
 using static System.FormattableString;
+using Group = Covary.Animate.Shapes.Group;
 
 namespace Covary.Animate.Tests.Scripts;
 
@@ -23,6 +24,8 @@ internal sealed partial record SmallFilm(
     Text Saying,
     Segment Ray,
     Drawable Spare,
+    Group Rows,
+    Drawable Twin,
     Curve Bend,
     Axes Axes,
     Graph Graph,
@@ -56,6 +59,8 @@ internal sealed partial record SmallFilm(
         var pair = scene.Group(tied, scene.Dot((3, 3)));
         var ray = scene.Segment((5, 0), (6, 0)).Bind(it => it.To = tied.Center);
         var spare = scene.Group(scene.Text((5, 2), "words"), scene.Rectangle((5, 0), 2, 1), scene.Dot((6, 1)));
+        var rows = scene.Group(Enumerable.Range(0, 3).Select(k => scene.Group(
+            scene.Rectangle((-6, k), 1, 0.5), scene.Text((-6, k), new[] { "word", "two words", "a" }[k]))));
         var bend = scene.Curve([(2, 3), (3, 4), (4, 3)]);
         var axes = scene.Axes((0, 2), (0, 4), center: (-4, -2), width: 3, height: 2);
         var graph = axes.Function(t => t * x);
@@ -66,11 +71,12 @@ internal sealed partial record SmallFilm(
         scene.Add(plane, onPlane, saying, dot, spot, outer, live, below, line, note, count, pair, ray, bend, trail);
         scene.Add(scene.Arrow(dot, spot), scene.Rectangle([word, spot], margin: 0.1));
         scene.Add(scene.Arrow(tied, live));
+        var twin = box.Copy();
 
         return new SmallFilm(
-            scene, x, plane, line, box, hidden, note, saying, ray, spare, bend, axes, graph, bars,
+            scene, x, plane, line, box, hidden, note, saying, ray, spare, rows, twin, bend, axes, graph, bars,
             [
-                dot, spot, label, circle, word, box, inner, outer, plane, onPlane, axes, graph, bars, name,
+                dot, spot, label, circle, word, box, twin, inner, outer, plane, onPlane, axes, graph, bars, name,
                 live, below, line, note, saying, part, trail, count, tied, pair, bend, ray,
             ]);
     });
@@ -92,6 +98,12 @@ internal sealed partial record SmallFilm(
         new((film, it, other, to, by) => it.TurnInto(film.Hidden)),
         new((film, it, other, to, by) => it.TurnInto(film.Spare)),
         new((film, it, other, to, by) => film.Hidden.TurnInto(film.Spare)),
+        new((film, it, other, to, by) => it.TurnInto(film.Rows)),
+        new((film, it, other, to, by) => film.Rows.TurnInto(film.Spare)),
+        new((film, it, other, to, by) => new[] { it, other }.TurnInto(film.Rows)),
+        new((film, it, other, to, by) => film.Rows.Members.TurnInto(film.Hidden)),
+        new((film, it, other, to, by) =>
+            Animation.Staggered(by, film.Twin.MoveBy(to), film.Twin.TurnInto(film.Hidden))),
         new((film, it, other, to, by) => film.Note.ChangeTo(by > 1 ? "not" : "a tone")),
         new((film, it, other, to, by) => film.Bend.ChangeTo(new[] { to, (by, 1), (0, by), (1, 1) })),
         new((film, it, other, to, by) => film.X.To(by)),

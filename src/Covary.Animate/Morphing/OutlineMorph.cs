@@ -25,7 +25,7 @@ internal sealed class OutlineMorph : PartialMorph
             new MeasuredLine(a.Points, a.IsClosed), new MeasuredLine(b.Points, b.IsClosed), a.IsOrdered, b.IsOrdered);
     }
 
-    public override IEnumerable<(int To, Piece Piece)> At(
+    public override IEnumerable<PieceOnTheWay> At(
         IReadOnlyList<Piece> from, IReadOnlyList<Piece> to, double fraction)
     {
         var (first, second) = (from[0], to[0]);
@@ -37,7 +37,7 @@ internal sealed class OutlineMorph : PartialMorph
         Piece whole = a.IsClosed
             ? new Area(points, fill, stroke)
             : new Line(points, stroke!.Value, Math.Max(0, double.Lerp(a.HeadSize, b.HeadSize, fraction)));
-        yield return (0, whole with
+        yield return new PieceOnTheWay(0, 0, whole with
         {
             Opacity = Math.Clamp(double.Lerp(first.Opacity, second.Opacity, fraction), 0, 1),
         });

@@ -307,15 +307,23 @@ public abstract class Drawable
 
     /// <summary>
     /// Turns it into something that is not on the scene yet. Afterwards that is there and this is not. Shapes bend into
-    /// each other, groups go member by member, and letters that two texts share go to their new places.
+    /// each other, and letters that two texts share go to their new places.
     /// </summary>
     /// <remarks>
+    /// <para>
+    /// Members of groups that are alike go to each other in order. Otherwise words, closed shapes, and lines and arrows
+    /// each go to their own kind, several into one if need be. What has none goes to something else that has none, or
+    /// fades where it is. A label counts as a member.
+    /// </para>
+    /// <para>
     /// Both can move and change meanwhile. What comes takes the place of this from the back to the front, on its own
     /// layer. To keep this one, turn a copy: <c>a.Copy().TurnInto(b)</c>. Throws if either is in or on the other, or if
     /// something that stays follows this, such as an arrow to it. That can turn into another arrow in the same Play. Of
     /// a network, turn the nodes, and let the edges fade out and in.
+    /// </para>
     /// </remarks>
-    public Animation TurnInto(Drawable other) => Transformation.Make($"{Name}.{nameof(TurnInto)}", this, other);
+    public Animation TurnInto(Drawable other) =>
+        Transformation.Make($"{Name}.{nameof(TurnInto)}", [this], other);
 
     /// <summary>
     /// Lets go of whatever it goes by: ends all that Bind has begun on it, and NextTo. It stays as it is now, where it
@@ -447,7 +455,7 @@ public abstract class Drawable
         });
 
     private Animation Leave(string name, Func<Appearance, double, Appearance> partly) =>
-        Stage.Animator.Make($"{Name}.{name}", timing => Stage.Cast.Leave(this, partly, timing), leaving: this);
+        Stage.Animator.Make($"{Name}.{name}", timing => Stage.Cast.Leave(this, partly, timing), leaving: [this]);
 
     // an easing can also be off by rounding
     private static double MixOpacities(double from, double to, double t) =>

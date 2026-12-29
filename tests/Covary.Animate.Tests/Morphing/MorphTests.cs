@@ -121,7 +121,7 @@ public class MorphTests
         var coming = new Morph([], spots).At([], spots, 0.25).ToArray();
         var going = new Morph(spots, []).At(spots, [], 0.25).ToArray();
 
-        Assert.Equal([(0, 0.25), (1, 0.25)], coming.Select(it => (it.To, it.Piece.Opacity)));
+        Assert.Equal<(int?, double)>([(0, 0.25), (1, 0.25)], coming.Select(it => (it.To, it.Piece.Opacity)));
         Assert.Equal([0.75, 0.75], going.Select(it => it.Piece.Opacity));
         Assert.Empty(new Morph([], []).At([], [], 0.5));
     }
@@ -158,7 +158,7 @@ public class MorphTests
     {
         var (first, second) = (Words("ab", (0, 0)), Words("ab", (2, 6), scale: 3));
 
-        var halfway = (Silhouette)Between(first, second, 0.5, at: 2);
+        var halfway = (Silhouette)Between(first, second, 0.5, at: 0);
 
         Assert.Equal(2, halfway.Place.Scale);
         for (var k = 0; k < 2; k++)
@@ -180,16 +180,115 @@ public class MorphTests
     }
 
     [Fact]
-    public void At_FromOneTextToSeveral_LetsItFadeWithTheLast()
+    public void At_WhenAWordStays_KeepsTheOthersAsFarFromItAsInTheirText()
     {
-        // each of the three has a shape under it, which is drawn over what belongs to the one before
+        var first = Words("spring", (-4, 2));
+        var second = Words("how much spring listens to each word", (0, 0), scale: 2);
+
+        foreach (var (from, to, fraction) in new[] { (first, second, 0.7), (second, first, 0.3) })
+        {
+            // all are the sentence, 1.7 times as large as the word, with the letters of "spring" from the 8th on
+            var now = new Morph([from], [to]).At([from], [to], fraction)
+                .Where(IsSeen).Select(it => (Silhouette)it.Piece).ToArray();
+            var spring = Assert.Single(now, it => it.Opacity == 1);
+            var start = spring.Place.Map(spring.Parts[0].Offset);
+            var rest = now.Where(it => it.Opacity < 1)
+                .SelectMany(it => it.Parts.Select(part => it.Place.Map(part.Offset)));
+
+            Near.Equal(
+                [.. second.Parts.Where((_, k) => k is < 7 or >= 13).Select(it => it.Offset - second.Parts[7].Offset)],
+                [.. rest.OrderBy(it => it.X).Select(it => (it - start) / 1.7)]);
+        }
+    }
+
+    [Fact]
+    public void At_WhenTwoWordsGoFromBetweenOthers_KeepsThemApart()
+    {
+        // both go along with the same letter, though each is closer to another one
+        var (first, second) = (Words("the big old clock", (0, 0)), Words("the clock", (3, 0)));
+
+        var going = new Morph([first], [second]).At([first], [second], 0.3).First();
+
+        Assert.Equal(6, ((Silhouette)going.Piece).Parts.Count);
+    }
+
+    [Theory]
+    [InlineData(false, 0.6)] // "no" is 1 below "yes", which has gone that far to the right, and 1 to the left of that
+    [InlineData(true, 0.0)]
+    public void At_ForTextsOnCards_LetsEachGoItsOwnWay(bool areOnShapes, double x)
+    {
+        Piece[] one = [Words("yes", (0, 0))];
+        Piece[] two = [Words("yes", (1, 0)), Words("no", (0, -1))];
+
+        var pieces = new Morph(one, two, areOnShapes).At(one, two, 0.6).Select(it => (Silhouette)it.Piece);
+
+        Assert.Equal(x - (areOnShapes ? 0 : 1), pieces.Single(it => it.Parts.Count == 2).Place.Center.X, 1e-9);
+    }
+
+    [Fact]
+    public void At_ForAShapeIntoALineAndAWord_BendsItIntoTheLine()
+    {
+        Piece[] square = [new Area([(0, 0), (1, 0), (1, 1), (0, 1)], SceneColor.Blue, null)];
+        Piece[] both = [Words("ab", (0, 0)), new Line([(3, 0), (5, 0)], Thin)];
+
+        // the word has not come in yet
+        var halfway = Assert.Single(new Morph(square, both).At(square, both, 0.5), IsSeen);
+
+        Assert.Equal((0, 1, "Area"), (halfway.From, halfway.To, KindOf(halfway)));
+
+        // of a word and a shape, it is also the shape that goes to a line
+        Piece[] card = [both[0], .. square];
+        var bent = Assert.Single(new Morph(card, both[1..]).At(card, both[1..], 0.5), IsSeen);
+        Assert.Equal((1, 0, "Area"), (bent.From, bent.To, KindOf(bent)));
+    }
+
+    [Fact]
+    public void At_ForALetterInTheSamePlaceOfAnotherText_CarriesItOnlyBetweenTwo()
+    {
+        // the b is in the middle of both, but of several texts nobody knows which it belongs to
+        Piece[] one = [Words("abc", (0, 0))];
+        Piece[] two = [Words("xbz", (3, 0)), Words("no", (0, 3))];
+
+        Assert.Equal([1, 0], new[] { two[..1], two }.Select(to =>
+            new Morph(one, to).At(one, to, 0.5).Where(IsSeen).Count(it => it.Piece.Opacity == 1)));
+    }
+
+    [Fact]
+    public void At_WhenOnlyAPartOfATextIsAlsoInAnother_TakesTheLettersOnlyOnce()
+    {
+        // "0.1" goes to "0.10", and "0.2" has only the "0." of that
+        Piece[] two = [Words("0.1", (0, 0)), Words("0.2", (2, 0))];
+        Piece[] one = [Words("0.10", (1, 1))];
+
+        var halfway = new Morph(two, one).At(two, one, 0.5).Select(it => (Silhouette)it.Piece);
+
+        Assert.Equal(3, halfway.Where(it => it.Opacity == 1).Sum(it => it.Parts.Count));
+    }
+
+    [Fact]
+    public void At_WhenAWordStaysInPart_KeepsItTogether()
+    {
+        var (first, second) = (Words("we were arriving", (0, 0)), Words("have arrived", (3, 0)));
+
+        // "ed" is next to the v as in the finished text
+        var pieces = new Morph([first], [second]).At([first], [second], 0.6).Where(IsSeen).ToArray();
+        var carried = pieces.Select(it => (Silhouette)it.Piece).Single(it => it.Opacity == 1);
+        var coming = pieces.Select(it => (Silhouette)it.Piece).Single(it => it.Parts.Count == 2);
+
+        var (v, e) = (carried.Place.Map(carried.Parts[^1].Offset), coming.Place.Map(coming.Parts[0].Offset));
+        Near.Equal(second.Parts[9].Offset - second.Parts[8].Offset, e - v);
+    }
+
+    [Fact]
+    public void At_FromOneTextToSeveral_LetsItFadeOnTheWayToTheOneInTheMiddle()
+    {
         var token = Words("token", (0, 0));
         Piece[] words = [Words("a", (-3, 0)), Words("b", (0, 1)), Words("c", (3, 0))];
 
-        var (to, piece) = new Morph([token], words).At([token], words, 0.1).First();
+        var (_, to, piece) = new Morph([token], words).At([token], words, 0.1).First();
 
-        Assert.Equal((2, 5), (to, ((Silhouette)piece).Parts.Count));
-        Near.Equal((0, 0.1), ((Silhouette)piece).Place.Center); // on its way to the one in the middle
+        Assert.Equal((1, 5), (to, ((Silhouette)piece).Parts.Count));
+        Near.Equal((0, 0.1), ((Silhouette)piece).Place.Center);
     }
 
     [Fact]
@@ -358,7 +457,7 @@ public class MorphTests
         {
             foreach (var to in all)
             {
-                foreach (var (_, piece) in new Morph([from], [to]).At([from], [to], fraction))
+                foreach (var (_, _, piece) in new Morph([from], [to]).At([from], [to], fraction))
                 {
                     Assert.InRange(piece.Opacity, 0, 1);
                     Assert.All(piece.Extent, point => Assert.True(point.IsFlat));
@@ -384,8 +483,8 @@ public class MorphTests
 
     private static double OpacityOf(SceneColor? color) => color?.In(Theme.Night).Opacity ?? 0;
 
-    private static bool IsSeen((int To, Piece Piece) it) =>
+    private static bool IsSeen(PieceOnTheWay it) =>
         it.Piece.Opacity > 0 && it.Piece is not Silhouette { Parts.Count: 0 };
 
-    private static string KindOf((int To, Piece Piece) it) => it.Piece.GetType().Name;
+    private static string KindOf(PieceOnTheWay it) => it.Piece.GetType().Name;
 }

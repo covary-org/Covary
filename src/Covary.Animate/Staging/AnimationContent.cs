@@ -26,10 +26,12 @@ internal abstract class AnimationContent
 }
 
 /// <summary>A change, when it happens, and what it takes off the scene, if anything.</summary>
-internal readonly record struct TimedChange(string Name, Timing Timing, Action<Timing> Change, Drawable? Leaving);
+internal readonly record struct TimedChange(
+    string Name, Timing Timing, Action<Timing> Change, IReadOnlyList<Drawable>? Leaving);
 
 /// <summary>One change. Only whoever made it knows what it does.</summary>
-internal sealed class SingleChange(string name, Action<Timing> change, Drawable? leaving) : AnimationContent
+internal sealed class SingleChange(string name, Action<Timing> change, IReadOnlyList<Drawable>? leaving)
+    : AnimationContent
 {
     public override double Length => 1;
 

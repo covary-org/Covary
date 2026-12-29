@@ -26,6 +26,14 @@ internal abstract record Piece
     /// <summary>Points on its outer edge, enough to find the box around it. The width of lines is left out.</summary>
     public abstract IReadOnlyList<Point> Extent { get; }
 
+    /// <summary>What makes it look as it does, apart from its opacity and its points.</summary>
+    protected abstract object Look { get; }
+
+    /// <summary>Whether it looks the same as another one, but for rounding.</summary>
+    public bool LooksLike(Piece other) =>
+        Look.Equals(other.Look) && Math.Abs(Opacity - other.Opacity) < Easing.Tolerance
+        && Extent.Count == other.Extent.Count && Extent.Zip(other.Extent).All(it => it.First.IsNear(it.Second));
+
     /// <summary>The same piece with a part of its opacity. One outside of 0 to 1 counts as the end.</summary>
     public Piece Faded(double part) => this with { Opacity = Opacity * Math.Clamp(part, 0, 1) };
 
@@ -56,6 +64,8 @@ internal sealed record Line(IReadOnlyList<Point> Points, Stroke Stroke, double H
 {
     public override IReadOnlyList<Point> Extent => Points;
 
+    protected override object Look => (Stroke, HeadSize);
+
     public override Piece WithOpacities(Func<double, double> change) =>
         this with { Stroke = Stroke.WithOpacity(change) };
 
@@ -70,6 +80,8 @@ internal sealed record Line(IReadOnlyList<Point> Points, Stroke Stroke, double H
 internal sealed record Area(IReadOnlyList<Point> Corners, SceneColor? Fill, Stroke? Outline) : Piece
 {
     public override IReadOnlyList<Point> Extent => Corners;
+
+    protected override object Look => (Fill, Outline);
 
     /// <summary>The line around it, which ends where it began.</summary>
     public IReadOnlyList<Point> ClosedLine => [.. Corners, Corners[0]];
@@ -88,6 +100,8 @@ internal sealed record Area(IReadOnlyList<Point> Corners, SceneColor? Fill, Stro
 internal sealed record Disc(Point Center, double Radius, SceneColor Color) : Piece
 {
     public override IReadOnlyList<Point> Extent => [Center - (Radius, Radius), Center + (Radius, Radius)];
+
+    protected override object Look => Color;
 
     public override Piece WithOpacities(Func<double, double> change) =>
         this with { Color = Color.WithOpacity(change) };
@@ -119,6 +133,9 @@ internal sealed record Silhouette(IReadOnlyList<Outline> Parts, Box Box, Similar
 
     public override IReadOnlyList<Point> Extent => [.. Box.Corners.Select(Place.Map)];
 
+    // the same letter has the same lines wherever it is
+    protected override object Look => (Color, Words, Parts.Count > 0 ? Parts[0].Lines : null);
+
     /// <summary>One of its parts alone, with a box around only that.</summary>
     public Silhouette OnlyPart(int number) => this with
     {
@@ -129,11 +146,11 @@ internal sealed record Silhouette(IReadOnlyList<Outline> Parts, Box Box, Similar
         Words = null,
     };
 
-    /// <summary>The same without some of its parts. The room that it takes stays as it is.</summary>
-    public Silhouette Without(IReadOnlySet<int> numbers) => this with
+    /// <summary>Some of its parts. The room that it takes stays as it is.</summary>
+    public Silhouette Only(IReadOnlyList<int> numbers) => this with
     {
-        Parts = [.. Parts.Where((_, k) => !numbers.Contains(k))],
-        WordOf = [.. WordOf.Where((_, k) => !numbers.Contains(k))],
+        Parts = [.. numbers.Select(k => Parts[k])],
+        WordOf = [.. numbers.Select(k => WordOf[k])],
         InWhole = null,
         Words = null,
     };

@@ -4,46 +4,64 @@ namespace Covary.Animate.Morphing;
 
 /// <summary>
 /// Turns some pieces into others. Which goes to which is found out once, and holds as long as the pieces only move,
-/// change their colours or are bent. If there are fewer on one side, several come out of one, or go into one.
+/// change their colours or are bent.
 /// </summary>
 /// <remarks>
-/// Outlines bend into each other. Letters that two texts have in common go to their new places, and the others fade, as
-/// a letter that is half another cannot be read. For the same reason words fade over to a shape, and so does a grid,
-/// whose lines are one thing.
+/// Words go to words, closed shapes to closed shapes, and lines to lines. If there are fewer on one side, several come
+/// out of one, or go into one. A kind that only the first have goes to one that only the second have, and what is left
+/// over after that fades. Outlines bend into each other, but a letter that is half another cannot be read, so words
+/// fade over to a shape, and so does a grid.
 /// </remarks>
 internal sealed class Morph
 {
-    private readonly List<PartOnTheWay> _parts = [];
+    // the rest is nearly in its place by then, so that what comes alone is not in its way, or in the open for long
+    private const double TimeToFade = 0.3;
+
+    private readonly List<Part> _parts = [];
     private readonly object[] _from;
     private readonly object[] _to;
 
     /// <param name="from">What goes.</param>
     /// <param name="to">What comes.</param>
+    /// <param name="areOnShapes">Whether words are on cards, so that each text has to stay on its own.</param>
     /// <param name="onlyFades">Whether nothing bends or travels, for what is something else in each picture.</param>
-    public Morph(IReadOnlyList<Piece> from, IReadOnlyList<Piece> to, bool onlyFades = false)
+    public Morph(
+        IReadOnlyList<Piece> from, IReadOnlyList<Piece> to, bool areOnShapes = false, bool onlyFades = false)
     {
         (_from, _to) = (FormOf(from), FormOf(to));
 
-        // one grid turns into another line by line, but not into anything else
-        if (onlyFades || from.All(IsOfGrid) != to.All(IsOfGrid))
+        var (mine, its) = (PieceIndex.All(from), PieceIndex.All(to));
+        if (from.Count == 0 || to.Count == 0)
         {
-            PartialMorph fade = from.Concat(to).All(IsText) ? LetterMorph.OnlyFading : new FadeAcross();
-            _parts.Add(new PartOnTheWay(PieceIndex.All(from), PieceIndex.All(to), fade, One, One));
+            Add(mine, its, new FadeInPlace(share: 1));
             return;
         }
 
-        foreach (var (some, others) in ShareByFamily(from, to))
+        if (onlyFades)
         {
-            Piece[] first = [.. some.Select(index => index.In(from))];
-            Piece[] second = [.. others.Select(index => index.In(to))];
-            if (first.All(IsText) && second.All(IsText) && !AreCopies(first, second))
-                _parts.Add(new PartOnTheWay(some, others, new LetterMorph(first, second), One, One));
-            else if (second.Length > 1 && !second.Any(IsText))
-                AddPairs(TakeApart(some, from), others, from, to);
-            else if (first.Length > 1 && !first.Any(IsText))
-                AddPairs(some, TakeApart(others, to), from, to);
+            var areWords = from.Concat(to).All(piece => piece is Silhouette);
+            Add(mine, its, areWords ? new LetterMorph(from, to, onlyFades: true) : new FadeAcross());
+            return;
+        }
+
+        // the lines of a grid that go up are a family, and so are those that go across
+        var first = mine.ToLookup(index => KeyOf(index.In(from)));
+        var second = its.ToLookup(index => KeyOf(index.In(to)));
+        foreach (var some in first.Where(some => second.Contains(some.Key)))
+        {
+            PieceIndex[] others = [.. second[some.Key]];
+            if (some.All(index => index.In(from) is Silhouette))
+                Add([.. some], others, new LetterMorph(In(some, from), In(others, to), areOnShapes));
             else
-                AddPairs(some, others, from, to);
+                AddPairs([.. some], others, from, to);
+        }
+
+        var (alone, aloneToo) = (FindAlone(first, second), FindAlone(second, first));
+        for (var k = 0; k < Math.Max(alone.Length, aloneToo.Length); k++)
+        {
+            if (k >= aloneToo.Length) Add(alone[k], [], new FadeInPlace(TimeToFade));
+            else if (k >= alone.Length) Add([], aloneToo[k], new FadeInPlace(TimeToFade));
+            else AddOtherKind(alone[k], aloneToo[k], from, to);
         }
     }
 
@@ -56,24 +74,20 @@ internal sealed class Morph
         FormOf(from).SequenceEqual(_from) && FormOf(to).SequenceEqual(_to);
 
     /// <summary>
-    /// What there is a fraction of the way from the first pieces to the second, and which of the second each belongs
-    /// to. An easing can take the fraction a little out of 0 to 1.
+    /// What there is a fraction of the way from the first pieces to the second. An easing can take the fraction a
+    /// little out of 0 to 1.
     /// </summary>
-    public IEnumerable<(int To, Piece Piece)> At(
-        IReadOnlyList<Piece> from, IReadOnlyList<Piece> to, double fraction)
-    {
-        // no shape comes out of nothing, and none goes into it
-        if (from.Count == 0) return to.Select((piece, k) => (k, piece.Faded(fraction)));
-        if (to.Count == 0) return from.Select(piece => (0, piece.Faded(1 - fraction)));
-
-        return _parts.SelectMany(part =>
+    public IEnumerable<PieceOnTheWay> At(
+        IReadOnlyList<Piece> from, IReadOnlyList<Piece> to, double fraction) => _parts.SelectMany(part =>
         {
             Piece[] first = [.. part.From.Select(index => part.OfFirst.Of(index.In(from), fraction))];
             Piece[] second = [.. part.To.Select(index => part.OfSecond.Of(index.In(to), 1 - fraction))];
 
-            return part.Morph.At(first, second, fraction).Select(it => (part.To[it.To].Piece, it.Piece));
+            return part.Morph.At(first, second, fraction).Select(it => new PieceOnTheWay(
+                it.From is { } i ? part.From[i].Piece : null,
+                it.To is { } k ? part.To[k].Piece : null,
+                it.Piece));
         });
-    }
 
     /// <summary>
     /// Deals out the longer of two lists over the shorter in order. Each part has one of the shorter, and one or
@@ -90,24 +104,41 @@ internal sealed class Morph
         int Start(int length, int k) => (int)(((long)k * length + count - 1) / count);
     }
 
-    /// <summary>
-    /// Deals out pieces, within each family if both sides have the same ones. The pieces of a formula stay together,
-    /// as any of them can go to any place.
-    /// </summary>
-    private static IEnumerable<(PieceIndex[] From, PieceIndex[] To)> ShareByFamily(
-        IReadOnlyList<Piece> from, IReadOnlyList<Piece> to)
+    private static (Kind Kind, int Family) KeyOf(Piece piece) => (Kinds.KindOf(piece), piece.Family);
+
+    private static Piece[] In(IEnumerable<PieceIndex> indices, IReadOnlyList<Piece> pieces) =>
+        [.. indices.Select(index => index.In(pieces))];
+
+    /// <summary>The pieces of each kind that the other side does not have.</summary>
+    private static PieceIndex[][] FindAlone(
+        ILookup<(Kind Kind, int Family), PieceIndex> side, ILookup<(Kind Kind, int Family), PieceIndex> other) =>
+    [
+        .. side.Where(some => !other.Contains(some.Key))
+            .GroupBy(some => some.Key.Kind, (kind, all) => (Kind: kind, All: all.SelectMany(it => it).ToArray()))
+            .OrderBy(it => it.Kind)
+            .Select(it => it.All),
+    ];
+
+    private void Add(PieceIndex[] some, PieceIndex[] others, PartialMorph morph) =>
+        _parts.Add(new Part(some, others, morph, One, One));
+
+    private void AddOtherKind(
+        PieceIndex[] some, PieceIndex[] others, IReadOnlyList<Piece> from, IReadOnlyList<Piece> to)
     {
-        var (mine, its) = (PieceIndex.All(from), PieceIndex.All(to));
-        if (from.Count > 1 && to.Count > 1 && from.Concat(to).All(IsText)) return [(mine, its)];
+        if (In(some, from).Concat(In(others, to)).Any(piece => Kinds.KindOf(piece) == Kind.Grid))
+        {
+            Add(some, others, new FadeAcross());
+            return;
+        }
 
-        var families = from.Select(piece => piece.Family).ToHashSet();
-        if (!families.SetEquals(to.Select(piece => piece.Family))) return Share(mine, its);
-
-        return families.SelectMany(family => Share(
-            [.. mine.Where(index => index.In(from).Family == family)],
-            [.. its.Where(index => index.In(to).Family == family)]));
+        AddPairs(
+            others.Length > 1 ? TakeApart(some, from) : some,
+            some.Length > 1 ? TakeApart(others, to) : others,
+            from,
+            to);
     }
 
+    /// <summary>Deals out pieces of one kind, or of two different ones.</summary>
     private void AddPairs(
         PieceIndex[] some, PieceIndex[] others, IReadOnlyList<Piece> from, IReadOnlyList<Piece> to)
     {
@@ -118,7 +149,7 @@ internal sealed class Morph
             var isAlone = first.Length == second.Length;
             foreach (var (a, b) in isAlone ? first.Zip(second) : first.SelectMany(_ => second, (a, b) => (a, b)))
             {
-                _parts.Add(new PartOnTheWay(
+                _parts.Add(new Part(
                     [a],
                     [b],
                     PartialMorph.Between(a.In(from), b.In(to)),
@@ -155,25 +186,6 @@ internal sealed class Morph
             : [index]),
     ];
 
-    /// <summary>
-    /// Whether one text turns into several that each want the same letters of it, or the other way round. A sentence
-    /// that comes apart into its words is not that.
-    /// </summary>
-    private static bool AreCopies(Piece[] first, Piece[] second)
-    {
-        if (first.Length > 1 == second.Length > 1) return false;
-        var letters = new LetterMorph(first, second);
-
-        return second.Length > 1
-            ? second.Index().Any(it => !letters.HasAnyTo(it.Index) && new LetterMorph(first, [it.Item]).HasAnyTo(0))
-            : first.Index().Any(
-                it => !letters.HasAnyFrom(it.Index) && new LetterMorph([it.Item], second).HasAnyFrom(0));
-    }
-
-    private static bool IsText(Piece piece) => piece is Silhouette;
-
-    private static bool IsOfGrid(Piece piece) => piece.Family != 0;
-
     // how many points there are, or which letters. The same letter has the same lines wherever it is
     private static object[] FormOf(IReadOnlyList<Piece> pieces) =>
     [
@@ -187,6 +199,6 @@ internal sealed class Morph
     ];
 
     /// <summary>What a part of the pieces turns into, and whether those are one of several copies.</summary>
-    private sealed record PartOnTheWay(
+    private sealed record Part(
         PieceIndex[] From, PieceIndex[] To, PartialMorph Morph, OverlappingCopy OfFirst, OverlappingCopy OfSecond);
 }

@@ -15,10 +15,10 @@ internal static class SceneDrawing
         // by layer after a Live has been taken apart, as its function can put something on a layer of its own
         return
         [
-            .. stage.Cast.ByArrival
-                .SelectMany(FindParts)
-                .OrderBy(it => LayerOf(it.Part, it.Appearance))
-                .SelectMany(it => Draw(it.Part, it.Appearance))
+            .. FindLayered(stage.Cast.ByArrival)
+                .OrderBy(it => it.Layer)
+                .ThenBy(it => it.Rank)
+                .SelectMany(it => it.Pieces)
                 .Select(piece => piece.Map(camera))
                 .Where(IsVisible)
         ];
@@ -29,24 +29,32 @@ internal static class SceneDrawing
         Finish(part, part.PutOnScene(part.OwnPieces()), Appearance.InFull(default))
             .Select(piece => piece with { Angle = part.Placement.OnScene.Angle });
 
-    private static IEnumerable<(Drawable Part, Appearance Appearance)> FindParts(Drawable drawable)
+    private static IEnumerable<Layered> FindLayered(IEnumerable<Drawable> drawables)
     {
-        var appearance = drawable.Presence.Now;
-
-        // what turns into something else is drawn as that from the start on, even if that cannot be seen yet
-        var isDrawn = appearance.ComesFrom?.HasBegun
-            ?? (appearance.TurnsInto is not { HasBegun: true }
-                && drawable.Surroundings.OpacityOnScene != 0 && appearance.CanBeSeen);
-
-        return isDrawn ? drawable.Contents.Parts.Select(part => (part, appearance)) : [];
+        var changes = new HashSet<Transformation>();
+        foreach (var drawable in drawables)
+        {
+            // what turns into something else is drawn as that from the start on, even if that cannot be seen yet
+            var appearance = drawable.Presence.Now;
+            if ((appearance.TurnsInto ?? appearance.ComesFrom) is { HasBegun: true } change)
+            {
+                if (changes.Add(change))
+                    foreach (var it in change.PiecesNow) yield return it;
+            }
+            else if (appearance is { ComesFrom: null, CanBeSeen: true, Arrival.Origin: not { IsUnseen: true } }
+                && drawable.Surroundings.OpacityOnScene != 0)
+            {
+                foreach (var part in drawable.Contents.Parts)
+                {
+                    yield return new Layered(
+                        part.Surroundings.LayerOnScene, appearance.Arrival.Place, DrawPart(part, appearance));
+                }
+            }
+        }
     }
 
-    private static int LayerOf(Drawable part, Appearance appearance) =>
-        appearance.ComesFrom?.Parts[part].Layer ?? part.Surroundings.LayerOnScene;
-
-    private static IEnumerable<Piece> Draw(Drawable part, Appearance appearance) =>
-        appearance.ComesFrom?.Parts[part].Pieces
-            ?? Finish(part, FindPieces(part, appearance), appearance);
+    private static IEnumerable<Piece> DrawPart(Drawable part, Appearance appearance) =>
+        Finish(part, FindPieces(part, appearance), appearance);
 
     /// <summary>What there is of it now, without what is in it, in units of the scene.</summary>
     private static IEnumerable<Piece> FindPieces(Drawable part, Appearance appearance)
@@ -95,3 +103,6 @@ internal static class SceneDrawing
         _ => true,
     };
 }
+
+/// <summary>Pieces with their place from the back to the front: by layer, and within a layer by rank.</summary>
+internal readonly record struct Layered(int Layer, Rank Rank, IEnumerable<Piece> Pieces);

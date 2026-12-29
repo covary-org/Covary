@@ -29,7 +29,7 @@ internal sealed class Cast(Clock clock)
     public IEnumerable<Drawable> ByArrival => _everyone
         .Select(drawable => (Drawable: drawable, Appearance: drawable.Presence.Now))
         .Where(it => it.Appearance.IsThere)
-        .OrderBy(it => it.Appearance.Arrival.Rank)
+        .OrderBy(it => it.Appearance.Arrival.Place)
         .Select(it => it.Drawable);
 
     /// <summary>
@@ -58,50 +58,37 @@ internal sealed class Cast(Clock clock)
     }
 
     /// <summary>
-    /// Lets one thing go and another come, with something between them on the way. The second takes the place of the
-    /// first from the back to the front, so nothing jumps to the top. Labels turn into each other too if both have as
-    /// many, and otherwise fade. So does what else is on the first.
+    /// Lets some things go and another come, with something between them on the way. The second takes the place of the
+    /// first from the back to the front, so nothing jumps to the top. What is on a plane of the first fades.
     /// </summary>
-    public void TurnInto(Drawable first, Drawable second, Timing timing)
+    public void TurnInto(IReadOnlyList<Drawable> first, Drawable second, Timing timing)
     {
-        CheckThere(first, timing.Start, "turn into anything");
-        var leaves = FindStaying(first.Contents.Leaves);
-        var (labels, next) = (FindStaying(first.Contents.Labels), second.Contents.Labels.ToArray());
-        var isLabelled = labels.Length == next.Length;
-
-        var transformation = new Transformation(
-            first.Stage,
-            [
-                .. Pairing.Of(first, second, leaves.ToHashSet()),
-                .. isLabelled ? labels.Zip(next, (a, b) => (new[] { a }, new[] { b })) : [],
-            ],
-            timing);
-
-        // what is on a plane is never behind that
-        var rank = FindTop([.. leaves, .. second.Contents.Leaves.SelectMany(it => it.Surroundings.Carriers.Skip(1))])
-            ?? new Rank(timing.Start, _arrivals++);
-        var rankOfLabels = FindTop(first.Contents.Labels) is { } top && top.CompareTo(rank) > 0 ? top : rank;
-
-        Leave(
-            first,
-            it => leaves.Contains(it) || (isLabelled && labels.Contains(it)) ? transformation.Hide
-                : labels.Contains(it) ? Appearance.FadeLate
-                : Appearance.FadePart,
-            timing,
-            successor: second);
-        foreach (var (k, it) in second.Contents.WithLabels.Index())
-        {
-            var isLabel = next.Contains(it);
-            var place = new Rank(timing.Start, k, Within: isLabel ? rankOfLabels : rank);
-            Enter(it, isLabel && !isLabelled ? Appearance.FadeLate : transformation.Show, place, timing);
-        }
+        foreach (var one in first) CheckThere(one, timing.Start, "turn into anything");
 
         // what has been told to go by itself does so in its own way
-        Drawable[] FindStaying(IEnumerable<Drawable> drawables) =>
-        [
-            .. drawables.Where(it => it.Presence.IsThereAt(timing.Start)
-                && it.Presence.LeavingAfter(timing.Start) is null),
-        ];
+        var turning = first.SelectMany(one => one.Contents.WithLabels).Where(IsThereToStay).ToHashSet();
+        var transformation = new Transformation(second.Stage, first, second, turning, timing);
+
+        // of several things it takes the place at the back, as others may lie on them, such as the words of cards. What
+        // is on a plane is never behind that
+        var (oldLabels, labels) = (first.SelectMany(LabelsOf).ToHashSet(), LabelsOf(second).ToHashSet());
+        var own = first.Select(one => FindTop(one.Contents.Leaves.Where(turning.Contains))).Min();
+        var planes = second.Contents.Leaves.SelectMany(it => it.Surroundings.Carriers.Skip(1));
+        var rank = new[] { own, FindTop(planes) }.Max() ?? new Rank(timing.Start, _arrivals++);
+        var rankOfLabels = FindTop(oldLabels) is { } top && top.CompareTo(rank) > 0 ? top : rank;
+
+        foreach (var one in first)
+            Leave(one, it => turning.Contains(it) ? transformation.Hide : Appearance.FadePart, timing, second);
+        foreach (var (k, it) in second.Contents.WithLabels.Index())
+        {
+            var place = new Rank(timing.Start, k, Within: labels.Contains(it) ? rankOfLabels : rank);
+            Enter(it, transformation.Show, place, timing);
+        }
+
+        static IEnumerable<Drawable> LabelsOf(Drawable drawable) => drawable.Contents.Labels;
+
+        bool IsThereToStay(Drawable it) =>
+            it.Presence.IsThereAt(timing.Start) && it.Presence.LeavingAfter(timing.Start) is null;
 
         Rank? FindTop(IEnumerable<Drawable> drawables) => drawables
             .Where(it => it.Presence.IsThereAt(timing.Start))
@@ -112,6 +99,22 @@ internal sealed class Cast(Clock clock)
     public void Show(IReadOnlyList<Drawable> drawables)
     {
         Enter(drawables, Appearance.AtOnce, Timing.Jump(clock.Reached));
+        CheckCarriersStay(drawables, clock.Reached);
+    }
+
+    /// <summary>Shows a copy of something at once, right on top of that.</summary>
+    /// <param name="original">What it is a copy of.</param>
+    /// <param name="copy">The copy, with everything in it.</param>
+    /// <param name="drawables">What is there of the copy, in the order of the original.</param>
+    public void ShowCopy(Drawable original, Drawable copy, IReadOnlyList<Drawable> drawables)
+    {
+        var top = original.Contents.WithLabels
+            .Select(it => it.Presence.Now)
+            .Where(it => it.IsThere)
+            .Max(it => it.Arrival.Place)!;
+        var origin = new Origin(original, copy, top);
+        foreach (var it in drawables)
+            Enter(it, Appearance.AtOnce, new Rank(clock.Reached, _arrivals++), Timing.Jump(clock.Reached), origin);
         CheckCarriersStay(drawables, clock.Reached);
     }
 
@@ -293,10 +296,11 @@ internal sealed class Cast(Clock clock)
             ? successor
             : null;
 
-    /// <summary>Throws if anything on the scene follows a thing that has turned into another one.</summary>
-    public void CheckNothingFollows(Drawable gone, Moment time)
+    /// <summary>Throws if anything on the scene follows one of some things that have turned into another one.</summary>
+    public void CheckNothingFollows(IReadOnlyList<Drawable> gone, Moment time)
     {
-        if (gone.Followers.Any) FollowingOrder.CheckLeaders(_everyone.Where(it => it.Presence.IsThereAt(time)), time);
+        if (gone.Any(it => it.Followers.Any))
+            FollowingOrder.CheckLeaders(_everyone.Where(it => it.Presence.IsThereAt(time)), time);
     }
 
     /// <summary>Whether a thing is on the scene at a time, or something in it or on it.</summary>
@@ -325,7 +329,12 @@ internal sealed class Cast(Clock clock)
     private static bool IsThere(Drawable drawable, Moment time) =>
         drawable.Contents.Leaves.Any(it => it.Presence.IsThereAt(time));
 
-    private void Enter(Drawable drawable, Func<Appearance, double, Appearance> partly, Rank rank, Timing timing)
+    private void Enter(
+        Drawable drawable,
+        Func<Appearance, double, Appearance> partly,
+        Rank rank,
+        Timing timing,
+        Origin? origin = null)
     {
         if (drawable.IsForOnePicture)
         {
@@ -334,7 +343,7 @@ internal sealed class Cast(Clock clock)
                 + "script");
         }
 
-        drawable.Presence.Enter(partly, rank, timing);
+        drawable.Presence.Enter(partly, rank, timing, origin);
         _everyone.Add(drawable);
         foreach (var carrier in drawable.Surroundings.Carriers) NoteUse(carrier);
     }

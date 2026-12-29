@@ -300,18 +300,20 @@ public class TurnIntoTests
     }
 
     [Fact]
-    public void TurnInto_WhenOneHasMoreLabels_FadesThemSoon()
+    public void TurnInto_WhenOnlyOneHasLabels_FadesThemSoon()
     {
         _square.Label("square");
         _square.Label("inside", Side.Inside);
-        _circle.Label("circle");
+        var last = _scene.Dot((0, 0));
+        last.Label("dot");
         _scene.Add(_square);
         _scene.Play(_square.TurnInto(_circle).With(Easing.Linear));
+        _scene.Play(_circle.TurnInto(last).With(Easing.Linear));
 
         Assert.Equal([("square", 0.5), ("inside", 0.5)], WordsAt(0.15));
         Assert.Empty(WordsAt(0.3));
-        Assert.Empty(WordsAt(0.7));
-        Assert.Equal([("circle", 0.5)], WordsAt(0.85));
+        Assert.Empty(WordsAt(1.7));
+        Assert.Equal([("dot", 0.5)], WordsAt(1.85));
 
         IEnumerable<(string?, double)> WordsAt(double time) => _scene.PictureAt(time).Pieces
             .OfType<Silhouette>().Select(it => (it.Words, Math.Round(it.Opacity, 9)));
@@ -668,8 +670,8 @@ public class TurnIntoTests
             scene.Play(first.TurnInto(second));
             scene.Wait();
 
-            AssertLooksAlike(scene.PictureAt(0), scene.PictureAt(0.001), $"{from} into {to} at the start");
-            AssertLooksAlike(scene.PictureAt(1), scene.PictureAt(0.999), $"{from} into {to} at the end");
+            Eye.AssertLooksAlike(scene.PictureAt(0), scene.PictureAt(0.001), $"{from} into {to} at the start");
+            Eye.AssertLooksAlike(scene.PictureAt(1), scene.PictureAt(0.999), $"{from} into {to} at the end");
         }
     }
 
@@ -728,22 +730,4 @@ public class TurnIntoTests
 
     private static void Refuses<T>(string reason, Action action) where T : Exception =>
         Assert.Contains(reason, Assert.Throws<T>(action).Message);
-
-    /// <summary>Compares what is seen at places all over two pictures. A few may differ, at an edge.</summary>
-    private static void AssertLooksAlike(Picture one, Picture other, string what)
-    {
-        var (first, second) = (new Eye(one), new Eye(other));
-        var (count, different) = (0, 0);
-        for (var x = -4.03; x < 4; x += 0.37)
-        {
-            for (var y = -2.51; y < 3; y += 0.37)
-            {
-                var (a, b) = (first.LookAt((x, y)), second.LookAt((x, y)));
-                count++;
-                if (Math.Abs(a.Red - b.Red) + Math.Abs(a.Green - b.Green) + Math.Abs(a.Blue - b.Blue) > 6) different++;
-            }
-        }
-
-        Assert.True(different <= count / 200, $"{what}: {different} of {count} places differ");
-    }
 }

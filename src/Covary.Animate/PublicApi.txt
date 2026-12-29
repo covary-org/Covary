@@ -93,6 +93,7 @@ namespace Covary.Animate
             where T : Covary.Animate.Drawable { }
         public static T OnLayer<T>(this T drawable, int layer)
             where T : Covary.Animate.Drawable { }
+        public static Covary.Animate.Animation TurnInto(this System.Collections.Generic.IEnumerable<Covary.Animate.Drawable> drawables, Covary.Animate.Drawable other) { }
     }
     public static class Easing
     {

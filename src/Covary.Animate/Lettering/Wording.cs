@@ -39,8 +39,13 @@ internal sealed record Wording(string Words, IReadOnlyList<Silhouette> Pieces, B
         return new Wording(
             Words,
             [
-                .. morph.At(Pieces, other.Pieces, fraction)
-                    .Select(it => (Silhouette)it.Piece with { Box = box }),
+                // letters that go along with another one are off their place, and the box is not
+                .. morph.At(Pieces, other.Pieces, fraction).Select(it => (Silhouette)it.Piece).Select(it => it with
+                {
+                    Parts = [.. it.Parts.Select(part => part.MoveBy(it.Place.Center))],
+                    Place = Similarity.Identity,
+                    Box = box,
+                }),
             ],
             box);
 

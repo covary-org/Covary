@@ -31,6 +31,24 @@ internal sealed class Eye(Picture picture)
         return seen;
     }
 
+    /// <summary>Compares what is seen at places all over two pictures. A few may differ, at an edge.</summary>
+    public static void AssertLooksAlike(Picture one, Picture other, string what)
+    {
+        var (first, second) = (new Eye(one), new Eye(other));
+        var (count, different) = (0, 0);
+        for (var x = -4.03; x < 4; x += 0.37)
+        {
+            for (var y = -2.51; y < 3; y += 0.37)
+            {
+                var (a, b) = (first.LookAt((x, y)), second.LookAt((x, y)));
+                count++;
+                if (Math.Abs(a.Red - b.Red) + Math.Abs(a.Green - b.Green) + Math.Abs(a.Blue - b.Blue) > 6) different++;
+            }
+        }
+
+        Assert.True(different <= count / 200, $"{what}: {different} of {count} places differ");
+    }
+
     private static IEnumerable<Layer> LayersOf(Piece piece)
     {
         switch (piece)

@@ -23,7 +23,7 @@ internal sealed class Animator(Clock clock, FunctionCheck functions)
     /// What it takes off the scene, if anything. Something in that or on it may be told to go in the same Play, and
     /// this has to know.
     /// </param>
-    public Animation Make(string name, Action<Timing> change, Drawable? leaving = null)
+    public Animation Make(string name, Action<Timing> change, IReadOnlyList<Drawable>? leaving = null)
     {
         clock.RefuseWhileDrawing(name);
 
@@ -65,7 +65,7 @@ internal sealed class Animator(Clock clock, FunctionCheck functions)
             .OrderBy(c => c.Timing.Start)
             .ThenBy(c => c.Timing.End > c.Timing.Start)
             .ThenBy(c => c.Leaving is not null)
-            .ThenByDescending(c => c.Leaving?.Surroundings.Carriers.Count()))
+            .ThenByDescending(c => c.Leaving?.Min(it => it.Surroundings.Carriers.Count())))
         {
             change(easings.TryGetValue(timing.Ease, out var easing) ? timing with { Ease = easing.Ease } : timing);
         }

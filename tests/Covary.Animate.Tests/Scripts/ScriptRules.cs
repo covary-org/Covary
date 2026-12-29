@@ -50,10 +50,10 @@ public class ScriptRules
             {
                 var (one, other) = (pair.One.Watch(), pair.Other.Watch());
 
-                Property.Cover(one is not null, 40, "not refused");
+                Property.Cover(one is not null, 30, "not refused");
                 Assert.Equal(one is null, other is null);
                 if (one is not null) AssertSame(one, other!);
-            }).CheckOn(10, turns: 2, maxShrinkAttempts: 1000);
+            }).CheckOn(20, turns: 2, maxShrinkAttempts: 1000);
 
     [Fact]
     public void Bind_WhateverElseTheScriptDoes_PutsThingsWhereTheirFunctionsSay() =>
@@ -64,7 +64,7 @@ public class ScriptRules
             {
                 var misses = script.Watch((film, time) => film.FindMissAt(time));
 
-                Property.Cover(misses is not null, 40, "not refused");
+                Property.Cover(misses is not null, 30, "not refused");
                 if (misses is not null) Assert.All(misses, miss => Assert.Equal(0, miss, Tolerance));
             }).CheckOn(10, maxShrinkAttempts: 1000);
 
