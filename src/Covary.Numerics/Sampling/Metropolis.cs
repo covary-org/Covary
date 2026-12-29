@@ -37,7 +37,8 @@ public static class Metropolis
     /// The same seed gives the same draws on the same machine. Another may round differently, and give others.
     /// </param>
     /// <param name="lower">
-    /// The value that each unknown stays above, such as 0 for a standard deviation. Use minus infinity for none.
+    /// The value that each unknown stays above, such as 0 for a standard deviation. Use minus infinity for none. A
+    /// start beyond a limit is reflected at it.
     /// </param>
     /// <param name="upper">The value that each unknown stays below. Use infinity for none.</param>
     /// <param name="drawsPerChain">
@@ -98,7 +99,7 @@ public static class Metropolis
             chains[c] = RunChain(logDensity, start, chainRandom, drawsPerChain, warmUpPerChain);
         }
 
-        return new Draws(chains);
+        return new Draws(chains, limits: start.Limits);
     }
 
     /// <summary>One chain, with a row for each draw.</summary>

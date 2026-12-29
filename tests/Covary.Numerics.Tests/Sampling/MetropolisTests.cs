@@ -227,6 +227,28 @@ public class MetropolisTests
         Assert.Contains("infinity for none", error.Message);
     }
 
+    [Theory]
+    [InlineData(1e-300)]
+    [InlineData(1e-100)]
+    [InlineData(1e-15)]
+    [InlineData(1e-6)]
+    [InlineData(1)]
+    [InlineData(1e6)]
+    public void Sample_WhenALimitIsTheLargestDouble_MatchesTheExponential(double size)
+    {
+        // e^(-x / size) above 0, and its mirror image, have a mean and a deviation of size. e^-x has 0.095 below 0.1
+        foreach (var side in new[] { 1, -1 })
+        {
+            var draws = Metropolis.Sample(
+                p => -Math.Abs(p[0]) / size, [side * size], [size / 5], new Random(1),
+                lower: [side > 0 ? 0 : double.MinValue], upper: [side > 0 ? double.MaxValue : 0], drawsPerChain: 5_000);
+
+            Assert.Equal(side, draws.Mean(p => p[0] / size), 0.1);
+            Assert.Equal(1, draws.StandardDeviation(p => p[0] / size), 0.1);
+            Assert.Equal(0.095, draws.Probability(p => Math.Abs(p[0]) < 0.1 * size), 0.03);
+        }
+    }
+
     [Fact]
     public void Sample_WhenAnUnknownHasTwoLimits_IsUniformBetweenThem()
     {
@@ -341,7 +363,7 @@ public class MetropolisTests
     [Fact]
     public void Sample_WhenDrawsCrowdAgainstALimit_NeverAsksOnIt()
     {
-        // so much of this density lies close to 1 that 1 + e^y often rounds to 1
+        // so much of this density lies close to 1 that 1 + e^y often rounds to 1. The next double is asked then
         var asked = new List<double>();
         Metropolis.Sample(
             p =>
