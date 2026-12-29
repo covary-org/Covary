@@ -142,12 +142,9 @@ internal sealed class Morph
         }
 
         var whole = new MeasuredLine(line.Points, isClosed: false);
-        double count = several.Length;
+        double n = several.Length;
 
-        return
-        [
-            .. several.Select((_, k) => only with { Places = [.. whole.PlacesBetween(k / count, (k + 1) / count)] }),
-        ];
+        return [.. several.Select((_, k) => only with { Places = [.. whole.PlacesBetween(k / n, (k + 1) / n)] })];
     }
 
     /// <summary>The letters of a text one by one, so that each of several shapes gets some of them.</summary>

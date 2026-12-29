@@ -86,12 +86,11 @@ internal sealed class Cast(Clock clock)
                 : Appearance.FadePart,
             timing,
             successor: second);
-        foreach (var (k, it) in second.Contents.Leaves.Index())
-            Enter(it, transformation.Show, new Rank(timing.Start, k, rank), timing);
-        foreach (var (k, it) in next.Index())
+        foreach (var (k, it) in second.Contents.WithLabels.Index())
         {
-            var place = new Rank(timing.Start, second.Contents.Leaves.Count() + k, rankOfLabels);
-            Enter(it, isLabelled ? transformation.Show : Appearance.FadeLate, place, timing);
+            var isLabel = next.Contains(it);
+            var place = new Rank(timing.Start, k, Within: isLabel ? rankOfLabels : rank);
+            Enter(it, isLabel && !isLabelled ? Appearance.FadeLate : transformation.Show, place, timing);
         }
 
         // what has been told to go by itself does so in its own way
@@ -253,9 +252,11 @@ internal sealed class Cast(Clock clock)
             ? successor
             : null;
 
-    /// <summary>Throws if anything on the scene follows something that has turned into another thing.</summary>
-    public void CheckNothingFollowsWhatHasTurned(Moment time) =>
-        FollowingOrder.CheckLeaders(_everyone.Where(it => it.Presence.IsThereAt(time)), time);
+    /// <summary>Throws if anything on the scene follows a thing that has turned into another one.</summary>
+    public void CheckNothingFollows(Drawable gone, Moment time)
+    {
+        if (gone.Followers.Any) FollowingOrder.CheckLeaders(_everyone.Where(it => it.Presence.IsThereAt(time)), time);
+    }
 
     /// <summary>Whether a thing is on the scene at a time, or something in it or on it.</summary>
     public bool IsAnythingThere(Drawable drawable, Moment time) =>

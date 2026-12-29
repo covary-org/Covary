@@ -13,26 +13,15 @@ namespace Covary.Animate.Staging;
 /// <see cref="Pairing"/> says which members of two groups belong together. Everything happens on the scene, so the two
 /// can be on different canvases.
 /// </remarks>
-internal sealed class Transformation
+/// <param name="stage">The one that all are on.</param>
+/// <param name="pairs">What turns into what: things that come and go by themselves.</param>
+/// <param name="timing">When it happens.</param>
+internal sealed class Transformation(Stage stage, (Drawable[] From, Drawable[] To)[] pairs, Timing timing)
 {
-    private readonly Stage _stage;
-    private readonly Timing _timing;
-
-    private readonly (Drawable[] From, Drawable[] To)[] _pairs;
-
-    // what goes where, by how many changes the script had made when that was found out
-    private readonly LastResult<int, Morph[]> _morphs;
-
-    /// <param name="stage">The one that all are on.</param>
-    /// <param name="pairs">What turns into what: things that come and go by themselves.</param>
-    /// <param name="timing">When it happens.</param>
-    public Transformation(Stage stage, (Drawable[] From, Drawable[] To)[] pairs, Timing timing)
-    {
-        _stage = stage;
-        _timing = timing;
-        _pairs = pairs;
-        _morphs = new LastResult<int, Morph[]>(_ => FindMorphs());
-    }
+    // what goes where, by how many changes the script had made when that was found out. It is for both as they are at
+    // the start. If it were done for each picture, a square that turns meanwhile would jump from one corner to the next
+    private readonly LastResult<int, Morph[]> _morphs = new(_ => stage.Clock.At(timing.Start, () => pairs
+        .Select(pair => new Morph(PiecesOf(Draw(pair.From)), PiecesOf(Draw(pair.To)))).ToArray()));
 
     /// <summary>The animation that lets one thing turn into another. Throws if they cannot.</summary>
     public static Animation Make(string name, Drawable first, Drawable other)
@@ -66,13 +55,9 @@ internal sealed class Transformation
             stage.Animator.AfterPlay(() =>
             {
                 stage.Cast.CheckCarriersStay(other.Contents.WithLabels, timing.Start);
-                stage.Expectations.CheckOnceReached(timing.End, CheckHasNoFollowers);
+                stage.Expectations.CheckOnceReached(
+                    timing.End, () => stage.Cast.CheckNothingFollows(first, timing.End));
             });
-
-            void CheckHasNoFollowers()
-            {
-                if (first.Followers.Any) stage.Cast.CheckNothingFollowsWhatHasTurned(timing.End);
-            }
         }
     }
 
@@ -80,11 +65,11 @@ internal sealed class Transformation
     public bool HasBegun => Fraction != 0;
 
     /// <summary>What to draw now for each part of the second, in units of the scene, and on which layer.</summary>
-    public IReadOnlyDictionary<Drawable, StandIn> Parts => _stage.Memory.Once(this, nameof(Parts), () =>
+    public IReadOnlyDictionary<Drawable, StandIn> Parts => stage.Memory.Once(this, nameof(Parts), () =>
     {
         var fraction = Fraction;
         var drawn = new Dictionary<Drawable, StandIn>();
-        foreach (var ((from, to), found) in _pairs.Zip(_morphs.For(_stage.Clock.Changes)))
+        foreach (var ((from, to), found) in pairs.Zip(_morphs.For(stage.Clock.Changes)))
         {
             var (first, second) = (Draw(from), Draw(to));
 
@@ -110,14 +95,7 @@ internal sealed class Transformation
     public Appearance Show(Appearance full, double fraction) =>
         fraction == 1 ? full : full with { ComesFrom = this };
 
-    private double Fraction => _timing.FractionAt(_stage.Clock.Now);
-
-    /// <summary>
-    /// What goes where. That is found out once, for both as they are at the start. If it were done for each picture, a
-    /// square that turns meanwhile would jump from one corner to the next.
-    /// </summary>
-    private Morph[] FindMorphs() => _stage.Clock.At(_timing.Start, () => _pairs
-        .Select(pair => new Morph(PiecesOf(Draw(pair.From)), PiecesOf(Draw(pair.To)))).ToArray());
+    private double Fraction => timing.FractionAt(stage.Clock.Now);
 
     private static (Drawable Part, Piece Piece)[] Draw(Drawable[] leaves) =>
     [
