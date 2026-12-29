@@ -41,8 +41,7 @@ internal sealed class Typesetting
     {
         var letters = Lettering.Letters.Of(font);
 
-        // a text over several lines of code has the line ends of the file, which are others on Windows
-        text = text.ReplaceLineEndings("\n");
+        text = Clean(text);
         var lines = text.Split('\n');
         foreach (var line in lines) letters.Check(line, nameof(text));
 
@@ -60,7 +59,15 @@ internal sealed class Typesetting
             box);
     }
 
-    /// <summary>Where some words begin, each time that they are there. They are written exactly so.</summary>
+    /// <summary>
+    /// The text without what has no outline and says nothing here. The line ends are those of the file with the script,
+    /// which are others on Windows. The marks for the direction of writing are what .NET puts before a minus on a
+    /// computer that is set to Hebrew or Arabic.
+    /// </summary>
+    public static string Clean(string text) => text.ReplaceLineEndings("\n")
+        .Replace("\u200E", "").Replace("\u200F", "").Replace("\u061C", "");
+
+    /// <summary>Where some words begin, each time that they are there. They are cleaned, and written exactly so.</summary>
     public IReadOnlyList<int> Find(string words)
     {
         var starts = new List<int>();

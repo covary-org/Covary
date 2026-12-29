@@ -1,3 +1,4 @@
+using System.Globalization;
 using Covary.Animate.Lettering;
 
 namespace Covary.Animate.Tests.Lettering;
@@ -78,6 +79,31 @@ public class TypesettingTests
     public void Set_WhenTheLineEndIsThatOfWindows_IsTheSame()
     {
         Assert.Equal(Typesetting.Set("one\ntwo", null).Box, Typesetting.Set("one\r\ntwo", null).Box);
+    }
+
+    [Fact]
+    public void Set_WhenTheComputerMarksTheDirectionOfAMinus_LeavesTheMarkOut()
+    {
+        var culture = CultureInfo.CurrentCulture;
+        try
+        {
+            foreach (var name in new[] { "he-IL", "ar-SA", "en-GB" })
+            {
+                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(name);
+                Assert.Equal(Typesetting.Set("x = -1", null).Box, Typesetting.Set($"x = {-1}", null).Box);
+
+                var text = new Scene().Text((0, 0), $"from {-1} to {-2}");
+                Assert.Equal("Part \"-2\"", text["-2"].Kind);
+                Assert.Throws<ArgumentException>(() => text["\u200F"]);
+            }
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = culture;
+        }
+
+        Assert.Equal("ab\nc", Typesetting.Clean("\u200Ea\u200Fb\r\n\u061Cc"));
+        new Scene().Axes((0, 1), (0, 1), xLabel: "\u200E-1");
     }
 
     [Fact]

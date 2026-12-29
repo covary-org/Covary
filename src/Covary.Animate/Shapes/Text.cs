@@ -182,8 +182,10 @@ public sealed class Text : Shape
 
     private IReadOnlyList<int> Find(string words)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(words);
-        var starts = Typesetting.Set(_wording.Now.Words, _anchor, _font).Find(words.ReplaceLineEndings("\n"));
+        ArgumentNullException.ThrowIfNull(words);
+        var clean = Typesetting.Clean(words);
+        ArgumentException.ThrowIfNullOrWhiteSpace(clean, nameof(words));
+        var starts = Typesetting.Set(_wording.Now.Words, _anchor, _font).Find(clean);
 
         return starts.Count > 0 ? starts : throw new ArgumentException(
             $"There is no \"{Shorten(words)}\" in the {Description}", nameof(words));
@@ -191,7 +193,7 @@ public sealed class Text : Shape
 
     private Part Take(string words, int start)
     {
-        var length = words.ReplaceLineEndings("\n").Length;
+        var length = Typesetting.Clean(words).Length;
         var excerpt = Typesetting.Set(_wording.Now.Words, _anchor, _font).Take(start, length);
         if (_parts.Find(part => part.Excerpt.Numbers.Intersect(excerpt.Numbers).Any()) is { } other)
         {
