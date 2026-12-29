@@ -128,7 +128,8 @@ public class LayoutTests
     [Fact]
     public void Table_WhenCellsAreOfDifferentKinds_IsAGroupOfGroups()
     {
-        Group<Group> table = _scene.Table((0, 0), [[Box(1, 1), _scene.Dot((0, 0))], [_scene.Text((0, 0), "a"), Box(1, 1)]]);
+        Group<Group> table = _scene.Table(
+            (0, 0), [[Box(1, 1), _scene.Dot((0, 0))], [_scene.Text((0, 0), "a"), Box(1, 1)]]);
 
         Assert.IsType<Dot>(table[0][1]);
     }

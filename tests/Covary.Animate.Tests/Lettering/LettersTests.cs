@@ -107,8 +107,9 @@ public class LettersTests
     public void Find_InTheFontForCode_GivesEveryLetterTheSameWidth()
     {
         var code = Letters.Of(Font.Code);
+        var width = code.Find(new Rune('a')).Width;
 
-        Assert.All("il W.m0 {\u251C", letter => Assert.Equal(code.Find(new Rune('a')).Width, code.Find(new Rune(letter)).Width));
+        Assert.All("il W.m0 {\u251C", letter => Assert.Equal(width, code.Find(new Rune(letter)).Width));
         Assert.Equal(0, code.KerningOf(new Rune('T'), new Rune('o')));
     }
 

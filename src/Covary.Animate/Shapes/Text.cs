@@ -77,8 +77,8 @@ public sealed class Text : Shape
     /// They have to be written exactly so, also within a longer word. Throws if they are not there, or more than once.
     /// </summary>
     /// <remarks>
-    /// The same words are always the same thing. Throws if they share letters with others that have been taken, or while
-    /// the text comes, goes or changes what it says.
+    /// The same words are always the same thing. Throws if they share letters with others that have been taken, or
+    /// while the text comes, goes or changes what it says.
     /// </remarks>
     public Part this[string words]
     {
@@ -154,7 +154,9 @@ public sealed class Text : Shape
         return words.Length > LongestName ? words[..LongestName] + "..." : words;
     }
 
-    /// <summary>Makes some of its words a thing of their own, which this does not draw any more from a time on.</summary>
+    /// <summary>
+    /// Makes some of its words a thing of their own, which this does not draw any more from a time on.
+    /// </summary>
     internal Part TakeOut(Excerpt excerpt, Moment takenAt)
     {
         var all = AllLetters;

@@ -44,9 +44,9 @@ public static class DrawableExtensions
     }
 
     /// <summary>
-    /// Puts it beside something and keeps it there, whatever that does, until Unbind lets it go. Unlike a Label it comes
-    /// and goes by itself. The gap is in units of the scene, and there is none inside. Throws if the target follows it
-    /// already.
+    /// Puts it beside something and keeps it there, whatever that does, until Unbind lets it go. Unlike a Label it
+    /// comes and goes by itself. The gap is in units of the scene, and there is none inside. Throws if the target
+    /// follows it already.
     /// </summary>
     /// <remarks>
     /// It keeps its shape and its size, and stands upright. Only a group that both are in makes it larger too, and the
@@ -69,8 +69,8 @@ public static class DrawableExtensions
     }
 
     /// <summary>
-    /// Sets its Layer in the line that makes it: <c>scene.Rectangle(word, fill: Blue).OnLayer(-1)</c> is behind whatever
-    /// is on layer 0, where all things are at first.
+    /// Sets its Layer in the line that makes it: <c>scene.Rectangle(word, fill: Blue).OnLayer(-1)</c> is behind
+    /// whatever is on layer 0, where all things are at first.
     /// </summary>
     public static T OnLayer<T>(this T drawable, int layer) where T : Drawable
     {

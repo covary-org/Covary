@@ -222,8 +222,8 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
         if (canvas.Stage.Clock.At(timing.Start, () => Attachment is { IsKept: false, ToScene: not null }))
         {
             throw new InvalidOperationException(
-                $"Words of a text on a plane that has been stretched stay in line with that, so nobody knows how far "
-                + $"({offset.X}, {offset.Y}) is for them. MoveTo takes them to a point");
+                "These are words of a text on a plane that has been stretched. They stay in line with that, so nobody "
+                + "knows how far this offset is for them. MoveTo takes them to a point");
         }
 
         var own = Attachment.MapBackArrow(offset, timing);
@@ -249,8 +249,8 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     }
 
     /// <summary>
-    /// For words that are held at a side or are part of a text, and for a Live, which is where its function puts it until
-    /// something moves it. The center then says how far it is from there.
+    /// For words that are held at a side or are part of a text, and for a Live, which is where its function puts it
+    /// until something moves it. The center then says how far it is from there.
     /// </summary>
     /// <param name="find">Where the function puts it now.</param>
     /// <param name="findArm">The arrow from there to its middle, before it was turned or grown.</param>

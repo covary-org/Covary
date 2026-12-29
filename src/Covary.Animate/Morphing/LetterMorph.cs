@@ -101,7 +101,9 @@ internal sealed class LetterMorph : PartialMorph
         [
             .. all.SelectMany((text, number) => text.Parts.Select((part, k) => (
                     Letter: new Letter(number, k, part, text.WordOf[k]),
-                    Whole: text.InWhole is { } its ? Array.FindIndex(all, it => it.InWhole?.Whole == its.Whole) : number,
+                    Whole: text.InWhole is { } its
+                        ? Array.FindIndex(all, it => it.InWhole?.Whole == its.Whole)
+                        : number,
                     Place: text.InWhole?.Numbers[k] ?? k)))
                 .OrderBy(it => (it.Whole, it.Place))
                 .Select(it => it.Letter),

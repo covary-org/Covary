@@ -60,8 +60,8 @@ internal sealed partial record SmallFilm(
         return new SmallFilm(
             scene, x, plane, line, box, hidden, note, saying, ray, spare, bend,
             [
-                dot, spot, label, circle, word, box, inner, outer, plane, onPlane, live, below, line, note, saying, part,
-                trail, count, tied, pair, bend, ray,
+                dot, spot, label, circle, word, box, inner, outer, plane, onPlane, live, below, line, note, saying,
+                part, trail, count, tied, pair, bend, ray,
             ]);
     });
 

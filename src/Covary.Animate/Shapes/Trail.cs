@@ -13,8 +13,8 @@ namespace Covary.Animate.Shapes;
 /// asks where the point was before.
 /// </summary>
 /// <remarks>
-/// Its Center is the middle of the line as it is now, so MoveBy works at any time, and MoveTo throws while the line gets
-/// longer. A copy has the same line, and goes on behind the same point.
+/// Its Center is the middle of the line as it is now, so MoveBy works at any time, and MoveTo throws while the line
+/// gets longer. A copy has the same line, and goes on behind the same point.
 /// </remarks>
 public sealed class Trail : Shape, IScriptFunction
 {

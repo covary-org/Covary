@@ -73,8 +73,8 @@ public abstract class Drawable
     /// Higher ones are drawn on top. Within a layer, whatever came last is on top. It is 0 at first.
     /// </summary>
     /// <remarks>
-    /// That of a group or a plane is added to those of everything in it or on it, so what is in it keeps its order: with
-    /// 4 for a group, a member that has 1 is drawn on layer 5. Read here, the member still has 1.
+    /// That of a group or a plane is added to those of everything in it or on it, so what is in it keeps its order.
+    /// With 4 for a group, a member that has 1 is drawn on layer 5, and its Layer is still 1.
     /// </remarks>
     public int Layer { get => _layer.Now; set => _layer.Now = value; }
 
