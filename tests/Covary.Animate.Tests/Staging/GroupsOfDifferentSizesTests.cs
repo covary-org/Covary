@@ -172,6 +172,73 @@ public class GroupsOfDifferentSizesTests
         }
     }
 
+    [Fact]
+    public void TurnInto_ForMembersOfSeveralGroups_LeavesTheOthersWhereTheyAre()
+    {
+        var scene = new Scene();
+        var rows = Enumerable.Range(0, 3).Select(k => Card(scene, (-5, 2 - k), "key")).ToArray();
+        var tile = scene.Rectangle((3, 0), 4, 2, Red);
+        scene.Add(rows);
+        scene.Play(rows.Select(row => row.Members[0]).TurnInto(tile), rows[0].Members[1].MoveBy((0, 1)));
+
+        // the three tiles go to one, and the words stay
+        var halfway = scene.PictureAt(0.5).Pieces;
+        Assert.Equal(3, halfway.OfType<Area>().Count());
+        Assert.All(halfway.OfType<Area>(), it => Assert.Equal(-1, Box.Around(it.Extent).Center.X, 1e-9));
+        Assert.All(halfway.OfType<Silhouette>(), it => Assert.Equal(-5, it.Place.Center.X));
+        Assert.Equal([.. rows, tile], scene.Shown.OrderBy(it => it == tile));
+        Assert.Equal(4, scene.PictureAt(1).Pieces.Count);
+
+        // each of them is gone, and says so
+        var error = Assert.Throws<InvalidOperationException>(() => scene.Play(rows[2].Members[0].MoveBy((1, 0))));
+        Assert.Contains("turned into the Rectangle at (3, 0) at 1 s, so use that one", error.Message);
+        scene.Play(rows[2].MoveBy((1, 0)), tile.FadeOut());
+    }
+
+    [Fact]
+    public void TurnInto_ForThingsThatCannotGoTogether_SaysWhy()
+    {
+        var scene = new Scene();
+        var (dot, plane, circle) = (scene.Dot((0, 0)), scene.Plane((-1, 1), (-1, 1)), scene.Circle((3, 0), 1));
+        var (group, label, onPlane) = (scene.Group(dot), dot.Label("a"), plane.Dot((0, 0)));
+        var other = scene.Dot((1, 0));
+
+        Refuses("There is nothing", []);
+        Refuses("drawables[1] is null", dot, null!);
+        Refuses("The Dot at (0, 0) is in drawables twice", dot, other, dot);
+        Refuses("The Dot at (0, 0) is in the Group at (0, 0) or on it", dot, group);
+        Refuses("The Dot at (0, 0) is in the Plane at (0, 0) or on it", plane, onPlane);
+        Refuses("belongs to another scene", dot, new Scene().Dot((0, 0)));
+        Refuses("is a label, and goes where its owner goes. Turn the Dot at (0, 0)", other, label);
+        Refuses("on another canvas than the Dot at (0, 0)", dot, onPlane);
+        Refuses("cannot turn into itself", dot, circle);
+        circle.NextTo(other, Side.Right);
+        Refuses("follows what is to turn into it", dot, other);
+        Assert.Throws<ArgumentNullException>(() => new[] { dot }.TurnInto(null!));
+        Assert.Throws<ArgumentNullException>(() => ((IEnumerable<Drawable>)null!).TurnInto(circle));
+
+        void Refuses(string reason, params Drawable[] drawables) =>
+            Assert.Contains(reason, Assert.Throws<ArgumentException>(() => drawables.TurnInto(circle)).Message);
+    }
+
+    [Fact]
+    public void Play_WhenAMemberFadesBesideASequenceWithItsGroup_LetsItDoThat()
+    {
+        // the member goes first however they are written, as with one group alone
+        foreach (var isFirst in new[] { true, false })
+        {
+            var scene = new Scene();
+            var pair = scene.Group(scene.Dot((0, 0)), scene.Dot((1, 0)));
+            var third = scene.Dot((2, 0));
+            scene.Add(pair, third);
+            Animation[] both =
+                [new Drawable[] { pair, third }.TurnInto(scene.Circle((5, 0), 1)), pair.Members[0].FadeOut()];
+            scene.Play(isFirst ? both : both.Reverse());
+
+            Assert.Equal((0, 0), scene.PictureAt(0.4).Pieces.OfType<Disc>().Select(it => it.Center).First());
+        }
+    }
+
     private static Group Card(Scene scene, Point center, string words, double width = 2) =>
         scene.Group(scene.Rectangle(center, width, 0.8, Blue), scene.Text(center, words));
 

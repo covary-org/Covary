@@ -31,29 +31,17 @@ internal sealed class Transformation(
         .Select(it => new Pair(it.From, it.To, new Morph(PiecesOf(Draw(it.From)), PiecesOf(Draw(it.To)))))
         .ToArray()));
 
-    /// <summary>The animation that lets one thing turn into another. Throws if they cannot.</summary>
-    public static Animation Make(string name, Drawable first, Drawable other)
+    /// <summary>The animation that lets some things turn into another one. Throws if they cannot.</summary>
+    /// <param name="name">For messages, such as Dot.TurnInto.</param>
+    /// <param name="first">At least one.</param>
+    /// <param name="other">What comes.</param>
+    public static Animation Make(string name, IReadOnlyList<Drawable> first, Drawable other)
     {
         ArgumentNullException.ThrowIfNull(other);
-        var stage = first.Stage;
+        var stage = first[0].Stage;
         if (other.Stage != stage)
             throw new ArgumentException($"The {other.Description} belongs to another scene", nameof(other));
-        if (other == first)
-            throw new ArgumentException($"The {first.Description} cannot turn into itself", nameof(other));
-        if (first.Surroundings.Carriers.Contains(other) || other.Surroundings.Carriers.Contains(first))
-        {
-            throw new ArgumentException(
-                $"The {first.Description} cannot turn into the {other.Description}, as one is in the other or on it",
-                nameof(other));
-        }
-
-        if (FollowingOrder.Follows(other, first))
-        {
-            throw new ArgumentException(
-                $"The {other.Description} follows what is to turn into it, and that is gone afterwards. Make it at a "
-                + "place of its own, without NextTo",
-                nameof(other));
-        }
+        foreach (var one in first) CheckCanTurn(one, other);
 
         return stage.Animator.Make(name, Turn, leaving: first);
 
@@ -67,6 +55,45 @@ internal sealed class Transformation(
                     timing.End, () => stage.Cast.CheckNothingFollows(first, timing.End));
             });
         }
+    }
+
+    /// <summary>Gives several things back if they can turn into one, and throws otherwise.</summary>
+    public static Drawable[] CheckTogether(Drawable[] drawables)
+    {
+        if (drawables.Length == 0)
+            throw new ArgumentException("There is nothing in drawables that could turn into anything");
+        var before = new HashSet<Drawable>();
+        for (var i = 0; i < drawables.Length; i++)
+        {
+            var it = drawables[i] ?? throw new ArgumentException($"drawables[{i}] is null");
+            if (it.Stage != drawables[0].Stage)
+                throw new ArgumentException($"The {it.Description} belongs to another scene");
+            if (!before.Add(it)) throw new ArgumentException($"The {it.Description} is in drawables twice");
+            if (it.Surroundings.Owner is { } owner)
+            {
+                throw new ArgumentException(
+                    $"The {it.Description} is a label, and goes where its owner goes. Turn the {owner.Description}");
+            }
+        }
+
+        foreach (var it in drawables)
+        {
+            if (it.Surroundings.Carriers.Skip(1).FirstOrDefault(before.Contains) is { } carrier)
+            {
+                throw new ArgumentException(
+                    $"The {it.Description} is in the {carrier.Description} or on it, and turns with that. Leave it "
+                    + "out");
+            }
+
+            if (it.Canvas != drawables[0].Canvas)
+            {
+                throw new ArgumentException(
+                    $"The {it.Description} is on another canvas than the {drawables[0].Description}. Turn those of "
+                    + "one canvas at a time");
+            }
+        }
+
+        return drawables;
     }
 
     /// <summary>False at the very start, when the first is drawn as it always was.</summary>
@@ -106,6 +133,26 @@ internal sealed class Transformation(
         fraction == 1 ? full : full with { ComesFrom = this };
 
     private double Fraction => timing.FractionAt(stage.Clock.Now);
+
+    private static void CheckCanTurn(Drawable first, Drawable other)
+    {
+        if (other == first)
+            throw new ArgumentException($"The {first.Description} cannot turn into itself", nameof(other));
+        if (first.Surroundings.Carriers.Contains(other) || other.Surroundings.Carriers.Contains(first))
+        {
+            throw new ArgumentException(
+                $"The {first.Description} cannot turn into the {other.Description}, as one is in the other or on it",
+                nameof(other));
+        }
+
+        if (FollowingOrder.Follows(other, first))
+        {
+            throw new ArgumentException(
+                $"The {other.Description} follows what is to turn into it, and that is gone afterwards. Make it at a "
+                + "place of its own, without NextTo",
+                nameof(other));
+        }
+    }
 
     /// <summary>
     /// Puts pieces in the order of their places. One without a place goes right below what is above it on the other

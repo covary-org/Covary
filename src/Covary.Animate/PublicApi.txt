@@ -90,6 +90,7 @@ namespace Covary.Animate
             where T : Covary.Animate.Drawable { }
         public static T NextTo<T>(this T drawable, Covary.Animate.Drawable target, Covary.Animate.Side side, double gap = 0.2)
             where T : Covary.Animate.Drawable { }
+        public static Covary.Animate.Animation TurnInto(this System.Collections.Generic.IEnumerable<Covary.Animate.Drawable> drawables, Covary.Animate.Drawable other) { }
     }
     public static class Easing
     {

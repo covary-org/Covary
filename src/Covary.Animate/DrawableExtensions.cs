@@ -44,6 +44,21 @@ public static class DrawableExtensions
     }
 
     /// <summary>
+    /// Turns several things into one that is not on the scene yet, as if they were a group:
+    /// <c>rows.Select(row => row.Members[0]).TurnInto(tile)</c>. They can be members of groups, whose others stay.
+    /// </summary>
+    /// <remarks>
+    /// The rules of <see cref="Drawable.TurnInto"/> hold for each. Throws if there are none, if one comes twice or is
+    /// in or on another, if one is a label, or if they are on different canvases.
+    /// </remarks>
+    public static Animation TurnInto(this IEnumerable<Drawable> drawables, Drawable other)
+    {
+        ArgumentNullException.ThrowIfNull(drawables);
+
+        return Transformation.Make(nameof(TurnInto), Transformation.CheckTogether([.. drawables]), other);
+    }
+
+    /// <summary>
     /// Puts it beside something and keeps it there, whatever that does. Unlike a Label it comes and goes by itself. The
     /// gap is in units of the scene, and there is none inside. Throws if the target follows it already.
     /// </summary>

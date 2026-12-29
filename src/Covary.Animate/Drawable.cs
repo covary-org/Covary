@@ -272,7 +272,8 @@ public abstract class Drawable
     /// something that stays follows this, such as an arrow to it. That can turn into another arrow in the same Play. Of
     /// a network, turn the nodes, and let the edges fade out and in.
     /// </remarks>
-    public Animation TurnInto(Drawable other) => Transformation.Make($"{Name}.{nameof(TurnInto)}", this, other);
+    public Animation TurnInto(Drawable other) =>
+        Transformation.Make($"{Name}.{nameof(TurnInto)}", [this], other);
 
     /// <summary>
     /// Ends all that Bind has begun on it. Whatever was bound stays as it is now, and can be set and changed again.
@@ -384,7 +385,7 @@ public abstract class Drawable
         });
 
     private Animation Leave(string name, Func<Appearance, double, Appearance> partly) =>
-        Stage.Animator.Make($"{Name}.{name}", timing => Stage.Cast.Leave(this, partly, timing), leaving: this);
+        Stage.Animator.Make($"{Name}.{name}", timing => Stage.Cast.Leave(this, partly, timing), leaving: [this]);
 
     // an easing can also be off by rounding
     private static double MixOpacities(double from, double to, double t) =>
