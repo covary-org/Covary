@@ -21,6 +21,8 @@ internal static class MicroKernel
     /// sums_{i,j} = sum_k(a_{i,k} * strip_{k,j}), where a0 to a3 are the rows of A. The strip and the sums are stored
     /// row by row.
     /// </summary>
+    // a call is too short for .NET to replace its slow first version while it runs, so compile it fully at once
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public static void Multiply<T>(
         ReadOnlySpan<T> a0, ReadOnlySpan<T> a1, ReadOnlySpan<T> a2, ReadOnlySpan<T> a3,
         ReadOnlySpan<T> strip, Span<T> sums) where T : INumberBase<T>
