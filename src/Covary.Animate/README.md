@@ -25,6 +25,19 @@ A film can be a single file, `film.cs`. The package isn't on NuGet yet, so for n
 
 Start it with `dotnet watch film.cs`. Each time you save, the page shows the new film at the second where you were. `dotnet watch` may warn that a change to top-level code has no effect until you restart (ENC0118), but `Preview` runs the script again, so it does.
 
+When the film is done, put `scene.Save("film.mp4")` before the preview, or in its place. The ending says what is written:
+
+| Path | What you get |
+| --- | --- |
+| `film.mp4` | A video that plays nearly everywhere |
+| `film.webm` | A video for a web page |
+| `film.mov` | ProRes 4444 with nothing behind the shapes, to lay over something else in a video editor. These files are large |
+| `film/` | A folder with a PNG file for each picture |
+
+It has 1080 rows of pixels and 60 pictures a second, unless you say otherwise: `scene.Save("film.mp4", height: 720, framesPerSecond: 30)`. The videos need [ffmpeg](https://ffmpeg.org), which isn't part of the package. On a Mac you get it with `brew install ffmpeg`, on Windows with `winget install ffmpeg`, and on Linux from your package manager.
+
+If you speak over the film, name each part with its line: `scene.Mark("shear", "Everything slides to the right.")`. Then `scene.SaveClips("clips")` writes `shear.mp4` and one like it for every other mark, and `script.txt` with the times and the lines.
+
 A number that changes, and what follows from it:
 
 ```csharp
@@ -106,6 +119,5 @@ A `Mark` gives a moment a name, and shows up on the bar. For something longer, s
 | Say when | `Play`, `Start`, `Wait`, `WaitFor`, and `Over(2)`, `After(1)` and `With(Easing.Linear)` on an animation |
 | Choose colours | `Blue`, `Red`, `Ink` and the others of `SceneColor`, `WithOpacity`, and `new Scene(Theme.Paper)` for a light page |
 | Look closer | `Camera.ZoomTo`, `Camera.Reset` |
-| Get one picture, or one value | `PictureAt(2.5).ToSvg()`, `scene.At(2.5, () => dot.Center)` |
-
-It can't save a video yet.
+| Save it | `Save`, `SaveClips` |
+| Get one picture, or one value | `PictureAt(2.5).ToPng()`, `PictureAt(2.5).ToSvg()`, `scene.At(2.5, () => dot.Center)` |
