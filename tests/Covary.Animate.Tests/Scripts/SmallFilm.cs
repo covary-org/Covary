@@ -20,6 +20,8 @@ internal sealed partial record SmallFilm(
     Circle Hidden,
     Text Note,
     Segment Ray,
+    Drawable Spare,
+    Curve Bend,
     Drawable[] Things)
 {
     private static readonly Quoted<Func<SmallFilm>> Beginning = new(() =>
@@ -45,15 +47,17 @@ internal sealed partial record SmallFilm(
         var tied = scene.Rectangle((0, 0), 0.6, 0.3).Bind(it => it.Center = (x, spot.Center.Y));
         var pair = scene.Group(tied, scene.Dot((3, 3)));
         var ray = scene.Segment((5, 0), (6, 0)).Bind(it => it.To = tied.Center);
-        scene.Add(plane, onPlane, dot, spot, outer, live, below, line, note, count, pair, ray);
+        var spare = scene.Group(scene.Text((5, 2), "words"), scene.Rectangle((5, 0), 2, 1), scene.Dot((6, 1)));
+        var bend = scene.Curve([(2, 3), (3, 4), (4, 3)]);
+        scene.Add(plane, onPlane, dot, spot, outer, live, below, line, note, count, pair, ray, bend);
         scene.Add(scene.Arrow(dot, spot), scene.Rectangle([word, spot], margin: 0.1));
         scene.Add(scene.Arrow(tied, live));
 
         return new SmallFilm(
-            scene, x, plane, line, box, hidden, note, ray,
+            scene, x, plane, line, box, hidden, note, ray, spare, bend,
             [
                 dot, spot, label, circle, word, box, inner, outer, plane, onPlane, live, below, line, note, count, tied,
-                pair, ray,
+                pair, bend, ray,
             ]);
     });
 
@@ -71,6 +75,11 @@ internal sealed partial record SmallFilm(
         new((film, it, other, to, by) => it.FadeOut()),
         new((film, it, other, to, by) => it.Erase()),
         new((film, it, other, to, by) => film.Hidden.FadeIn()),
+        new((film, it, other, to, by) => it.TurnInto(film.Hidden)),
+        new((film, it, other, to, by) => it.TurnInto(film.Spare)),
+        new((film, it, other, to, by) => film.Hidden.TurnInto(film.Spare)),
+        new((film, it, other, to, by) => film.Note.ChangeTo(by > 1 ? "not" : "a tone")),
+        new((film, it, other, to, by) => film.Bend.ChangeTo(new[] { to, (by, 1), (0, by), (1, 1) })),
         new((film, it, other, to, by) => film.X.To(by)),
         new((film, it, other, to, by) => film.Scene.Camera.ZoomTo(other)),
         new((film, it, other, to, by) => film.Scene.Camera.Reset()),
@@ -163,7 +172,7 @@ internal sealed partial record SmallFilm(
     /// </summary>
     public double FindMissAt(double time) => Scene.At(time, () =>
     {
-        var (spot, tied) = (Things[1], Things[^3]);
+        var (spot, tied) = (Things[1], Things[^4]);
 
         return (tied.Center - (X, spot.Center.Y)).Length + (Ray.To - tied.Center).Length + (Ray.From - (5, 0)).Length;
     });
