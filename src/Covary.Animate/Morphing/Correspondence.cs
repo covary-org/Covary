@@ -92,7 +92,13 @@ internal sealed class Correspondence
             ? [.. _pairs.Select(pair => Point.Lerp(pair.First.On(from), pair.Second.On(to), fraction))]
             : TurnAndMove(from, to, fraction, rotation);
 
-        return _slide == 0 ? points : StartAt(points, fraction * _slide);
+        if (_slide == 0) return points;
+
+        // once around from its new start. The place that this goes to is ahead, or behind and so a whole round less
+        var line = new MeasuredLine(points, isClosed: true);
+        var end = _slide > 0 ? line.FractionOf(_slide) : line.FractionOf(points.Length + _slide) - 1;
+
+        return [.. line.PlacesBetween(fraction * end, fraction * end + 1).SkipLast(1).Select(it => it.On(points))];
     }
 
     /// <summary>
@@ -171,12 +177,12 @@ internal sealed class Correspondence
 
     /// <summary>
     /// The pairs that the others are counted from, as fractions along two closed lines: each corner of the one with
-    /// fewer of them, and the corner that it goes to or, if the other is round, the place there.
+    /// fewer of them, and the corner that it goes to. On a round one, places at even distances stand for corners.
     /// </summary>
     private static (double From, double To)[] FindAnchors(MeasuredLine from, MeasuredLine to)
     {
         var (mine, its) = (CornersOf(from), CornersOf(to));
-        if (mine.Length == 0 && its.Length == 0) return [(0, from.FindShift(to))];
+        if (mine.Length == 0 && its.Length == 0) mine = its = MeasuredLine.EvenPlaces;
 
         // the corners that all have a partner, and those that may stay without one
         var isSwapped = mine.Length == 0 || (its.Length > 0 && its.Length < mine.Length);
@@ -199,16 +205,6 @@ internal sealed class Correspondence
 
             return corners.Count <= CornerMatch.MostCorners ? [.. corners.Select(line.FractionOf)] : [];
         }
-    }
-
-    /// <summary>A closed line that starts somewhere else, by a number of points from its start.</summary>
-    private static Point[] StartAt(Point[] points, double number)
-    {
-        var whole = (int)Math.Floor(number);
-        var start = (whole % points.Length + points.Length) % points.Length;
-        var first = Point.Lerp(points[start], points[(start + 1) % points.Length], number - whole);
-
-        return [first, .. points[(start + 1)..], .. points[..(start + 1)]];
     }
 
     /// <summary>

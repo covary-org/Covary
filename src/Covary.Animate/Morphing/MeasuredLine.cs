@@ -88,6 +88,19 @@ internal sealed class MeasuredLine
     }
 
     /// <summary>
+    /// The part of it from one fraction to another, with a place for both ends and for each point between them.
+    /// </summary>
+    public IEnumerable<PlaceOnLine> PlacesBetween(double start, double end)
+    {
+        // a closed line can also be gone round backwards
+        var round = IsClosed ? Math.Floor(start) : 0;
+        (start, end) = (start - round, end - round);
+
+        return PointsBetween(start, end).Where(it => it.Along > 0).Select(it => it.Place)
+            .Prepend(PlaceAt(start)).Append(PlaceAt(end));
+    }
+
+    /// <summary>
     /// The points at which a closed line takes a turn that one can see. A circle has none, however many sides it is
     /// drawn with.
     /// </summary>
@@ -107,24 +120,6 @@ internal sealed class MeasuredLine
         ];
     }
 
-    /// <summary>
-    /// How far along another closed line the place is that belongs to the start of this one, so that places which are
-    /// as far along from there are closest together.
-    /// </summary>
-    public double FindShift(MeasuredLine other)
-    {
-        var (mine, its) = (Centered(), other.Centered());
-
-        // the squares of the distances add up to the least where the sum of the dot products is the largest
-        return (double)Enumerable.Range(0, Samples).MaxBy(shift =>
-        {
-            var sum = 0.0;
-            for (var k = 0; k < Samples; k++) sum += mine[k].Dot(its[(k + shift) % Samples]);
-
-            return Math.Round(sum, 9); // the first of equal ones
-        }) / Samples;
-    }
-
     /// <summary>How far it is to places on another line that are as far along, by the sum of the squares.</summary>
     public double DistanceTo(MeasuredLine other) =>
         Sample().Zip(other.Sample(), (a, b) => (b - a).Dot(b - a)).Sum();
@@ -133,18 +128,10 @@ internal sealed class MeasuredLine
     public Point[] Normalize(IEnumerable<double> fractions)
     {
         var samples = Sample();
-        var middle = MiddleOf(samples);
+        var middle = samples.Aggregate((a, b) => a + b) / samples.Length;
         var size = Math.Sqrt(samples.Average(point => (point - middle).Dot(point - middle)));
 
         return [.. fractions.Select(at => (PlaceAt(at).On(_points) - middle) / (size > 0 ? size : 1))];
-    }
-
-    private Point[] Centered()
-    {
-        var samples = Sample();
-        var middle = MiddleOf(samples);
-
-        return [.. samples.Select(point => point - middle)];
     }
 
     // up to the end, or to just before the start of a closed line
@@ -155,8 +142,6 @@ internal sealed class MeasuredLine
     ];
 
     private Point SideFrom(int point) => _points[(point + 1) % _points.Count] - _points[point];
-
-    private static Point MiddleOf(Point[] points) => points.Aggregate((a, b) => a + b) / points.Length;
 }
 
 /// <summary>
