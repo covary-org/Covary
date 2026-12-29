@@ -80,8 +80,8 @@ public abstract class FlatCoordinates : Drawable, ICanvas
     /// and so does a pole. The rules of <see cref="Scene.Live"/> hold for the function, so it can go by a Number.
     /// </summary>
     /// <remarks>
-    /// A jump is joined by a line that goes straight up. Return NaN at one place there to leave it out. Throws on a
-    /// plane without limits if an end is missing.
+    /// A jump is joined by a line that goes straight up. Two graphs that end there leave that out. Throws on a plane
+    /// without limits if an end is missing.
     /// </remarks>
     public Graph Function(
         Func<double, double> f,
