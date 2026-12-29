@@ -264,6 +264,19 @@ public class PartTests
     }
 
     [Fact]
+    public void Draw_OfACopyInAGroup_DoesNotWaitForTheTextThatItWasCopiedFrom()
+    {
+        // five letters are drawn at once, and none of them has 8 others before it
+        var copy = _scene.Text((0, 3), "one two three")["three"].Copy();
+        var group = _scene.Group(copy);
+
+        _scene.Play(group.Draw());
+
+        var first = _scene.PictureAt(0.2).Pieces.OfType<Line>().SelectMany(line => line.Points).ToArray();
+        Assert.Equal(copy.Bounds.Left, first.Min(point => point.X), 0.1);
+    }
+
+    [Fact]
     public void Copy_OfATextWithParts_HasPartsOfItsOwn()
     {
         var quick = _sentence["quick"];
@@ -352,6 +365,7 @@ public class PartTests
         _scene.Wait();
 
         _scene.Start(text.ChangeTo("two one"));
+        Assert.Contains("until 2 s", Assert.Throws<InvalidOperationException>(() => text["one"]).Message);
         _scene.Wait(0.5);
         Assert.Throws<InvalidOperationException>(() => text["one"]);
         _scene.Wait(0.5);

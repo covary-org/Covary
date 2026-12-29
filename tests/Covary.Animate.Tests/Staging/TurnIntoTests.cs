@@ -331,6 +331,18 @@ public class TurnIntoTests
     }
 
     [Fact]
+    public void TurnInto_WhenALabelIsInFrontOfSomethingThatCoversItsOwner_PutsTheNewLabelThereToo()
+    {
+        var cover = _scene.Dot((0, 0), radius: 3);
+        _scene.Add(_square, cover);
+        _square.Label("old");
+        var label = _circle.Label("new");
+        _scene.Play(_square.TurnInto(_circle));
+
+        Assert.Equal([_circle, cover, label], _scene.Everyone());
+    }
+
+    [Fact]
     public void TurnInto_ForANumberThatCounts_LetsNoDigitJump()
     {
         var x = _scene.Number(0);
@@ -451,6 +463,18 @@ public class TurnIntoTests
         _scene.Play(_square.FadeIn());
         _scene.Add(_scene.Arrow(_square, _circle));
         _scene.Play(_square.FadeOut());
+        Refuses<InvalidOperationException>("It has gone by then", () => _scene.Play(_square.FadeOut()));
+    }
+
+    [Fact]
+    public void Play_OfAMemberThatWentBefore_DoesNotNameWhatItsGroupIsStillTurningInto()
+    {
+        var group = _scene.Group(_square, _scene.Dot((-3, 0)));
+        _scene.Add(group);
+        _scene.Remove(_square);
+        _scene.Start(group.TurnInto(_circle).Over(3));
+        _scene.Wait();
+
         Refuses<InvalidOperationException>("It has gone by then", () => _scene.Play(_square.FadeOut()));
     }
 

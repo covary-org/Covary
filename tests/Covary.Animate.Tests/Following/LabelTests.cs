@@ -54,10 +54,19 @@ public class LabelTests
         Assert.Equal(SceneColor.Background, _scene.Dot((0, 0), SceneColor.Blue, 1).Label("a", Side.Inside).Color);
         Assert.Equal(SceneColor.Background, _box.Label(() => "a", Side.Inside).Given.ColorOfLabel);
 
+        // a Live is filled with whatever its function gives
+        var live = _scene.Live(() => _scene.Dot((0, 0), SceneColor.Blue, 1));
+        Assert.Equal(SceneColor.Background, live.Label("a", Side.Inside).Color);
+
         // these are far larger than the spot and the box, and the rest of them is on the background
         Assert.Equal(SceneColor.Ink, _scene.Dot((0, 0), SceneColor.Blue).Label("a", Side.Inside).Color);
         Assert.Equal(SceneColor.Ink, _box.Label("four words and more", Side.Inside).Color);
         Assert.Equal(SceneColor.Ink, _box.Label(() => "four words and more", Side.Inside).Given.ColorOfLabel);
+
+        // a label grows with its owner, so one that is too wide is so at any scale. The a is 0.6 wide and the spot 0.4
+        var spot = _scene.Dot((0, 0), SceneColor.Blue, 0.2);
+        spot.Scale = 2;
+        Assert.Equal(SceneColor.Ink, spot.Label("a", Side.Inside).Color);
 
         // an outline has nothing in it, and a faint fill is nearly the background
         Assert.Equal(SceneColor.Ink, _scene.Circle((0, 0), 1).Label("a", Side.Inside).Color);
