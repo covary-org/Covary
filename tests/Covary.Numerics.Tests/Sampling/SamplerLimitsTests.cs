@@ -144,7 +144,7 @@ public class SamplerLimitsTests
                 foreach (var lower in new[] { None, initial - 1e4 * gap })
                 {
                     var error = Assert.Throws<ArgumentException>("initialSpread", () => WithSpread(0.99, lower));
-                    Assert.Contains("start in the same place", error.Message);
+                    Assert.Contains("rounding would hide how far apart", error.Message);
                 }
             }
 
@@ -172,6 +172,34 @@ public class SamplerLimitsTests
                     var flat = sample(
                         _ => new(0, [0]), [2.5 * unit], [spread * unit], lower: [2 * unit], upper: [3 * unit]);
                     Assert.All(flat.Values(p => p[0] / unit), x => Assert.InRange(x, 2, 3));
+                }
+            }
+    }
+
+    [Fact]
+    public void Mean_WhenTheDensityRisesTowardsALimit_IsRightOrRefused()
+    {
+        // t^(a - 1) * e^-t for the distance t to a limit is Gamma(a, 1), whose mean and variance are a. For a = 0.05 a
+        // fifth of it is nearer to 273.15 than the next double, and for a = 0.5 only 3e-7
+        foreach (var (name, sample) in Samplers)
+            foreach (var (limit, side) in new[] { (273.15, 1), (1, -1), (-1e6, 1) })
+            {
+                Draws Rises(double a) => sample(
+                    p =>
+                    {
+                        var t = side * (p[0] - limit);
+                        return new((a - 1) * Math.Log(t) - t, [side * ((a - 1) / t - 1)]);
+                    },
+                    [limit + side * 0.5], [0.2], 5_000, 2_000,
+                    side > 0 ? [limit] : null, side > 0 ? null : [limit]);
+
+                foreach (var a in new[] { 0.5, 1 })
+                    Assert.Equal(a, side * (Rises(a).Mean(p => p[0]) - limit), 0.15 * Math.Sqrt(a));
+
+                foreach (var a in new[] { 0.05, 0.01 })
+                {
+                    var error = Assert.Throws<CalculationException>(() => Rises(a).Mean(p => p[0]));
+                    if (name == "Metropolis") Assert.Contains("on the last double before its limit", error.Message);
                 }
             }
     }

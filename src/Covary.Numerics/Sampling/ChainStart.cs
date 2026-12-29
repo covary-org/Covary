@@ -43,7 +43,7 @@ internal sealed class ChainStart
         return new ChainStart(Vector<double>.From(initial), Vector<double>.From(initialSpread), limits);
     }
 
-    /// <summary>Refuses a spread that rounding hides, because all chains would start in the same place.</summary>
+    /// <summary>Refuses a spread that is smaller than the gap between doubles.</summary>
     private static void CheckMovesInitial(ReadOnlySpan<double> initial, ReadOnlySpan<double> initialSpread)
     {
         for (var i = 0; i < initial.Length; i++)
@@ -54,7 +54,7 @@ internal sealed class ChainStart
             if (initialSpread[i] < gap)
                 throw new ArgumentException(
                     $"initialSpread[{i}] is {initialSpread[i]}, but doubles near initial[{i}] are {gap:G2} apart, so " +
-                    "every chain would start in the same place. Give a larger spread",
+                    "rounding would hide how far apart the chains start. Give a larger spread",
                     nameof(initialSpread));
         }
     }

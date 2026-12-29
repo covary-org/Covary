@@ -124,6 +124,10 @@ internal sealed class Limits
     private double BelowUpper(double distance, int unknown) =>
         Math.Min(_upper[unknown] - distance, Math.BitDecrement(_upper[unknown]));
 
+    /// <summary>Whether x is the last double before a limit, which stands for every place that is nearer.</summary>
+    public bool IsNextToLimit(double x, int unknown) =>
+        x == Math.BitIncrement(_lower[unknown]) || x == Math.BitDecrement(_upper[unknown]);
+
     /// <summary>
     /// The log density of y, from the caller's function of x. It is minus infinity where x is too large for a double.
     /// </summary>

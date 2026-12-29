@@ -113,7 +113,7 @@ public static class Nuts
             }
         }
 
-        return new Draws(chains, diverged, pathsCutShort);
+        return new Draws(chains, diverged, pathsCutShort, start.Limits);
     }
 
     /// <summary>

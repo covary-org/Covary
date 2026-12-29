@@ -216,8 +216,8 @@ public class MetropolisRules
     private sealed record Step(Place Here, Place There, bool IsAccepted)
     {
         /// <summary>
-        /// Whether the step back from here can be seen too. A long one can round onto a limit on one side only, and the
-        /// density is never asked there.
+        /// Whether the step back from here can be seen too. A long one can round to the last double before a limit, and
+        /// then x does not tell how far it went.
         /// </summary>
         public bool CouldGoBothWays { get; } = !Here.IsFarOut && Enumerable.Range(0, Here.X.Length)
             .All(i => !Here.Target.HasLimit(i) || Math.Abs(There.Free[i] - Here.Free[i]) < 5);
