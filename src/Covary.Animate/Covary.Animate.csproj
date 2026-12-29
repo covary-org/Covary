@@ -15,12 +15,20 @@
   </ItemGroup>
 
   <!--
-    The same checks as Covary.Numerics, and the same way to write SVG as Covary.Plots. They are compiled into both, so
-    that neither depends on what is internal in the other.
+    The same checks as Covary.Numerics, and the same way to write SVG, to choose the numbers on an axis and to find
+    contour lines as Covary.Plots. They are compiled into both, so that neither depends on what is internal in the
+    other.
   -->
   <ItemGroup>
     <Compile Include="../Covary.Numerics/ValueChecks.cs" Link="ValueChecks.cs" />
     <Compile Include="../Covary.Plots/Rendering/SvgWriter.cs" Link="Rendering/SvgWriter.cs" />
+    <Compile Include="../Covary.Plots/Layout/AxisRange.cs" Link="Graphs/Plots/AxisRange.cs" />
+    <Compile Include="../Covary.Plots/Layout/BarLayout.cs" Link="Graphs/Plots/BarLayout.cs" />
+    <Compile Include="../Covary.Plots/Layout/Tick.cs" Link="Graphs/Plots/Tick.cs" />
+    <Compile Include="../Covary.Plots/Layout/TickGenerator.cs" Link="Graphs/Plots/TickGenerator.cs" />
+    <Compile Include="../Covary.Plots/Marks/ContourLine.cs" Link="Graphs/Plots/ContourLine.cs" />
+    <Compile Include="../Covary.Plots/Marks/HeightGrid.cs" Link="Graphs/Plots/HeightGrid.cs" />
+    <Compile Include="../Covary.Plots/Marks/MarchingSquares.cs" Link="Graphs/Plots/MarchingSquares.cs" />
   </ItemGroup>
 
   <ItemGroup>

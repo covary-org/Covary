@@ -27,8 +27,17 @@ public class CopyTests
             _scene.Polygon([(0, 0), (1, 3), (5, 2)], SceneColor.Blue, SceneColor.Red, dashed: true),
         ];
         var plane = _scene.Plane(x: (0, 3), y: (0, 1), color: SceneColor.Blue, center: (1, 1), unit: 2);
+        var axes = _scene.Axes((-1, 2), (0, 3), width: 5, height: 4, xLabel: "x", xNames: ["a", "b"]);
+        var hidden = _scene.Axes((-1, 2), (0, 3));
+        shapes =
+        [
+            .. shapes,
+            hidden.FillBetween(x => x, x => 5, SceneColor.Blue, from: 0),
+            hidden.Bars([1], [2]).Members[0].Copy(),
+        ];
+        lines = [.. lines, hidden.Function(x => 1 / x, SceneColor.Blue, to: 1.5, lineWidth: 7, dashed: true)];
         foreach (var shape in shapes) shape.LineWidth = 9;
-        Drawable[] movable = [.. lines, .. shapes, plane];
+        Drawable[] movable = [.. lines, .. shapes, plane, axes];
         foreach (var it in movable)
         {
             it.Center = (0.5, 0.25);

@@ -127,6 +127,8 @@ namespace Covary.Animate
         public double Z { get; init; }
         public Covary.Animate.Point Cross(Covary.Animate.Point other) { }
         public double Dot(Covary.Animate.Point other) { }
+        public bool Equals(Covary.Animate.Point other) { }
+        public override int GetHashCode() { }
         public override string ToString() { }
         public static Covary.Animate.Point Polar(double radius, double angle) { }
         public static Covary.Animate.Point op_Implicit(Covary.Numerics.LinearAlgebra.Vector<double> vector) { }
@@ -156,6 +158,11 @@ namespace Covary.Animate
         public double Width { get; }
         public void Add([System.Runtime.CompilerServices.ParamCollection] System.Collections.Generic.IEnumerable<Covary.Animate.Drawable> drawables) { }
         public T At<T>(double time, System.Func<T> read) { }
+        public Covary.Animate.Graphs.Axes Axes([System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "Min",
+                "Max"})] System.ValueTuple<double, double> x, [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "Min",
+                "Max"})] System.ValueTuple<double, double> y, Covary.Animate.Point center = default, double width = 13, double height = 7, string? xLabel = null, string? yLabel = null, bool numbered = true, System.Collections.Generic.IReadOnlyList<string>? xNames = null) { }
         public Covary.Animate.Shapes.Live Live(System.Func<Covary.Animate.Drawable> draw) { }
         public void Mark(string name, string? narration = null) { }
         public Covary.Animate.Number Number(double value) { }
@@ -216,6 +223,62 @@ namespace Covary.Animate
         public static Covary.Animate.Theme Paper { get; }
     }
 }
+namespace Covary.Animate.Graphs
+{
+    public sealed class Axes : Covary.Animate.Graphs.FlatCoordinates
+    {
+        public double Height { get; set; }
+        public double Width { get; set; }
+        [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "Min",
+                "Max"})]
+        public System.ValueTuple<double, double> X { get; set; }
+        [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "Min",
+                "Max"})]
+        public System.ValueTuple<double, double> Y { get; set; }
+        public Covary.Animate.Animation ZoomTo([System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "Min",
+                "Max"})] System.ValueTuple<double, double> x, [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "Min",
+                "Max"})] System.ValueTuple<double, double> y) { }
+    }
+    public sealed class Bar : Covary.Animate.Shapes.FilledShape
+    {
+        public double Height { get; set; }
+        public double Width { get; }
+    }
+    public sealed class Bars : Covary.Animate.Shapes.Group
+    {
+        public new System.Collections.Generic.IReadOnlyList<Covary.Animate.Graphs.Bar> Members { get; }
+        public Covary.Animate.Animation ChangeTo(System.ReadOnlySpan<double> heights) { }
+    }
+    public sealed class FilledArea : Covary.Animate.Shapes.FilledShape
+    {
+        public Covary.Animate.Animation ChangeTo(System.Func<double, double> f) { }
+        public Covary.Animate.Animation ChangeTo(System.Func<double, double> lower, System.Func<double, double> upper) { }
+    }
+    public abstract class FlatCoordinates : Covary.Animate.Drawable, Covary.Animate.ICanvas
+    {
+        public Covary.Animate.Graphs.Bars Bars(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> heights, Covary.Animate.SceneColor? fill = default) { }
+        public Covary.Animate.Shapes.Group<Covary.Animate.Shapes.Group> Contours(System.Func<double, double, double> f, System.Collections.Generic.IEnumerable<double> heights, Covary.Animate.SceneColor? color = default) { }
+        public Covary.Animate.Graphs.FilledArea FillBetween(System.Func<double, double> lower, System.Func<double, double> upper, Covary.Animate.SceneColor? fill = default, double? from = default, double? to = default) { }
+        public Covary.Animate.Graphs.FilledArea FillUnder(System.Func<double, double> f, Covary.Animate.SceneColor? fill = default, double? from = default, double? to = default) { }
+        public Covary.Animate.Graphs.Graph Function(System.Func<double, double> f, Covary.Animate.SceneColor? color = default, double? from = default, double? to = default, double? lineWidth = default, bool dashed = false) { }
+        public Covary.Animate.Shapes.Group<Covary.Animate.Shapes.Dot> Scatter(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y, Covary.Animate.SceneColor? color = default, double radius = 0.08) { }
+        public Covary.Animate.Shapes.Group<Covary.Animate.Shapes.Arrow> SlopeField(System.Func<double, double, double> f, Covary.Animate.SceneColor? color = default, int columns = 17, int rows = 11) { }
+        public Covary.Animate.Point ToScene(Covary.Animate.Point point) { }
+        public Covary.Animate.Shapes.Group<Covary.Animate.Shapes.Arrow> VectorField([System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "X",
+                "Y"})] System.Func<double, double, System.ValueTuple<double, double>> f, Covary.Animate.SceneColor? color = default, int columns = 17, int rows = 11) { }
+    }
+    public sealed class Graph : Covary.Animate.Shapes.Shape
+    {
+        public double LineWidth { get; set; }
+        public Covary.Animate.Point At(double x) { }
+        public Covary.Animate.Animation ChangeTo(System.Func<double, double> f) { }
+    }
+}
 namespace Covary.Animate.Shapes
 {
     public sealed class Arrow : Covary.Animate.Shapes.Shape
@@ -255,7 +318,7 @@ namespace Covary.Animate.Shapes
         public new System.Collections.Generic.IReadOnlyList<T> Members { get; }
     }
     public sealed class Live : Covary.Animate.Drawable { }
-    public sealed class Plane : Covary.Animate.Drawable, Covary.Animate.ICanvas
+    public sealed class Plane : Covary.Animate.Graphs.FlatCoordinates
     {
         public Covary.Numerics.LinearAlgebra.Matrix<double> Matrix { get; }
         public Covary.Animate.Animation Apply(Covary.Numerics.LinearAlgebra.Matrix<double> matrix) { }
@@ -263,7 +326,6 @@ namespace Covary.Animate.Shapes
         public Covary.Animate.Animation Apply([System.Runtime.CompilerServices.TupleElementNames(new string[] {
                 "X",
                 "Y"})] System.Func<double, double, System.ValueTuple<double, double>> f) { }
-        public Covary.Animate.Point ToScene(Covary.Animate.Point point) { }
     }
     public sealed class Polygon : Covary.Animate.Shapes.FilledShape
     {

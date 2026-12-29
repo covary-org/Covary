@@ -1,6 +1,7 @@
 using Covary.Animate.Drawing;
 using Covary.Animate.Functions;
 using Covary.Animate.Geometry;
+using Covary.Animate.Graphs;
 using Covary.Animate.Staging;
 using Covary.Animate.Timeline;
 using Covary.Numerics;
@@ -13,7 +14,7 @@ namespace Covary.Animate.Shapes;
 /// The coordinate plane, as a grid with a line at each whole number. It is a canvas: what is made on it is measured in
 /// its coordinates, and moves, fades and leaves with it. It works without being shown.
 /// </summary>
-public sealed class Plane : Drawable, ICanvas
+public sealed class Plane : FlatCoordinates
 {
     // the lines through (0, 0) are as wide as any other line, and the rest stay in the background
     private const double GridPerLineWidth = 0.4;
@@ -63,20 +64,19 @@ public sealed class Plane : Drawable, ICanvas
     public Matrix<double> Matrix => _map.Now.Linear?.ToMatrix() ?? throw new InvalidOperationException(
         $"A function has been applied to the {Description}, so there is no matrix for what it has been through");
 
-    Stage ICanvas.Stage => Stage;
-
-    double ICanvas.Unit => _unit;
-
-    bool ICanvas.IsPinned => Placement.IsPinned;
-
-    Mapping ICanvas.OnScene => Placement.OnScene.After(ToOwn);
-
     internal override bool HasLimits => _x is not null && _y is not null;
 
-    /// <summary>
-    /// Takes its coordinates to those of a thing, where (0, 0) is the middle and a unit is one of the scene.
-    /// </summary>
-    private Mapping ToOwn
+    internal override (double Min, double Max)? LimitsOfX => _x;
+
+    internal override (double Min, double Max)? LimitsOfY => _y;
+
+    internal override double UnitOfX => _unit;
+
+    internal override double UnitOfY => _unit;
+
+    private protected override double Unit => _unit;
+
+    private protected override Mapping ToOwn
     {
         get
         {
@@ -88,16 +88,6 @@ public sealed class Plane : Drawable, ICanvas
     }
 
     private double LongestSide => new[] { _x, _y }.Max(limits => limits is var (min, max) ? max - min : 0);
-
-    /// <summary>Where a point of these coordinates is on the scene now.</summary>
-    public Point ToScene(Point point)
-    {
-        Point.CheckFlat(point, nameof(point));
-
-        _ = PlaceToGoBy; // throws if it has turned into something else
-
-        return ((ICanvas)this).OnScene.Map(point);
-    }
 
     /// <summary>
     /// Takes every point p to Ap in a straight line, with whatever is on the plane. Arrows, dots and words keep their
@@ -167,9 +157,9 @@ public sealed class Plane : Drawable, ICanvas
         return copy;
     }
 
-    Point ICanvas.FromScene(Point point) => FromScene(FindInvertible(), point);
+    private protected override Point FromScene(Point point) => FromScene(FindInvertible(), point);
 
-    Point ICanvas.MapBackArrow(Point arrow) => FindInvertible().MapBack(arrow);
+    private protected override Point MapBackArrow(Point arrow) => FindInvertible().MapBack(arrow);
 
     private Point FromScene(LinearMap matrix, Point point) =>
         matrix.MapBack(Placement.Free.FromScene(point) / _unit + _middle);

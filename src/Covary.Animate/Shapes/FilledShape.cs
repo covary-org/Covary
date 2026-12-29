@@ -54,7 +54,7 @@ public abstract class FilledShape : Drawable
 
     internal override SceneColor ColorOfLabel => Outline ?? Fill ?? SceneColor.Ink;
 
-    internal sealed override IReadOnlyList<Piece> OwnPieces() => PiecesAround(OwnCorners());
+    internal override IReadOnlyList<Piece> OwnPieces() => PiecesAround(OwnCorners());
 
     internal sealed override Drawable CopyShape(Copier copier)
     {

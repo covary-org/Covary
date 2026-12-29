@@ -16,6 +16,9 @@ internal sealed class LineEnds
     /// <summary>Between two points of the canvas or, if there is a joint, between the things that it joins.</summary>
     public LineEnds(Drawable line, Properties properties, Point from, Point to, Joint? joint)
     {
+        from.CheckIsOn(line.Canvas, nameof(from));
+        to.CheckIsOn(line.Canvas, nameof(to));
+
         _properties = properties;
         _line = line;
         _half = properties.Add("Ends", (to - from) / 2, Point.Lerp);
@@ -31,6 +34,7 @@ internal sealed class LineEnds
         set
         {
             Point.CheckFlat(value, nameof(From));
+            value.CheckIsOn(_line.Canvas, nameof(From));
             _properties.BeforeBinding(() => Put(value, End(1)));
             _properties.Draft?.Note(nameof(From));
         }
@@ -42,6 +46,7 @@ internal sealed class LineEnds
         set
         {
             Point.CheckFlat(value, nameof(To));
+            value.CheckIsOn(_line.Canvas, nameof(To));
             _properties.BeforeBinding(() => Put(End(-1), value));
             _properties.Draft?.Note(nameof(To));
         }

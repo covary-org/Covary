@@ -36,7 +36,9 @@ public sealed class Curve : Shape
 
         var points = _points.Own;
 
-        return PlaceToGoBy.OnCanvas.Map(Polyline.FirstPart(points, fraction * Polyline.Length(points))[^1]);
+        var last = Polyline.FirstPart(points, fraction * Polyline.Length(points))[^1];
+
+        return PlaceToGoBy.OnCanvas.Map(last).ReadOn(Canvas);
     }
 
     /// <summary>
@@ -48,6 +50,10 @@ public sealed class Curve : Shape
 
     internal override IReadOnlyList<Piece> OwnPieces() =>
         [new Line(_points.Own, new Stroke(Color, LineWidth, _isDashed ? 1 : 0), _hasHead ? 1 : 0)];
+
+    /// <summary>One part after the other, if axes have cut it into several.</summary>
+    internal override IEnumerable<Piece> PiecesDrawn(double zoom, double fraction) =>
+        Pen.FirstPartInTurn([.. PiecesOnPicture(zoom)], fraction);
 
     internal override Drawable CopyShape(Copier copier)
     {

@@ -1,4 +1,5 @@
 using System.Reflection;
+using Covary.Animate.Graphs;
 using Covary.Animate.Shapes;
 using Covary.Animate.Timeline;
 using Covary.Numerics.LinearAlgebra;
@@ -23,6 +24,10 @@ public class InAFunctionTests
     private readonly Polygon _polygon;
     private readonly Text _text;
     private readonly Plane _plane;
+    private readonly Axes _axes;
+    private readonly Graph _graph;
+    private readonly FilledArea _area;
+    private readonly Bars _bars;
     private readonly Live _live;
     private readonly Group _group;
     private readonly Number _number;
@@ -43,12 +48,16 @@ public class InAFunctionTests
         _polygon = _scene.Polygon([(0, 0), (1, 1), (2, 0)]);
         _text = _scene.Text((0, 0), "a");
         _plane = _scene.Plane(x: (-1, 1), y: (-1, 1));
+        _axes = _scene.Axes(x: (-1, 1), y: (-1, 1));
+        _graph = _axes.Function(x => x);
+        _area = _axes.FillUnder(x => x);
+        _bars = _axes.Bars([0], [1]);
         _live = _scene.Live(() => _scene.Dot((0, 0)));
         _group = _scene.Group(_circle, _rectangle);
         _number = _scene.Number(1);
         _hidden = _scene.Dot((0, 0));
         _hiddenLabel = _hidden.Label("hidden");
-        _scene.Add(_dot, _segment, _arrow, _curve, _polygon, _text, _plane, _live, _group);
+        _scene.Add(_dot, _segment, _arrow, _curve, _polygon, _text, _plane, _live, _group, _axes, _graph, _area, _bars);
         _started = _scene.Start(_dot.MoveBy((1, 0)));
         _made = _dot.FadeTo(0.5);
     }
@@ -56,7 +65,7 @@ public class InAFunctionTests
     private IEnumerable<object> All =>
     [
         _scene, _scene.Camera, _number, _dot, _segment, _arrow, _curve, _circle, _rectangle, _polygon, _text, _plane,
-        _live, _group,
+        _live, _group, _axes, _graph, _area, _bars, _bars.Members[0],
     ];
 
     /// <summary>One call for each method that makes something or reads a value.</summary>
@@ -69,7 +78,17 @@ public class InAFunctionTests
         ("Number.ToString", () => _number.ToString()),
         ("Number.ToString", () => _number.ToString("F1", null)),
         ("Number.op_Implicit", () => 2 * _number),
-        ("Plane.ToScene", () => _plane.ToScene((1, 1))),
+        ("Scene.Axes", () => _scene.Axes((0, 1), (0, 1))),
+        ("FlatCoordinates.ToScene", () => _plane.ToScene((1, 1))),
+        ("FlatCoordinates.Function", () => _axes.Function(x => x)),
+        ("FlatCoordinates.FillUnder", () => _axes.FillUnder(x => x)),
+        ("FlatCoordinates.FillBetween", () => _plane.FillBetween(x => x, x => 1)),
+        ("FlatCoordinates.Bars", () => _axes.Bars([0], [1])),
+        ("FlatCoordinates.Scatter", () => _axes.Scatter([0], [1])),
+        ("FlatCoordinates.Contours", () => _axes.Contours((x, y) => x, [0])),
+        ("FlatCoordinates.VectorField", () => _axes.VectorField((x, y) => (x, y))),
+        ("FlatCoordinates.SlopeField", () => _axes.SlopeField((x, y) => x)),
+        ("Graph.At", () => _graph.At(0.5)),
         ("Curve.At", () => _curve.At(0.5)),
         ("Drawable.Label", () => _scene.Dot((0, 0)).Label("a")),
         ("Drawable.Label", () => _scene.Dot((0, 0)).Label(() => "a")),
@@ -143,6 +162,11 @@ public class InAFunctionTests
         ("Curve.ChangeTo", () => _curve.ChangeTo([(0, 0), (1, 0)])),
         ("Polygon.ChangeTo", () => _polygon.ChangeTo([(0, 0), (1, 0), (0, 1)])),
         ("Text.ChangeTo", () => _text.ChangeTo("b")),
+        ("Axes.ZoomTo", () => _axes.ZoomTo((0, 1), (0, 1))),
+        ("Graph.ChangeTo", () => _graph.ChangeTo(x => 1)),
+        ("FilledArea.ChangeTo", () => _area.ChangeTo(x => 1)),
+        ("FilledArea.ChangeTo", () => _area.ChangeTo(x => 0, x => 1)),
+        ("Bars.ChangeTo", () => _bars.ChangeTo([2])),
         ("Plane.Apply", () => _plane.Apply(Matrix<double>.Identity(2))),
         ("Plane.Apply", () => _plane.Apply((x, y) => (x, y))),
         ("Plane.Apply", () => _plane.Apply((Complex z) => z)),

@@ -28,6 +28,8 @@ public abstract class Drawable
     /// <summary>With its middle at a point of a canvas or, if it follows something, wherever that is.</summary>
     private protected Drawable(ICanvas canvas, Point center, IFollowedPlace? follows = null)
     {
+        center.CheckIsOn(canvas, nameof(center));
+
         Surroundings = new Surroundings(this, canvas);
         Contents = new Contents(this);
         Followers = new Followers(this);
@@ -52,7 +54,15 @@ public abstract class Drawable
     /// moves, turns or grows, as it would end somewhere else. With a Number x, <c>dot.Center = (x, 0)</c> reads x once,
     /// and <see cref="DrawableExtensions.Bind"/> goes on reading it.
     /// </remarks>
-    public Point Center { get => PlaceToGoBy.Center; set => Placement.Free.SetCenter(value); }
+    public Point Center
+    {
+        get => PlaceToGoBy.Center.ReadOn(Canvas);
+        set
+        {
+            value.CheckIsOn(Canvas, nameof(Center));
+            Placement.Free.SetCenter(value);
+        }
+    }
 
     /// <summary>How far it has been turned, with its groups, in radians and anticlockwise.</summary>
     public double Angle { get => Placement.Angle; set => Placement.Free.SetAngle(value); }
@@ -95,7 +105,14 @@ public abstract class Drawable
             _ = PlaceToGoBy; // throws if it has turned into something else
             CheckLimits();
 
-            return Stage.Memory.Answer(() => Box.Around([.. PiecesOnScene().SelectMany(piece => piece.Extent)]));
+            return Stage.Memory.Answer(() =>
+            {
+                Point[] all = [.. PiecesOnScene().SelectMany(piece => piece.Extent)];
+                if (all.Length > 0) return Box.Around(all);
+
+                throw new InvalidOperationException(
+                    $"There is nothing to see of the {Description} at {Stage.Clock.Now}, so there is no box around it");
+            });
         },
         (before, after) => before.IsNear(after),
         () => $"the box around the {Description}");
@@ -211,6 +228,7 @@ public abstract class Drawable
     public Animation MoveTo(Point center)
     {
         Point.CheckFlat(center, nameof(center));
+        center.CheckIsOn(Canvas, nameof(center));
         var placement = Placement.Free;
 
         return MakeChange(nameof(MoveTo), timing => placement.MoveTo(center, timing));
@@ -315,14 +333,23 @@ public abstract class Drawable
     internal virtual IReadOnlyList<Piece> PiecesUpClose(double zoom) => OwnPieces();
 
     /// <summary>What it looks like when it has fully come in, in units of the scene.</summary>
-    internal IEnumerable<Piece> PiecesOnScene() => FindPieces(it => it.OwnPieces(), it => it.OnScene);
+    internal IEnumerable<Piece> PiecesOnScene() => FindPieces(it => it.OwnPieces());
 
     /// <summary>What it looks like when it has fully come in, as finely as a picture needs it.</summary>
     internal IEnumerable<Piece> PiecesOnPicture(double zoom) =>
-        FindPieces(it => it.PiecesUpClose(zoom), it => it.OnScene);
+        FindPieces(it => it.PiecesUpClose(zoom));
+
+    /// <summary>
+    /// The same when only a part of it has been drawn, from 0 to 1. A pen draws lines from their start, and then the
+    /// fill.
+    /// </summary>
+    internal virtual IEnumerable<Piece> PiecesDrawn(double zoom, double fraction) =>
+        PiecesOnPicture(zoom).SelectMany(piece => Pen.FirstPart(piece, fraction));
 
     /// <summary>What it looks like in the coordinates of its canvas.</summary>
-    internal IEnumerable<Piece> PiecesOnCanvas() => FindPieces(it => it.OwnPieces(), it => it.OnCanvas);
+    internal IEnumerable<Piece> PiecesOnCanvas() => Canvas.Edges is null
+        ? Contents.Shapes.SelectMany(it => it.OwnPieces().Select(piece => piece.Map(it.Placement.OnCanvas)))
+        : PiecesOnScene().Select(piece => piece.Map(new Mapping(Canvas.FromScene, 1 / Canvas.OnScene.Scale)));
 
     /// <summary>Changes over time whatever a function sets on it.</summary>
     internal Animation Change(Action set) => MakeChange(nameof(Change), timing => Properties.Change(set, timing));
@@ -390,7 +417,21 @@ public abstract class Drawable
     private static double MixOpacities(double from, double to, double t) =>
         Easing.WithoutRounding(double.Lerp(from, to, t));
 
-    private IEnumerable<Piece> FindPieces(
-        Func<Drawable, IReadOnlyList<Piece>> own, Func<Placement, Mapping> place) =>
-        Contents.Shapes.SelectMany(it => own(it).Select(piece => piece.Map(place(it.Placement))));
+    /// <summary>What it looks like on the scene, cut off where its canvas ends.</summary>
+    private protected IEnumerable<Piece> FindPieces(Func<Drawable, IReadOnlyList<Piece>> own) =>
+        Contents.Shapes.SelectMany(it =>
+        {
+            var onScene = own(it).Select(piece => piece.Map(it.Placement.OnScene));
+            if (it.Canvas.Edges is not { } edges) return onScene;
+            var part = it.PartWithOwner;
+
+            return onScene.SelectMany(edges.Cut).Select(piece => part < 1 ? piece.Faded(part) : piece);
+        });
+
+    /// <summary>
+    /// How much one sees of it as a label, when what it belongs to leaves the edges of its axes. Words are never cut.
+    /// </summary>
+    private double PartWithOwner => Surroundings.Owner is { } owner
+        ? owner.PiecesOnScene().Select(piece => piece.Opacity).DefaultIfEmpty(0).Max()
+        : 1;
 }

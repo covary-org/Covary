@@ -21,6 +21,9 @@ internal readonly struct Similarity(Point center, double angle, double scale)
 
     public double Scale => scale;
 
+    /// <summary>Takes every point back to where it was. The scale must not be 0.</summary>
+    public Similarity Inverse => new(MapBack((0, 0)), -angle, 1 / scale);
+
     public static Similarity MoveBy(Point offset) => new(offset, 0, 1);
 
     /// <summary>Scales about a point, which stays where it is.</summary>

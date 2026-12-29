@@ -55,7 +55,8 @@ internal sealed class Copier
         return (T)copy;
     }
 
-    public ICanvas CopyOrSame(ICanvas canvas) => canvas is Plane plane ? CopyOrSame(plane) : canvas;
+    public ICanvas CopyOrSame(ICanvas canvas) =>
+        canvas is Drawable drawable ? (ICanvas)CopyOrSame(drawable) : canvas;
 
     /// <summary>A copy that is not on the scene yet. If its group is not copied too, it is in none.</summary>
     private Drawable MakeCopy(Drawable original)
