@@ -178,6 +178,35 @@ public class TurnIntoTests
     }
 
     [Fact]
+    public void TurnInto_OfWhatCameOutOfAGroup_StaysWhereThatWasAmongTheRest()
+    {
+        // from the back to the front: a box, a spot on it, and a word on that
+        var (box, spot) = (_scene.Rectangle((0, 0), 4, 4, Blue), _scene.Circle((0, 0), 1, Red));
+        var word = _scene.Text((0, 0), "word");
+        _scene.Add(_square);
+        _scene.Play(_square.TurnInto(_scene.Group(box, spot, word)));
+        Assert.Equal([box, spot, word], _scene.Everyone());
+
+        // each turns into something else, again and again, and the one at the back into two
+        Drawable[] all = [box, spot, word];
+        for (var round = 0; round < 3; round++)
+        {
+            foreach (var k in new[] { 2, 0, 1 })
+            {
+                var next = _scene.Rectangle((k, round), 1, 1);
+                _scene.Play(all[k].TurnInto(next));
+                all[k] = next;
+                Assert.Equal(all, _scene.Everyone());
+            }
+        }
+
+        var pair = _scene.Group(_scene.Dot((0, 0)), _scene.Dot((1, 0)));
+        _scene.Play(all[0].TurnInto(pair));
+        _scene.Add(_square);
+        Assert.Equal([.. pair.Members, all[1], all[2], _square], _scene.Everyone());
+    }
+
+    [Fact]
     public void TurnInto_WhenTheSecondIsOnAnotherLayer_GoesThereHalfway()
     {
         _circle.Layer = -1;

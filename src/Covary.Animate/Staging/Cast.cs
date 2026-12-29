@@ -71,12 +71,12 @@ internal sealed class Cast(Clock clock)
             Enter(
                 it,
                 isLabel ? Appearance.FadePart : transformation.Show,
-                (isLabel ? rankOfLabels : rank) with { Part = k + 1 },
+                new Rank(timing.Start, k, Within: isLabel ? rankOfLabels : rank),
                 timing);
         }
 
         Rank? FindTop(IEnumerable<Drawable> drawables) => drawables
-            .Select(it => (Rank?)it.Presence.RankAt(timing.Start)).Max();
+            .Select(it => it.Presence.RankAt(timing.Start)).Max();
     }
 
     /// <summary>Shows things at once, at the time that the script has reached.</summary>

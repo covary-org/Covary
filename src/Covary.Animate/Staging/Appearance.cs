@@ -65,10 +65,22 @@ internal readonly record struct Arrival(Moment Time, Rank Rank);
 /// A place from the back to the front within a layer: what came in later is further to the front. What another thing
 /// turns into takes the place of that.
 /// </summary>
-/// <param name="Time">When it came in, or the one whose place it has.</param>
-/// <param name="Number">Among all arrivals, for those that came together.</param>
-/// <param name="Part">For several that share the place of one.</param>
-internal readonly record struct Rank(Moment Time, int Number, int Part = 0) : IComparable<Rank>
+/// <param name="Time">When it came in.</param>
+/// <param name="Number">Among those that came together.</param>
+/// <param name="Within">The place of what turned into this one, which it may share with others.</param>
+internal sealed record Rank(Moment Time, int Number, Rank? Within = null) : IComparable<Rank>
 {
-    public int CompareTo(Rank other) => (Time, Number, Part).CompareTo((other.Time, other.Number, other.Part));
+    // from the first that came in down to this one
+    private IEnumerable<(Moment, int)> Path => (Within?.Path ?? []).Append((Time, Number));
+
+    public int CompareTo(Rank? other)
+    {
+        if (other is null) return 1;
+        if (Within == other.Within) return (Time, Number).CompareTo((other.Time, other.Number));
+
+        // the outermost places decide, and only for equal ones those within them
+        return Path.Zip(other.Path, (mine, its) => mine.CompareTo(its))
+            .Append(Path.Count() - other.Path.Count())
+            .First(order => order != 0);
+    }
 }
