@@ -239,6 +239,46 @@ public class PoissonRegressionTests
     }
 
     [Fact]
+    public void Fit_WhenZerosDecideASlopeBesideAMillion_FindsTheCurve()
+    {
+        // the counts above 0 are at (1, 0) and (1, 2), so they say nothing about input 0. Four zeros at 0 and at 2 do,
+        // where the means at the answer are about 1e-15. From mpmath, with 40 digits
+        var x = Matrix<double>.From([[0, -1], [1, 1], [0, 0], [1, 0], [0, 0], [2, -1], [1, 2]]);
+
+        var fit = PoissonRegression.Fit(x, [0, 0, 0, 2, 0, 0, 1_000_000], exposures: [1, 1000, 1, 1, 1, 1, 1]);
+
+        Assert.Equal(-34.873488722899, fit.Intercept, Tolerance);
+        AssertClose([10.015058329196, 19.336969475833], fit.Slopes, Tolerance);
+        Assert.Equal(1, fit.StandardErrorOfSlope(0) / 18_691_831.7183, Tolerance);
+        Assert.Equal(0.500000999999, fit.StandardErrorOfSlope(1), Tolerance);
+    }
+
+    [Fact]
+    public void Fit_WhenOneZeroStandsApart_RefusesHoweverLargeTheOtherCountsAre()
+    {
+        // input 0 is -2 at every count above 0, so the mean of the last point can fall for ever. One event there is
+        // enough for an answer: the last point has a mean of 1, and the others have the same curve as without it
+        foreach (var unit in UnitSizes.Units)
+            foreach (var offset in new[] { 0, 1e3, 1e6 })
+                foreach (var large in new[] { 4, 4_000, 400_000, 4_000_000, 2_000_000_000 })
+                {
+                    double[] inputs = [-2, -2, -2, 2];
+                    var x = Matrix<double>.FromColumns(
+                        [.. inputs.Select(value => unit * (offset + value))], [2, 1, 1, -2]);
+                    double[] exposures = [1, 1000, 1, 1];
+
+                    var error = Assert.Throws<CalculationException>(
+                        () => PoissonRegression.Fit(x, [2, 5, large, 0], exposures));
+                    Assert.StartsWith("Input 0 separates some zeros", error.Message);
+
+                    var fit = PoissonRegression.Fit(x, [2, 5, large, 1], exposures);
+                    Assert.Equal(2, fit.Predict(x.Row(0)), 1e-7);
+                    Assert.Equal(1, fit.Predict(x.Row(1)) * 1001 / (5.0 + large), 1e-7);
+                    Assert.Equal(1, fit.Predict(x.Row(3)), 1e-7);
+                }
+    }
+
+    [Fact]
     public void Fit_WhenSamplesAreHard_ThrowsForThoseThatAreSeparated()
     {
         // linear programming (scipy.optimize.linprog) found these samples to be separated, and the others not
