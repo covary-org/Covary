@@ -133,6 +133,10 @@ public class MorphTests
     [InlineData("matrix", "vector", "")] // a t and an r, each on its own
     [InlineData("a b", "b a", "b")] // in the same order, so not both
     [InlineData("8", "O", "")]
+    [InlineData("Five points", "One curve", "")] // ve is half of Five, and less of curve
+    [InlineData("input layer", "output layer", "putlayer")]
+    [InlineData("91%", "94%", "9%")] // each is less than half, but stays in its place
+    [InlineData("1,024", "2,048", ",0")]
     [InlineData("one\ntwo", "two", "two")]
     [InlineData("", "word", "")]
     [InlineData("same", "same", "same")]
@@ -161,6 +165,30 @@ public class MorphTests
             var (a, b) = (first.Place.Map(first.Parts[k].Offset), second.Place.Map(second.Parts[k].Offset));
             Near.Equal((a + b) / 2, halfway.Place.Map(halfway.Parts[k].Offset));
         }
+    }
+
+    [Fact]
+    public void At_BetweenWords_LetsThoseThatFadeGoAlongWithTheirText()
+    {
+        var (first, second) = (Words("no", (0, 0)), Words("yes", (4, 2), scale: 3));
+
+        var pieces = new Morph([first], [second]).At([first], [second], 0.25).Select(it => (Silhouette)it.Piece);
+
+        Assert.Equal([first.Parts.Count, second.Parts.Count], pieces.Select(it => it.Parts.Count));
+        Assert.All(pieces, it => Assert.Equal(((1, 0.5), 1.5), (it.Place.Center, it.Place.Scale)));
+    }
+
+    [Fact]
+    public void At_FromOneTextToSeveral_LetsItFadeWithTheLast()
+    {
+        // each of the three has a shape under it, which is drawn over what belongs to the one before
+        var token = Words("token", (0, 0));
+        Piece[] words = [Words("a", (-3, 0)), Words("b", (0, 1)), Words("c", (3, 0))];
+
+        var (to, piece) = new Morph([token], words).At([token], words, 0.1).First();
+
+        Assert.Equal((2, 5), (to, ((Silhouette)piece).Parts.Count));
+        Near.Equal((0, 0.1), ((Silhouette)piece).Place.Center); // on its way to the one in the middle
     }
 
     [Fact]

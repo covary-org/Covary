@@ -149,6 +149,34 @@ public class TurnIntoTests
     }
 
     [Fact]
+    public void TurnInto_ForCards_KeepsTheirWordsOnThem()
+    {
+        string[] words = ["token", "place", "query", "key", "value"];
+        Group[] cards = [.. words.Select((word, k) => Card(word, 3 * k - 6, k < 2 ? 3 : -3))];
+        var (few, many) = (_scene.Group(cards[..2]), _scene.Group(cards[2..]));
+        _scene.Add(few);
+        _scene.Play(few.TurnInto(many));
+
+        for (var time = 0.001; time < 1; time += 0.0999)
+        {
+            var pieces = _scene.PictureAt(time).Pieces;
+            foreach (var (k, word) in pieces.Index().Where(it => it.Item is Silhouette { Parts.Count: > 0 }))
+            {
+                // on top of some card, and under none
+                var middle = Box.Around(word.Extent).Center;
+                Assert.Contains(pieces.Take(k), it => it is Area && Holds(it, middle));
+                Assert.DoesNotContain(pieces.Skip(k), it => it is Area && Holds(it, middle));
+            }
+        }
+
+        Group Card(string word, double x, double y) =>
+            _scene.Group(_scene.Rectangle((x, y), 2, 1, Blue), _scene.Text((x, y), word));
+
+        static bool Holds(Piece piece, Point point) => Box.Around(piece.Extent) is var box
+            && point.X > box.Left && point.X < box.Right && point.Y > box.Bottom && point.Y < box.Top;
+    }
+
+    [Fact]
     public void TurnInto_WhenSomeMembersAreGone_IsForThoseThatAreThere()
     {
         var row = _scene.Group(Enumerable.Range(0, 4).Select(k => _scene.Dot((k, 0))));
