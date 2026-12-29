@@ -26,7 +26,20 @@ internal sealed class Contents(Drawable drawable)
         : [drawable];
 
     /// <summary>All that comes in with it. Labels are last, so that they are on top.</summary>
-    public IEnumerable<Drawable> WithLabels => Leaves.Concat(AllLabels);
+    public IEnumerable<Drawable> WithLabels => Leaves.Concat(Labels);
+
+    /// <summary>Those of its members, its own, and the labels of labels.</summary>
+    public IEnumerable<Drawable> Labels
+    {
+        get
+        {
+            var own = drawable.Surroundings.Labels.SelectMany(label => label.Contents.WithLabels);
+
+            return drawable is Group group
+                ? group.Members.SelectMany(member => member.Contents.Labels).Concat(own)
+                : own;
+        }
+    }
 
     /// <summary>What has a shape in it now, without any labels.</summary>
     public IEnumerable<Drawable> Shapes => drawable switch
@@ -46,17 +59,4 @@ internal sealed class Contents(Drawable drawable)
 
     /// <summary>The thing that one sees, which is another one for a Live.</summary>
     public Drawable Seen => drawable is Live live ? live.Given.Contents.Seen : drawable;
-
-    // those of its members, its own, and the labels of labels
-    private IEnumerable<Drawable> AllLabels
-    {
-        get
-        {
-            var own = drawable.Surroundings.Labels.SelectMany(label => label.Contents.WithLabels);
-
-            return drawable is Group group
-                ? group.Members.SelectMany(member => member.Contents.AllLabels).Concat(own)
-                : own;
-        }
-    }
 }

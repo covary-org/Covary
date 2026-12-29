@@ -17,22 +17,19 @@ internal sealed class Transformation
     private readonly Stage _stage;
     private readonly Timing _timing;
 
-    // things that come and go by themselves, on one side or both a single one
     private readonly (Drawable[] From, Drawable[] To)[] _pairs;
 
     // what goes where, by how many changes the script had made when that was found out
     private readonly LastResult<int, Morph[]> _morphs;
 
-    /// <param name="stage">The one that both are on.</param>
-    /// <param name="first">What goes.</param>
-    /// <param name="second">What comes.</param>
-    /// <param name="leaves">What is there of the first and does not go in its own way.</param>
+    /// <param name="stage">The one that all are on.</param>
+    /// <param name="pairs">What turns into what: things that come and go by themselves.</param>
     /// <param name="timing">When it happens.</param>
-    public Transformation(Stage stage, Drawable first, Drawable second, IReadOnlySet<Drawable> leaves, Timing timing)
+    public Transformation(Stage stage, (Drawable[] From, Drawable[] To)[] pairs, Timing timing)
     {
         _stage = stage;
         _timing = timing;
-        _pairs = [.. Pairing.Of(first, second, leaves)];
+        _pairs = pairs;
         _morphs = new LastResult<int, Morph[]>(_ => FindMorphs());
     }
 

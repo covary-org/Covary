@@ -248,16 +248,52 @@ public class TurnIntoTests
     }
 
     [Fact]
-    public void TurnInto_WhenBothHaveLabels_FadesOneOutAndTheOtherIn()
+    public void TurnInto_WhenBothHaveAsManyLabels_TurnsThoseIntoEachOther()
     {
-        var (old, next) = (_square.Label("square"), _circle.Label("circle"));
+        var (old, next) = (_square.Label("0.4", Side.Inside), _circle.Label("0.4", Side.Inside, size: 1));
+        _scene.Add(_square);
+        _scene.Play(_square.TurnInto(_circle));
+
+        // it stays in the middle of the shape
+        foreach (var time in new[] { 0, 0.2, 0.5, 0.8, 1 })
+        {
+            var word = _scene.PictureAt(time).Pieces.OfType<Silhouette>().Single(it => it.Parts.Count > 0);
+            Assert.Equal((3, 1), (word.Parts.Count, word.Opacity));
+            Near.Equal(Box.Around(AreaAt(time).Corners).Center, word.Place.Center);
+        }
+
+        Assert.False(old.Presence.Now.IsThere);
+        Assert.True(next.Presence.Now.IsInFull);
+        Assert.Equal([_circle], _scene.Shown);
+    }
+
+    [Fact]
+    public void TurnInto_WhenOneHasMoreLabels_FadesThemSoon()
+    {
+        _square.Label("square");
+        _square.Label("inside", Side.Inside);
+        _circle.Label("circle");
         _scene.Add(_square);
         _scene.Play(_square.TurnInto(_circle).With(Easing.Linear));
 
-        var words = _scene.PictureAt(0.25).Pieces.OfType<Silhouette>().Select(it => (it.Words, it.Opacity));
-        Assert.Equal([("square", 0.75), ("circle", 0.25)], words);
-        Assert.False(old.Presence.Now.IsThere);
-        Assert.True(next.Presence.Now.IsInFull);
+        Assert.Equal([("square", 0.5), ("inside", 0.5)], WordsAt(0.15));
+        Assert.Empty(WordsAt(0.3));
+        Assert.Empty(WordsAt(0.7));
+        Assert.Equal([("circle", 0.5)], WordsAt(0.85));
+
+        IEnumerable<(string?, double)> WordsAt(double time) => _scene.PictureAt(time).Pieces
+            .OfType<Silhouette>().Select(it => (it.Words, Math.Round(it.Opacity, 9)));
+    }
+
+    [Fact]
+    public void TurnInto_IntoSomethingOnAPlaneThatIsThere_IsInFrontOfThat()
+    {
+        var (plane, last) = (_scene.Plane((-1, 1), (-1, 1)), _scene.Dot((5, 5)));
+        _scene.Add(_square, plane, last);
+        var dot = plane.Dot((0, 0));
+        _scene.Play(_square.TurnInto(dot));
+
+        Assert.Equal([plane, dot, last], _scene.Everyone());
     }
 
     [Fact]
