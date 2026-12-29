@@ -536,8 +536,8 @@ public class NutsTests
     [Fact]
     public void Sample_WhenAGradientIsErratic_HardlyEverTakesIt()
     {
-        // right on average, as from a random part of the rows, but anywhere from 0 to twice as large. The mean of two is
-        // within 1% of the right one for 1 start in 50, and there are three distances
+        // right on average, as from a random part of the rows, but anywhere from 0 to twice as large. The mean of two
+        // is within 1% of the right one for 1 start in 50, and there are three distances
         var taken = Enumerable.Range(1, 100).Count(seed =>
         {
             var random = new Random(seed);
