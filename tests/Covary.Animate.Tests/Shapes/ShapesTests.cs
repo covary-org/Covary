@@ -153,6 +153,7 @@ public class ShapesTests
         Near.Equal((3, 0), curve.At(0.5));
         Near.Equal((0, 0), curve.At(0));
         Near.Equal((4, 2), curve.At(1));
+        Near.Equal((4, 2), curve.At(Math.BitIncrement(1.0)));
 
         curve.Center += (0, 5);
         Near.Equal((3, 5), curve.At(0.5));

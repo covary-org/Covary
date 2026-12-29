@@ -105,6 +105,23 @@ public class DrawableTests
         Assert.Throws<ArgumentOutOfRangeException>(() => _box.FadeTo(opacity));
     }
 
+    [Fact]
+    public void Opacity_WhenOnlyRoundingIsOutsideZeroToOne_CountsAsTheEnd()
+    {
+        var one = Math.BitIncrement(1.0);
+
+        _box.Opacity = one;
+        Assert.Equal(1, _box.Opacity);
+
+        // an easing is as likely to be off by that
+        _scene.Play(_box.FadeTo(-1e-17).With(t => t is > 0 and < 1 ? one : t));
+        _scene.Play(_box.FadeTo(one));
+        _scene.Play(_box.FadeOut().With(t => t is > 0 and < 1 ? one : t));
+
+        Assert.Equal([0.0, 0.0, 1.0], new[] { 0.5, 1, 2 }.Select(time => _scene.At(time, () => _box.Opacity)));
+        Assert.Empty(_scene.PictureAt(2.5).Pieces);
+    }
+
     [Theory]
     [InlineData(1e-6, true)]
     [InlineData(1e6, true)]

@@ -43,6 +43,7 @@ public sealed class Curve : Shape
     /// </summary>
     public Point At(double fraction)
     {
+        fraction = Easing.WithoutRounding(fraction);
         ValueChecks.CheckFromZeroToOne(fraction, nameof(fraction));
 
         return Placement.OnCanvas.Map(Polyline.FirstPart(_points, fraction * Polyline.Length(_points))[^1]);

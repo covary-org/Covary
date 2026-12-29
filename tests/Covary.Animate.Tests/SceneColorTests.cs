@@ -74,6 +74,27 @@ public class SceneColorTests
     }
 
     [Fact]
+    public void WithOpacityAndMix_WhenOnlyRoundingIsOutsideZeroToOne_CountAsTheEnd()
+    {
+        // 1.0000000000000002 is what a cosine can give
+        Assert.All([Math.BitIncrement(1), 1 + 9e-10], one =>
+        {
+            Assert.Equal(SceneColor.Red, SceneColor.Ink.Mix(SceneColor.Red, one));
+            Assert.Equal(SceneColor.Ink, SceneColor.Ink.WithOpacity(one));
+        });
+        Assert.All([-double.Epsilon, -9e-10], zero =>
+        {
+            Assert.Equal(SceneColor.Ink, SceneColor.Ink.Mix(SceneColor.Red, zero));
+            Assert.Equal(SceneColor.Ink.WithOpacity(0), SceneColor.Ink.WithOpacity(zero));
+        });
+        Assert.All([-2e-9, 1 + 2e-9], outside =>
+        {
+            Assert.Throws<ArgumentOutOfRangeException>("t", () => SceneColor.Ink.Mix(SceneColor.Red, outside));
+            Assert.Throws<ArgumentOutOfRangeException>("opacity", () => SceneColor.Ink.WithOpacity(outside));
+        });
+    }
+
+    [Fact]
     public void Mix_WhenPartOfTheWay_IsInBetweenInEveryAmount()
     {
         SceneColor from = new PlotColor(0, 100, 200);

@@ -26,12 +26,18 @@ internal readonly record struct Appearance(
     public static Appearance InFull(Arrival arrival) => new(IsThere: true, arrival, Opacity: 1, Drawn: 1, Grown: 1);
 
     /// <summary>
-    /// What a thing in full looks like when a pen has drawn a part of it. This and the next two are ways to come in
+    /// What a thing in full looks like when a pen has drawn a part of it. This and the next three are ways to come in
     /// and, backwards, to go.
     /// </summary>
-    public static Appearance DrawPart(Appearance full, double fraction) => full with { Drawn = fraction };
+    public static Appearance DrawPart(Appearance full, double fraction) =>
+        full with { Drawn = Easing.WithoutRounding(fraction) };
 
-    public static Appearance FadePart(Appearance full, double fraction) => full with { Opacity = fraction };
+    public static Appearance FadePart(Appearance full, double fraction) =>
+        full with { Opacity = Easing.WithoutRounding(fraction) };
+
+    /// <summary>Its size is that part of the full one, about the point that it grows from, or its group does.</summary>
+    public static Appearance GrowPart(Appearance full, double fraction, Drawable root) =>
+        full with { Grown = Easing.WithoutRounding(fraction), GrowsWith = root };
 
     /// <summary>For what comes or goes in no time.</summary>
     public static Appearance AtOnce(Appearance full, double _) => full;

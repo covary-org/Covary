@@ -58,6 +58,7 @@ public readonly struct SceneColor
     /// </summary>
     public SceneColor WithOpacity(double opacity)
     {
+        opacity = Easing.WithoutRounding(opacity);
         ValueChecks.CheckFromZeroToOne(opacity, nameof(opacity));
 
         return new SceneColor(Look, opacity);
@@ -69,6 +70,7 @@ public readonly struct SceneColor
     /// </summary>
     public SceneColor Mix(SceneColor other, double t)
     {
+        t = Easing.WithoutRounding(t);
         ValueChecks.CheckFromZeroToOne(t, nameof(t));
 
         // the colours themselves at the ends, so that something which has turned Red is equal to Red

@@ -11,9 +11,6 @@ namespace Covary.Animate;
 /// <remarks>Over, After and With give a new one, and leave the old one as it was.</remarks>
 public sealed class Animation
 {
-    // far more than rounding, and far less than anybody could see
-    private const double EasingTolerance = 1e-9;
-
     private readonly AnimationContent _content;
 
     internal Animation(string name, AnimationContent content, Animator? animator)
@@ -85,7 +82,7 @@ public sealed class Animation
 
         return InPlaceOfThis(new Animation(this) { Ease = easing });
 
-        static bool IsNear(double value, double target) => Math.Abs(value - target) <= EasingTolerance;
+        static bool IsNear(double value, double target) => Math.Abs(value - target) <= Easing.Tolerance;
     }
 
     /// <summary>All start at the same time.</summary>

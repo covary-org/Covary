@@ -36,7 +36,7 @@ public abstract class Drawable
             : new FollowingPlacement(canvas, follows);
         Presence = new Presence(this, Properties);
         _madeIn = Stage.Clock.Run;
-        _opacity = Properties.Add(nameof(Opacity), 1.0, double.Lerp, ValueChecks.CheckFromZeroToOne);
+        _opacity = Properties.Add(nameof(Opacity), 1.0, MixOpacities, ValueChecks.CheckFromZeroToOne);
         _swelling = Properties.Add("Pulse", 1.0, double.Lerp, ValueChecks.CheckNotNegative);
         _layer = Properties.AddSwitch(nameof(Layer), 0);
     }
@@ -65,7 +65,7 @@ public abstract class Drawable
     /// From 0, which cannot be seen, to 1. It holds for everything in it or on it as well. Throws if it is outside of
     /// that.
     /// </summary>
-    public double Opacity { get => _opacity.Now; set => _opacity.Now = value; }
+    public double Opacity { get => _opacity.Now; set => _opacity.Now = Easing.WithoutRounding(value); }
 
     /// <summary>
     /// Higher ones are drawn on top. Within a layer, whatever came last is on top. That of a group or a plane is added
@@ -154,8 +154,7 @@ public abstract class Drawable
     /// <summary>
     /// Brings it in from a single point: its middle, or the tail of an arrow. Throws if it is there already.
     /// </summary>
-    public Animation Grow() =>
-        Enter(nameof(Grow), (full, fraction) => full with { Grown = fraction, GrowsWith = this });
+    public Animation Grow() => Enter(nameof(Grow), (full, fraction) => Appearance.GrowPart(full, fraction, this));
 
     /// <summary>
     /// Lets it slowly disappear, and takes it off the scene with everything in it or on it. What has been told to go
@@ -173,6 +172,7 @@ public abstract class Drawable
     /// <summary>Changes the opacity, from 0 to 1. Unlike with FadeOut, it stays on the scene at 0.</summary>
     public Animation FadeTo(double opacity)
     {
+        opacity = Easing.WithoutRounding(opacity);
         ValueChecks.CheckFromZeroToOne(opacity, nameof(opacity));
 
         return MakeChange(nameof(FadeTo), timing => _opacity.ChangeTo(opacity, timing));
@@ -311,6 +311,10 @@ public abstract class Drawable
 
     private Animation Leave(string name, Func<Appearance, double, Appearance> partly) =>
         Stage.Animator.Make($"{Name}.{name}", timing => Stage.Cast.Leave(this, partly, timing), leaving: this);
+
+    // an easing can also be off by rounding
+    private static double MixOpacities(double from, double to, double t) =>
+        Easing.WithoutRounding(double.Lerp(from, to, t));
 
     private IEnumerable<Piece> OwnPieces(Mapping mapping) => OwnPieces().Select(piece => piece.Map(mapping));
 }
