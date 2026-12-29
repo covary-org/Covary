@@ -90,6 +90,11 @@ internal sealed record Line(IReadOnlyList<Point> Points, Stroke Stroke, double H
 /// <summary>The inside of a closed line, the line itself, or both. The last corner is joined to the first.</summary>
 internal sealed record Area(IReadOnlyList<Point> Corners, SceneColor? Fill, Stroke? Outline) : Piece
 {
+    /// <summary>
+    /// Whether it is the inside of a shape that has been cut off at an edge, whose line is in pieces of its own.
+    /// </summary>
+    public bool IsInsideLine { get; init; }
+
     public override IReadOnlyList<Point> Extent => Corners;
 
     protected override object Look => (Fill, Outline);

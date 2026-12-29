@@ -115,6 +115,18 @@ public class AxesTests
             _scene.PictureAt(0.5).Pieces.OfType<Line>().Single(line => line.Stroke.Color.Equals(Red)).Points);
     }
 
+    [Theory]
+    [InlineData(2, 6)] // inside
+    [InlineData(4, 6)] // half of it is
+    public void Draw_ForAShapeWithALineAroundIt_FillsItInTheSecondHalf(double x, double y)
+    {
+        _scene.Add(_axes);
+        _scene.Play(_axes.Circle((x, y), 1, Blue, Red).Draw().With(Easing.Linear));
+
+        Assert.Empty(_scene.PictureAt(0.5).Pieces.OfType<Area>());
+        Assert.Equal(0.5, _scene.PictureAt(0.75).Pieces.OfType<Area>().Single().Opacity);
+    }
+
     [Fact]
     public void OwnPieces_HaveALineForEachAxisAndNumbersBesideIt()
     {

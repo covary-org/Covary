@@ -60,7 +60,7 @@ internal sealed class Edges(double width, double height, Similarity toScene)
     {
         var pieces = new List<Piece>();
         if (area.Fill is not null && CutPolygon(area.Corners) is { Count: > 2 } corners)
-            pieces.Add(area with { Corners = corners, Outline = null });
+            pieces.Add(area with { Corners = corners, Outline = null, IsInsideLine = area.Outline is not null });
 
         if (area.Outline is { } outline)
         {

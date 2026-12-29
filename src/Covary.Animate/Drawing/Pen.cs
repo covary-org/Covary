@@ -34,6 +34,7 @@ internal static class Pen
                 },
             ],
 
+            Area { IsInsideLine: true } inside => [inside with { Opacity = inside.Opacity * PartOfFill(fraction) }],
             Silhouette silhouette => FirstPart(silhouette, fraction),
 
             // there is no line to follow, so it fades in
