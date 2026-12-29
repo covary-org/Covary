@@ -268,9 +268,9 @@ public abstract class Drawable
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Groups go member by member, in order, if their members are alike. Otherwise words go to words, closed shapes to
-    /// closed shapes, and lines and arrows to lines and arrows, and three can go into one, or come out of it. A kind
-    /// that only one side has goes to one that only the other has, or fades where it is. A label counts as a member.
+    /// Members of groups that are alike go to each other in order. Otherwise words, closed shapes, and lines with arrows
+    /// each go to their own kind, several into one if need be. What has none goes to something else that has none, or
+    /// fades where it is. A label counts as a member.
     /// </para>
     /// <para>
     /// Both can move and change meanwhile. What comes takes the place of this from the back to the front, on its own
