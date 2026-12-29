@@ -98,10 +98,18 @@ public class ShapesTests
     {
         var error = Assert.Throws<ArgumentException>(
             () => _scene.Circle((0, 0), 1, SceneColor.Blue, lineWidth: 2));
-        Assert.Contains("there is only a fill. Give an outline too", error.Message);
+        Assert.Contains("There is only a fill", error.Message);
+        Assert.Contains("Give an outline, or leave them out: lineWidth: null, dashed: false", error.Message);
         Assert.Throws<ArgumentException>(() => _scene.Rectangle((0, 0), 1, 1, SceneColor.Blue, dashed: true));
+        Assert.Throws<ArgumentException>("outline", () => _scene.Polygon(
+            [(0, 0), (1, 0), (0, 1)], SceneColor.Blue, outline: null, lineWidth: 1));
 
         _scene.Circle((0, 0), 1, SceneColor.Blue, SceneColor.Ink, lineWidth: 2);
+        _scene.Circle((0, 0), 1, SceneColor.Blue, outline: null, lineWidth: null, dashed: false);
+
+        // without a fill too, the outline is in Ink and has that width
+        var polygon = _scene.Polygon([(0, 0), (1, 0), (0, 1)], outline: null, lineWidth: 1);
+        Assert.Equal((SceneColor.Ink, 1), (polygon.Outline, polygon.LineWidth));
 
         // an outline that comes later is allowed, and one that is there can be taken away
         var circle = _scene.Circle((0, 0), 1, SceneColor.Blue);

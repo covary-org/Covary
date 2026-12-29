@@ -27,7 +27,8 @@ public abstract class FilledShape : Drawable
         if (fill is not null && outline is null && (lineWidth is not null || dashed))
         {
             throw new ArgumentException(
-                "The line width and the dashes are for the outline, and there is only a fill. Give an outline too",
+                "There is only a fill, and the line width and the dashes are those of an outline. Give an outline, or "
+                + "leave them out: lineWidth: null, dashed: false",
                 nameof(outline));
         }
 
