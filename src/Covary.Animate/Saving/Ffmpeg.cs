@@ -102,7 +102,8 @@ internal sealed class Ffmpeg : IDisposable
     {
         if (!_process.HasExited)
         {
-            _process.Kill();
+            // what is in the PATH can be a small program that starts the real one, as with Chocolatey on Windows
+            _process.Kill(entireProcessTree: true);
             _process.WaitForExit();
         }
 

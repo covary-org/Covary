@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Covary.Animate.Saving;
 
 namespace Covary.Animate.Tests.Saving;
@@ -103,6 +104,41 @@ public sealed class FfmpegTests : IDisposable
         Assert.Throws<FormatException>(() => WriteVideo(program, scene));
 
         Assert.Equal(["bin"], _folder.Names);
+    }
+
+    [Fact]
+    public void WriteVideo_WhenAPictureFails_AlsoStopsWhatFfmpegHasStarted()
+    {
+        SkipWithoutShell();
+        var program = MakeProgram($"sleep 60 & echo $! > '{_folder["number"]}'; cat > /dev/null; wait");
+        var scene = new Scene();
+        scene.Add(scene.Live(() =>
+        {
+            if (scene.Time < 0.65) return scene.Dot((0, 0));
+
+            SpinWait.SpinUntil(() => new FileInfo(_folder["number"]) is { Exists: true, Length: > 0 }, 5000);
+            throw new FormatException("no such dot");
+        }));
+        scene.Wait();
+
+        Assert.Throws<FormatException>(() => WriteVideo(program, scene));
+
+        var child = int.Parse(File.ReadAllText(_folder["number"]));
+        Assert.True(SpinWait.SpinUntil(() => !IsRunning(child), 5000));
+
+        static bool IsRunning(int id)
+        {
+            try
+            {
+                using var process = Process.GetProcessById(id);
+
+                return !process.HasExited;
+            }
+            catch (ArgumentException)
+            {
+                return false;
+            }
+        }
     }
 
     private void WriteVideo(string programFolder, Scene? scene = null)
