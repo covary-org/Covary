@@ -21,7 +21,7 @@ internal sealed class FadeAcross : PartialMorph
     /// <summary>What is left of the time in which nothing of what comes can be seen yet: from 1 to 0.</summary>
     public static double BeforeComing(double fraction) => Math.Clamp(1 - fraction / (1 - Share), 0, 1);
 
-    public override IEnumerable<(int To, Piece Piece)> At(
+    public override IEnumerable<PieceOnTheWay> At(
         IReadOnlyList<Piece> from, IReadOnlyList<Piece> to, double fraction)
     {
         var (first, second) = (BoxOf(from), BoxOf(to));
@@ -29,8 +29,10 @@ internal sealed class FadeAcross : PartialMorph
         // what goes is drawn with the last of what comes, on top of the rest
         return
         [
-            .. from.Select(it => (to.Count - 1, Bring(it, first, second, fraction).Faded(Leaving(fraction)))),
-            .. to.Select((it, k) => (k, Bring(it, second, first, 1 - fraction).Faded(Coming(fraction)))),
+            .. from.Select((it, k) => new PieceOnTheWay(
+                k, to.Count - 1, Bring(it, first, second, fraction).Faded(Leaving(fraction)))),
+            .. to.Select((it, k) => new PieceOnTheWay(
+                from.Count - 1, k, Bring(it, second, first, 1 - fraction).Faded(Coming(fraction)))),
         ];
 
         static Box BoxOf(IReadOnlyList<Piece> pieces) => Box.Around([.. pieces.SelectMany(piece => piece.Extent)]);

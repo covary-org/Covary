@@ -22,9 +22,6 @@ internal readonly record struct Appearance(
     Transformation? TurnsInto = null,
     Transformation? ComesFrom = null)
 {
-    // the shapes are nearly in their places by then
-    private const double TimeWithoutLabels = 0.7;
-
     public static Appearance Gone => default;
 
     /// <summary>Whether it is there and neither comes nor goes.</summary>
@@ -37,7 +34,7 @@ internal readonly record struct Appearance(
     public static Appearance InFull(Arrival arrival) => new(IsThere: true, arrival, Opacity: 1, Drawn: 1, Grown: 1);
 
     /// <summary>
-    /// What a thing in full looks like when a pen has drawn a part of it. This and the next three are ways to come in
+    /// What a thing in full looks like when a pen has drawn a part of it. This and the next two are ways to come in
     /// and, backwards, to go.
     /// </summary>
     public static Appearance DrawPart(Appearance full, double fraction) =>
@@ -45,13 +42,6 @@ internal readonly record struct Appearance(
 
     public static Appearance FadePart(Appearance full, double fraction) =>
         full with { Opacity = Easing.WithoutRounding(fraction) };
-
-    /// <summary>
-    /// For a label of only one of two things that turn into each other. It comes last or, backwards, goes first, so it
-    /// is not in the open for long.
-    /// </summary>
-    public static Appearance FadeLate(Appearance full, double fraction) =>
-        FadePart(full, Math.Clamp((fraction - TimeWithoutLabels) / (1 - TimeWithoutLabels), 0, 1));
 
     /// <summary>Its size is that part of the full one, about the point that it grows from, or its group does.</summary>
     public static Appearance GrowPart(Appearance full, double fraction, Drawable root) =>

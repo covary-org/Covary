@@ -6,22 +6,30 @@ using Covary.Animate.Timeline;
 namespace Covary.Animate.Staging;
 
 /// <summary>
-/// One thing turning into another. Meanwhile neither is drawn, but what is between them, in the place of the second.
-/// Both can still move, turn and change their colours, as they are looked at again for each picture.
+/// Some things turning into another. Meanwhile neither those nor that are drawn, but what is between them. Both can
+/// still move, turn and change their colours, as they are looked at again for each picture.
 /// </summary>
 /// <remarks>
-/// <see cref="Pairing"/> says which members of two groups belong together. Everything happens on the scene, so the two
-/// can be on different canvases.
+/// <see cref="Pairing"/> says which members belong together. Everything happens on the scene, so the two sides can be
+/// on different canvases.
 /// </remarks>
 /// <param name="stage">The one that all are on.</param>
-/// <param name="pairs">What turns into what: things that come and go by themselves.</param>
+/// <param name="first">What goes.</param>
+/// <param name="second">What comes.</param>
+/// <param name="there">What is there of the first, and comes and goes by itself.</param>
 /// <param name="timing">When it happens.</param>
-internal sealed class Transformation(Stage stage, (Drawable[] From, Drawable[] To)[] pairs, Timing timing)
+internal sealed class Transformation(
+    Stage stage, IReadOnlyList<Drawable> first, Drawable second, IReadOnlySet<Drawable> there, Timing timing)
 {
+    // while eight cards come out of one, they lie on top of each other nearly all of the way
+    private const double WayTogether = 0.9;
+
     // what goes where, by how many changes the script had made when that was found out. It is for both as they are at
     // the start. If it were done for each picture, a square that turns meanwhile would jump from one corner to the next
-    private readonly LastResult<int, Morph[]> _morphs = new(_ => stage.Clock.At(timing.Start, () => pairs
-        .Select(pair => new Morph(PiecesOf(Draw(pair.From)), PiecesOf(Draw(pair.To)))).ToArray()));
+    private readonly LastResult<int, Pair[]> _pairs = new(_ => stage.Clock.At(timing.Start, () => Pairing
+        .Of(first, second, there, leaf => Draw([leaf]).Select(it => Kinds.KindOf(it.Piece)))
+        .Select(it => new Pair(it.From, it.To, new Morph(PiecesOf(Draw(it.From)), PiecesOf(Draw(it.To)))))
+        .ToArray()));
 
     /// <summary>The animation that lets one thing turn into another. Throws if they cannot.</summary>
     public static Animation Make(string name, Drawable first, Drawable other)
@@ -64,28 +72,30 @@ internal sealed class Transformation(Stage stage, (Drawable[] From, Drawable[] T
     /// <summary>False at the very start, when the first is drawn as it always was.</summary>
     public bool HasBegun => Fraction != 0;
 
-    /// <summary>What to draw now for each part of the second, in units of the scene, and on which layer.</summary>
-    public IReadOnlyDictionary<Drawable, StandIn> Parts => stage.Memory.Once(this, nameof(Parts), () =>
+    /// <summary>
+    /// What to draw now in place of both, in units of the scene. Things that one has on top of others stay there, by
+    /// the order of the side with fewer pieces for as long as those are on top of each other. If both have as many, it
+    /// is that of the first until halfway.
+    /// </summary>
+    public IReadOnlyList<Layered> Drawn => stage.Memory.Once(this, nameof(Drawn), () =>
     {
-        var fraction = Fraction;
-        var drawn = new Dictionary<Drawable, StandIn>();
-        foreach (var ((from, to), found) in pairs.Zip(_morphs.For(stage.Clock.Changes)))
+        var all = new List<Between>();
+        var (count, countOfNext) = (0, 0);
+        foreach (var (from, to, found) in _pairs.For(stage.Clock.Changes))
         {
-            var (first, second) = (Draw(from), Draw(to));
-
-            // it goes to the layer of the second halfway. It can jump to the front by that, but not at either end
-            foreach (var part in to.SelectMany(leaf => leaf.Contents.Parts))
-                drawn[part] = new StandIn([], LayerOf(fraction < 0.5 && first.Length > 0 ? first[^1].Part : part));
-
             // a function can give something else each time, such as a number that counts. With new pairs for each
             // picture, a digit that happens to match would jump to where it goes
-            var (mine, its) = (PiecesOf(first), PiecesOf(second));
+            var (some, others) = (Draw(from), Draw(to));
+            var (mine, its) = (PiecesOf(some), PiecesOf(others));
             var morph = found.Fits(mine, its) ? found : new Morph(mine, its, onlyFades: true);
-            foreach (var (k, piece) in morph.At(mine, its, fraction).Where(it => it.Piece.Opacity > 0))
-                drawn[second.Length > 0 ? second[k].Part : to[0].Contents.Parts.First()].Pieces.Add(piece);
+            (count, countOfNext) = (count + mine.Length, countOfNext + its.Length);
+            all.AddRange(morph.At(mine, its, Fraction).Where(it => it.Piece.Opacity > 0).Select(it => new Between(
+                it.From is { } i ? some[i].Place : null, it.To is { } k ? others[k].Place : null, it.Piece)));
         }
 
-        return drawn;
+        var timeOfNext = count.CompareTo(countOfNext) switch { < 0 => WayTogether, 0 => 0.5, _ => 1 - WayTogether };
+
+        return Arrange(Fraction < timeOfNext ? all : [.. all.Select(it => new Between(it.Other, it.Place, it.Piece))]);
     });
 
     /// <summary>The way in which the first goes: it is not drawn itself.</summary>
@@ -97,16 +107,45 @@ internal sealed class Transformation(Stage stage, (Drawable[] From, Drawable[] T
 
     private double Fraction => timing.FractionAt(stage.Clock.Now);
 
-    private static (Drawable Part, Piece Piece)[] Draw(Drawable[] leaves) =>
+    /// <summary>
+    /// Puts pieces in the order of their places. One without a place goes right below what is above it on the other
+    /// side: a card that comes in behind a word is behind it from the start.
+    /// </summary>
+    private static Layered[] Arrange(IReadOnlyList<Between> all)
+    {
+        var inOrder = all.Where(it => it.Place is not null).OrderBy(it => it.Place).ToList();
+        foreach (var alone in all.Where(it => it.Place is null).OrderByDescending(it => it.Other))
+        {
+            var above = inOrder.FindIndex(it => it.Other is { } other && other.CompareTo(alone.Other) > 0);
+            var next = above >= 0 ? inOrder[above] : inOrder.LastOrDefault();
+            inOrder.Insert(above >= 0 ? above : inOrder.Count, alone with { Place = next.Place ?? alone.Other });
+        }
+
+        return [.. inOrder.Select(it => new Layered(it.Place!.Layer, it.Place.Rank, [it.Piece]))];
+    }
+
+    private static (Place Place, Piece Piece)[] Draw(Drawable[] leaves) =>
     [
-        .. leaves.SelectMany(leaf => leaf.Contents.Parts)
-            .SelectMany(part => SceneDrawing.DrawInFull(part).Select(piece => (part, piece))),
+        .. leaves
+            .SelectMany(leaf => leaf.Contents.Parts.Select(part => (Part: part, leaf.Presence.Now.Arrival.Rank)))
+            .SelectMany(it => SceneDrawing.DrawInFull(it.Part).Select(piece => (it.Part, it.Rank, Piece: piece)))
+            .Select((it, k) => (new Place(it.Part.Surroundings.LayerOnScene, it.Rank, k), it.Piece)),
     ];
 
-    private static Piece[] PiecesOf((Drawable Part, Piece Piece)[] all) => [.. all.Select(it => it.Piece)];
+    private static Piece[] PiecesOf((Place Place, Piece Piece)[] all) => [.. all.Select(it => it.Piece)];
 
-    private static int LayerOf(Drawable part) => part.Surroundings.LayerOnScene;
+    /// <summary>What turns into what: things that come and go by themselves.</summary>
+    private sealed record Pair(Drawable[] From, Drawable[] To, Morph Morph);
 
-    /// <summary>What stands for a part of the second on the way.</summary>
-    internal readonly record struct StandIn(List<Piece> Pieces, int Layer);
+    /// <summary>A piece on the way, with its place on the side whose order holds now, and on the other.</summary>
+    private readonly record struct Between(Place? Place, Place? Other, Piece Piece);
+
+    /// <summary>A place from the back to the front.</summary>
+    private sealed record Place(int Layer, Rank Rank, int Number) : IComparable<Place>
+    {
+        public int CompareTo(Place? other) => other is null
+            ? 1
+            : Comparer<(int, Rank, int)>.Default.Compare(
+                (Layer, Rank, Number), (other.Layer, other.Rank, other.Number));
+    }
 }

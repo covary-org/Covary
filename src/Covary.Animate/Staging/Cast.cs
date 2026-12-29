@@ -56,49 +56,32 @@ internal sealed class Cast(Clock clock)
 
     /// <summary>
     /// Lets one thing go and another come, with something between them on the way. The second takes the place of the
-    /// first from the back to the front, so nothing jumps to the top. Labels turn into each other too if both have as
-    /// many, and otherwise fade. So does what else is on the first.
+    /// first from the back to the front, so nothing jumps to the top. What is on a plane of the first fades.
     /// </summary>
     public void TurnInto(Drawable first, Drawable second, Timing timing)
     {
         CheckThere(first, timing.Start, "turn into anything");
-        var leaves = FindStaying(first.Contents.Leaves);
-        var (labels, next) = (FindStaying(first.Contents.Labels), second.Contents.Labels.ToArray());
-        var isLabelled = labels.Length == next.Length;
 
-        var transformation = new Transformation(
-            first.Stage,
-            [
-                .. Pairing.Of(first, second, leaves.ToHashSet()),
-                .. isLabelled ? labels.Zip(next, (a, b) => (new[] { a }, new[] { b })) : [],
-            ],
-            timing);
+        // what has been told to go by itself does so in its own way
+        var turning = first.Contents.WithLabels.Where(IsThereToStay).ToHashSet();
+        var transformation = new Transformation(first.Stage, [first], second, turning, timing);
 
         // what is on a plane is never behind that
-        var rank = FindTop([.. leaves, .. second.Contents.Leaves.SelectMany(it => it.Surroundings.Carriers.Skip(1))])
+        var planes = second.Contents.Leaves.SelectMany(it => it.Surroundings.Carriers.Skip(1));
+        var rank = FindTop([.. first.Contents.Leaves.Where(turning.Contains), .. planes])
             ?? new Rank(timing.Start, _arrivals++);
         var rankOfLabels = FindTop(first.Contents.Labels) is { } top && top.CompareTo(rank) > 0 ? top : rank;
 
-        Leave(
-            first,
-            it => leaves.Contains(it) || (isLabelled && labels.Contains(it)) ? transformation.Hide
-                : labels.Contains(it) ? Appearance.FadeLate
-                : Appearance.FadePart,
-            timing,
-            successor: second);
+        var labels = second.Contents.Labels.ToHashSet();
+        Leave(first, it => turning.Contains(it) ? transformation.Hide : Appearance.FadePart, timing, second);
         foreach (var (k, it) in second.Contents.WithLabels.Index())
         {
-            var isLabel = next.Contains(it);
-            var place = new Rank(timing.Start, k, Within: isLabel ? rankOfLabels : rank);
-            Enter(it, isLabel && !isLabelled ? Appearance.FadeLate : transformation.Show, place, timing);
+            var within = labels.Contains(it) ? rankOfLabels : rank;
+            Enter(it, transformation.Show, new Rank(timing.Start, k, within), timing);
         }
 
-        // what has been told to go by itself does so in its own way
-        Drawable[] FindStaying(IEnumerable<Drawable> drawables) =>
-        [
-            .. drawables.Where(it => it.Presence.IsThereAt(timing.Start)
-                && it.Presence.LeavingAfter(timing.Start) is null),
-        ];
+        bool IsThereToStay(Drawable it) =>
+            it.Presence.IsThereAt(timing.Start) && it.Presence.LeavingAfter(timing.Start) is null;
 
         Rank? FindTop(IEnumerable<Drawable> drawables) => drawables
             .Where(it => it.Presence.IsThereAt(timing.Start))

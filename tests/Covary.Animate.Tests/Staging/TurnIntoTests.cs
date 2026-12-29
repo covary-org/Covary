@@ -300,18 +300,20 @@ public class TurnIntoTests
     }
 
     [Fact]
-    public void TurnInto_WhenOneHasMoreLabels_FadesThemSoon()
+    public void TurnInto_WhenOnlyOneHasLabels_FadesThemSoon()
     {
         _square.Label("square");
         _square.Label("inside", Side.Inside);
-        _circle.Label("circle");
+        var last = _scene.Dot((0, 0));
+        last.Label("dot");
         _scene.Add(_square);
         _scene.Play(_square.TurnInto(_circle).With(Easing.Linear));
+        _scene.Play(_circle.TurnInto(last).With(Easing.Linear));
 
         Assert.Equal([("square", 0.5), ("inside", 0.5)], WordsAt(0.15));
         Assert.Empty(WordsAt(0.3));
-        Assert.Empty(WordsAt(0.7));
-        Assert.Equal([("circle", 0.5)], WordsAt(0.85));
+        Assert.Empty(WordsAt(1.7));
+        Assert.Equal([("dot", 0.5)], WordsAt(1.85));
 
         IEnumerable<(string?, double)> WordsAt(double time) => _scene.PictureAt(time).Pieces
             .OfType<Silhouette>().Select(it => (it.Words, Math.Round(it.Opacity, 9)));

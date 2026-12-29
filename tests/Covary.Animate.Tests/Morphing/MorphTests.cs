@@ -121,7 +121,7 @@ public class MorphTests
         var coming = new Morph([], spots).At([], spots, 0.25).ToArray();
         var going = new Morph(spots, []).At(spots, [], 0.25).ToArray();
 
-        Assert.Equal([(0, 0.25), (1, 0.25)], coming.Select(it => (it.To, it.Piece.Opacity)));
+        Assert.Equal<(int?, double)>([(0, 0.25), (1, 0.25)], coming.Select(it => (it.To, it.Piece.Opacity)));
         Assert.Equal([0.75, 0.75], going.Select(it => it.Piece.Opacity));
         Assert.Empty(new Morph([], []).At([], [], 0.5));
     }
@@ -186,7 +186,7 @@ public class MorphTests
         var token = Words("token", (0, 0));
         Piece[] words = [Words("a", (-3, 0)), Words("b", (0, 1)), Words("c", (3, 0))];
 
-        var (to, piece) = new Morph([token], words).At([token], words, 0.1).First();
+        var (_, to, piece) = new Morph([token], words).At([token], words, 0.1).First();
 
         Assert.Equal((2, 5), (to, ((Silhouette)piece).Parts.Count));
         Near.Equal((0, 0.1), ((Silhouette)piece).Place.Center); // on its way to the one in the middle
@@ -358,7 +358,7 @@ public class MorphTests
         {
             foreach (var to in all)
             {
-                foreach (var (_, piece) in new Morph([from], [to]).At([from], [to], fraction))
+                foreach (var (_, _, piece) in new Morph([from], [to]).At([from], [to], fraction))
                 {
                     Assert.InRange(piece.Opacity, 0, 1);
                     Assert.All(piece.Extent, point => Assert.True(point.IsFlat));
@@ -384,8 +384,8 @@ public class MorphTests
 
     private static double OpacityOf(SceneColor? color) => color?.In(Theme.Night).Opacity ?? 0;
 
-    private static bool IsSeen((int To, Piece Piece) it) =>
+    private static bool IsSeen(PieceOnTheWay it) =>
         it.Piece.Opacity > 0 && it.Piece is not Silhouette { Parts.Count: 0 };
 
-    private static string KindOf((int To, Piece Piece) it) => it.Piece.GetType().Name;
+    private static string KindOf(PieceOnTheWay it) => it.Piece.GetType().Name;
 }

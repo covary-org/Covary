@@ -12,24 +12,16 @@ internal sealed class LetterMorph : PartialMorph
     // in lines of text. A letter does not cross others on such a short way
     private const double Nearby = 0.1;
 
-    private readonly (Letter From, Letter To)[] _traveling;
+    private readonly Traveler[] _traveling;
 
     /// <summary>Between one or several texts and others. All pieces have to be silhouettes.</summary>
-    public LetterMorph(IReadOnlyList<Piece> from, IReadOnlyList<Piece> to) =>
-        _traveling = [.. FindRuns(LettersOf(from), LettersOf(to)).SelectMany(run => run)];
+    /// <param name="from">The first texts.</param>
+    /// <param name="to">The second texts.</param>
+    /// <param name="onlyFades">Whether all letters fade, whatever the texts say.</param>
+    public LetterMorph(IReadOnlyList<Piece> from, IReadOnlyList<Piece> to, bool onlyFades = false) =>
+        _traveling = onlyFades ? [] : FindTraveling(LettersOf(from), LettersOf(to), areAsMany: from.Count == to.Count);
 
-    private LetterMorph() => _traveling = [];
-
-    /// <summary>One in which all letters fade, whatever the texts say.</summary>
-    public static LetterMorph OnlyFading { get; } = new();
-
-    /// <summary>Whether letters go to one of the second texts, by its number.</summary>
-    public bool HasAnyTo(int text) => _traveling.Any(it => it.To.Text == text);
-
-    /// <summary>Whether letters come from one of the first texts, by its number.</summary>
-    public bool HasAnyFrom(int text) => _traveling.Any(it => it.From.Text == text);
-
-    public override IEnumerable<(int To, Piece Piece)> At(
+    public override IEnumerable<PieceOnTheWay> At(
         IReadOnlyList<Piece> from, IReadOnlyList<Piece> to, double fraction)
     {
         Silhouette[] mine = [.. from.Cast<Silhouette>()];
@@ -41,20 +33,23 @@ internal sealed class LetterMorph : PartialMorph
             var rest = WithoutTraveling(mine[k], k, it => it.From) with { Place = place };
 
             // with the last text that comes out of this one, or the shape under that one would hide it
-            yield return (((k + 1) * its.Length - 1) / mine.Length, rest.Faded(FadeAcross.Leaving(fraction)));
+            yield return new PieceOnTheWay(
+                k, ((k + 1) * its.Length - 1) / mine.Length, rest.Faded(FadeAcross.Leaving(fraction)));
         }
 
         for (var k = 0; k < its.Length; k++)
         {
-            var place = Similarity.Lerp(mine[PartnerOf(k, its, mine)].Place, its[k].Place, fraction);
+            var partner = PartnerOf(k, its, mine);
+            var place = Similarity.Lerp(mine[partner].Place, its[k].Place, fraction);
             var rest = WithoutTraveling(its[k], k, it => it.To) with { Place = place };
-            yield return (k, rest.Faded(FadeAcross.Coming(fraction)));
+            yield return new PieceOnTheWay(partner, k, rest.Faded(FadeAcross.Coming(fraction)));
         }
 
-        foreach (var together in _traveling.GroupBy(it => (it.From.Text, To: it.To.Text)))
+        foreach (var together in _traveling.GroupBy(it => (From: it.From.Text, To: it.To.Text, it.OfFrom, it.OfTo)))
         {
-            var (a, b) = (mine[together.Key.Text], its[together.Key.To]);
-            yield return (together.Key.To, Carry(a, b, together, fraction));
+            var (first, second, ofFrom, ofTo) = together.Key;
+            var (a, b) = (ofFrom.Of(mine[first], fraction), ofTo.Of(its[second], 1 - fraction));
+            yield return new PieceOnTheWay(first, second, Carry((Silhouette)a, (Silhouette)b, together, fraction));
         }
     }
 
@@ -63,12 +58,12 @@ internal sealed class LetterMorph : PartialMorph
         (2 * number + 1) * other.Length / (2 * side.Length);
 
     /// <summary>What is left of a text without the letters that go from the first texts to the second.</summary>
-    private Silhouette WithoutTraveling(Silhouette text, int number, Func<(Letter From, Letter To), Letter> side) =>
+    private Silhouette WithoutTraveling(Silhouette text, int number, Func<Traveler, Letter> side) =>
         text.Without(_traveling.Select(side).Where(it => it.Text == number).Select(it => it.Number).ToHashSet());
 
     /// <summary>The letters that go from one text to another, on their way.</summary>
     private static Silhouette Carry(
-        Silhouette a, Silhouette b, IEnumerable<(Letter From, Letter To)> letters, double fraction)
+        Silhouette a, Silhouette b, IEnumerable<Traveler> letters, double fraction)
     {
         var place = Similarity.Lerp(a.Place, b.Place, fraction);
 
@@ -99,10 +94,47 @@ internal sealed class LetterMorph : PartialMorph
     ];
 
     /// <summary>
+    /// The letters that both sides have. A text that is left without any of them may be another copy of one that has
+    /// some: if one card with a word turns into three with that word, it comes out of the same letters three times.
+    /// </summary>
+    private static Traveler[] FindTraveling(Letter[] from, Letter[] to, bool areAsMany)
+    {
+        (Letter From, Letter To)[] found = [.. FindRuns(from, to, areAsMany)];
+        Letter[] taken = [.. found.Select(it => it.From)];
+        Letter[] given = [.. found.Select(it => it.To)];
+        (Letter From, Letter To)[] all =
+        [
+            .. found,
+            .. TextsWithout(from, taken).SelectMany(text => FindRuns(text, given)),
+            .. TextsWithout(to, given).SelectMany(text => FindRuns(taken, text)),
+        ];
+
+        var (outOf, into) = (all.CountBy(it => it.From).ToDictionary(), all.CountBy(it => it.To).ToDictionary());
+
+        return
+        [
+            .. all.Select((it, k) => new Traveler(
+                it.From,
+                it.To,
+                new OverlappingCopy(outOf[it.From], IsMain: k < found.Length),
+                new OverlappingCopy(into[it.To], IsMain: k < found.Length))),
+        ];
+
+        static IEnumerable<Letter[]> TextsWithout(Letter[] side, Letter[] traveling) => side
+            .GroupBy(it => it.Text)
+            .Where(text => !traveling.Any(it => it.Text == text.Key))
+            .Select(text => text.ToArray());
+    }
+
+    /// <summary>
     /// The longest common subsequence of both texts, in runs of letters that are side by side in both. A few letters
     /// out of a long word are left out unless they stay where they are, as they would only cross the others.
     /// </summary>
-    private static IEnumerable<(Letter From, Letter To)[]> FindRuns(Letter[] from, Letter[] to)
+    /// <param name="from">The letters of the first texts.</param>
+    /// <param name="to">The letters of the second texts.</param>
+    /// <param name="areAsMany">Whether each text has one in the place of it on the other side.</param>
+    private static IEnumerable<(Letter From, Letter To)> FindRuns(
+        Letter[] from, Letter[] to, bool areAsMany = false)
     {
         // the most points for the letters from i and k on. A pair gives one, and another one if it goes on a run, so
         // that whole words are found before letters that lie about. In paired, the two letters at i and k are a pair
@@ -127,26 +159,30 @@ internal sealed class LetterMorph : PartialMorph
                 continue;
             }
 
-            if (IsWorthIt(run)) yield return [.. run];
+            foreach (var pair in run.Where(IsWorthIt)) yield return pair;
             run.Clear();
             if (best[i + 1, k] == best[i, k]) i++;
             else k++;
         }
 
-        if (IsWorthIt(run)) yield return [.. run];
+        foreach (var pair in run.Where(IsWorthIt)) yield return pair;
 
         int GoOn(int i, int k) => paired[i + 1, k + 1] > 0 ? paired[i + 1, k + 1] + 1 : 0;
 
         // the % of 91% and 94% stays where it is, and "arriv" goes from arriving to arrived, but not "ve" from five to
         // curve
-        bool IsWorthIt(IReadOnlyCollection<(Letter From, Letter To)> run) => run.Any(it =>
-            (it.To.Outline.Offset - it.From.Outline.Offset).Length < Nearby
+        bool IsWorthIt((Letter From, Letter To) it) =>
+            (areAsMany && it.From.Text == it.To.Text
+                && (it.To.Outline.Offset - it.From.Outline.Offset).Length < Nearby)
             || (IsHalfOfWord(it.From, run.Select(pair => pair.From), from)
-                && IsHalfOfWord(it.To, run.Select(pair => pair.To), to)));
+                && IsHalfOfWord(it.To, run.Select(pair => pair.To), to));
 
         static bool IsHalfOfWord(Letter letter, IEnumerable<Letter> run, Letter[] all) =>
             2 * run.Count(letter.IsInWordOf) >= all.Count(letter.IsInWordOf);
     }
+
+    /// <summary>A letter that both sides have. It can be one of several copies on either.</summary>
+    private readonly record struct Traveler(Letter From, Letter To, OverlappingCopy OfFrom, OverlappingCopy OfTo);
 
     /// <summary>
     /// A letter of one of several texts, by its number in that. The same letter has the same lines wherever it is.
