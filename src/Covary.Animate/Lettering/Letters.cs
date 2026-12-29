@@ -54,9 +54,15 @@ internal sealed class Letters
             // a control character cannot be shown, and an accent alone would go on the quote before it
             var isVisible = !Rune.IsControl(letter) && Rune.GetUnicodeCategory(letter)
                 is not (UnicodeCategory.NonSpacingMark or UnicodeCategory.Format or UnicodeCategory.Surrogate);
+
+            // such as the Arabic one, which the author of a film may never see
+            var isDecimalPoint = letter.ToString() == CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator;
             throw new ArgumentException(
-                $"There is no outline for {(isVisible ? $"'{letter}' " : "")}(U+{letter.Value:X4}). There are those of "
-                + "Latin, Greek and Cyrillic letters, digits, arrows, currencies and many signs of mathematics",
+                $"There is no outline for {(isVisible ? $"'{letter}' " : "")}(U+{letter.Value:X4}). " + (isDecimalPoint
+                    ? "This computer writes it in numbers. For a point, begin the script with "
+                        + "CultureInfo.CurrentCulture = CultureInfo.InvariantCulture"
+                    : "There are those of Latin, Greek and Cyrillic letters, digits, arrows, currencies and many signs "
+                        + "of mathematics"),
                 name);
         }
     }

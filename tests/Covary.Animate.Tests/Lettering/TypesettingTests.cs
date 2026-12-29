@@ -102,6 +102,20 @@ public class TypesettingTests
             CultureInfo.CurrentCulture = culture;
         }
 
+        // in Arabic a number can have a decimal point without an outline
+        var arabic = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+        arabic.NumberFormat.NumberDecimalSeparator = "\u066B";
+        try
+        {
+            CultureInfo.CurrentCulture = arabic;
+            var error = Assert.Throws<ArgumentException>(() => Typesetting.Set($"{0.5}", null));
+            Assert.Contains("(U+066B). This computer writes it in numbers", error.Message);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = culture;
+        }
+
         Assert.Equal("ab\nc", Typesetting.Clean("\u200Ea\u200Fb\r\n\u061Cc"));
         new Scene().Axes((0, 1), (0, 1), xLabel: "\u200E-1");
     }
