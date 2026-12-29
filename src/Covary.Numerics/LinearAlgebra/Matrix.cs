@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using Covary.Numerics.LinearAlgebra.Factorizations;
 
 namespace Covary.Numerics.LinearAlgebra;
 
@@ -269,6 +270,14 @@ public sealed class Matrix<T>(int rows, int columns) where T : INumberBase<T>
                 $"{second.Rows}");
 
         var result = new Matrix<T>(first.Rows, second.Columns);
+
+        // for small matrices the plain loops below are faster
+        if (BlockProduct.IsSupported<T>() && first.Rows >= 8 && first.Columns >= 8 && second.Columns >= 8)
+        {
+            BlockProduct.Add(
+                new Block<T>(result, .., ..), T.One, new Block<T>(first, .., ..), new Block<T>(second, .., ..));
+            return result;
+        }
 
         // result_{i,j} = sum_k(first_{i,k} * second_{k,j})
         // j is handled a whole row at a time, so row i adds up multiples of the rows of second
