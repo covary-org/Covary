@@ -227,8 +227,7 @@ public class LinearSystemRules
         /// <summary>The answer for A and b as they are stored, or null if that A is singular.</summary>
         private Vector<double>? SolveExactly()
         {
-            var x = ExactEquations.Solve(
-                [.. _b.Select((right, i) => _a.Row(i).ToArray().Append(right).Select(v => (Fraction)v).ToArray())]);
+            var x = ExactEquations.Solve(_a, _b);
             return x is null ? null : Vector<double>.From([.. x.Select(value => value.ToDouble())]);
         }
 

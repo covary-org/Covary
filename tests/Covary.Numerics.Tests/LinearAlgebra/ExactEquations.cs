@@ -1,10 +1,19 @@
 using Covary.Numerics.Arithmetic;
+using Covary.Numerics.LinearAlgebra;
 
 namespace Covary.Numerics.Tests.LinearAlgebra;
 
 /// <summary>Linear equations in fractions, where nothing is rounded.</summary>
 internal static class ExactEquations
 {
+    /// <summary>The x where A * x = b, for the numbers as they are stored. Null if A is singular.</summary>
+    public static Fraction[]? Solve(Matrix<double> a, ReadOnlySpan<double> b)
+    {
+        var right = b.ToArray();
+        return Solve([.. right.Select((value, i) =>
+            a.Row(i).ToArray().Append(value).Select(entry => (Fraction)entry).ToArray())]);
+    }
+
     /// <summary>
     /// Gaussian elimination, in place. The last column is the right-hand side. Null without a single solution.
     /// </summary>
