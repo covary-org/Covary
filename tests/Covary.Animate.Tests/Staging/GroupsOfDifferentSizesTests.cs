@@ -237,7 +237,7 @@ public class GroupsOfDifferentSizesTests
             var scene = new Scene();
             var pair = scene.Group(scene.Dot((0, 0)), scene.Dot((1, 0)));
             var third = scene.Dot((2, 0));
-            scene.Add(pair, third);
+            scene.Add(pair, scene.Group(third, scene.Dot((3, 0))));
             Animation[] both =
                 [new Drawable[] { pair, third }.TurnInto(scene.Circle((5, 0), 1)), pair.Members[0].FadeOut()];
             scene.Play(isFirst ? both : both.Reverse());

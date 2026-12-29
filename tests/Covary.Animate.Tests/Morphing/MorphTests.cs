@@ -226,6 +226,18 @@ public class MorphTests
     }
 
     [Fact]
+    public void At_ForAShapeIntoALineAndAWord_BendsItIntoTheLine()
+    {
+        Piece[] square = [new Area([(0, 0), (1, 0), (1, 1), (0, 1)], SceneColor.Blue, null)];
+        Piece[] both = [Words("ab", (0, 0)), new Line([(3, 0), (5, 0)], Thin)];
+
+        // the word has not come in yet
+        var halfway = Assert.Single(new Morph(square, both).At(square, both, 0.5), IsSeen);
+
+        Assert.Equal((0, 1, "Area"), (halfway.From, halfway.To, KindOf(halfway)));
+    }
+
+    [Fact]
     public void At_ForALetterInTheSamePlaceOfAnotherText_CarriesItOnlyBetweenTwo()
     {
         // the b is in the middle of both, but of several texts nobody knows which it belongs to
