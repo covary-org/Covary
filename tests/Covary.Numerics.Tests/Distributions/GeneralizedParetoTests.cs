@@ -160,6 +160,26 @@ public class GeneralizedParetoTests
     }
 
     [Fact]
+    public void Fit_WhenTheTopIsVeryFlat_FindsItOrSaysThatItIsFlat()
+    {
+        // the log likelihood dips just below the shape of the top, and then rises without end. From mpmath
+        foreach (var unit in UnitSizes.Units)
+        {
+            double[] InUnits(double[] values) => [.. values.Select(value => unit * value)];
+
+            var fitted = GeneralizedPareto.Fit(
+                InUnits([0.4, 0.6, 1.9, 7.4, 2.2, 6.7, 0.5, 11.6, 10.5, 2.5]), threshold: 0);
+            Assert.Equal(-0.708437686584137, fitted.Shape, 1e-5);
+            Assert.Equal(8.75821985601884, fitted.Scale / unit, 1e-4);
+
+            // here the dip is only 0.0002 lower, at a shape of -0.63 after a top at -0.58
+            var error = Assert.Throws<CalculationException>(() => GeneralizedPareto.Fit(
+                InUnits([0.3, 2.2, 18.0, 17.9, 9.5, 6.2, 7.2, 0.9, 3.9, 5.0]), threshold: 0));
+            Assert.Contains("only a very flat one", error.Message);
+        }
+    }
+
+    [Fact]
     public void Fit_WhenThereIsNoFit_SpeaksOfTheValues()
     {
         var below = Assert.Throws<ArgumentException>("values", () => GeneralizedPareto.Fit([3, 1], threshold: 2));

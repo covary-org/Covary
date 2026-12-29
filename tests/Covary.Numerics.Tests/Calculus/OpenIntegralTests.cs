@@ -17,6 +17,15 @@ public class OpenIntegralTests
     }
 
     [Fact]
+    public void Between_WhenADecayStartsFarFromZero_FindsItsArea()
+    {
+        // e^(-s / 100) from s = 0 on has the area 100. Here s is counted in seconds since 1970, 2.4e-7 apart
+        const double start = 1.7e9;
+
+        Assert.Equal(100, Integral.Between(t => Math.Exp(-(t - start) / 100), start, Infinity), 1e-6);
+    }
+
+    [Fact]
     public void Between_WhenBothEndsAreInfinite_MatchesClosedForms()
     {
         Assert.Equal(Math.Sqrt(Math.PI), Integral.Between(x => Math.Exp(-x * x), -Infinity, Infinity), 2e-10);

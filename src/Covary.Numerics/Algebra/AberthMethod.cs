@@ -159,10 +159,23 @@ internal static class AberthMethod
         return value;
     }
 
-    /// <summary>The largest error that rounding can leave in ValueAt(p, z).</summary>
+    /// <summary>How large ValueAt(p, z) can be at a root, as the coefficients and each step are rounded.</summary>
     private static double RoundingAt(Polynomial p, Complex z)
     {
-        // a complex product is rounded by at most root(5) / 2 epsilon, and a sum by 1/2. That is below 2 for each power
-        return 2 * p.Degree * Rounding.MachineEpsilon<double>() * p.SizeOfTerms(Complex.Abs(z));
+        // follow Horner's method and add up what each step can lose (a running error bound). A product of complex
+        // numbers is rounded by up to root(5) / 2 epsilons, and a sum by 1/2. What was lost before is multiplied by z
+        // near a root the values on the way are often far smaller than the terms of the polynomial, as those cancel
+        var half = Rounding.MachineEpsilon<double>() / 2;
+        var distance = Complex.Abs(z);
+        var value = Complex.Zero;
+        var error = 0.0;
+        for (var power = p.Degree; power >= 0; power--)
+        {
+            var product = value * z;
+            value = product + p.Coefficients[power];
+            error = error * distance + half * (Math.Sqrt(5) * Complex.Abs(product) + Complex.Abs(value));
+        }
+
+        return error + half * p.SizeOfTerms(distance);
     }
 }

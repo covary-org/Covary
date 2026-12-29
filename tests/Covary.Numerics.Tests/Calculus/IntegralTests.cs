@@ -57,9 +57,10 @@ public class IntegralTests
                 return Math.Exp(x);
             }, 0, 1);
 
-        // e^x is its own slope. 10 strips and their 20 halves have 7 points each, and both ends are looked at before
+        // e^x is its own slope. 10 strips and their 20 halves have 5 points each inside them, and the strips have 11
+        // edges. Both ends are looked at before
         Assert.Equal(Math.E - 1, area, 1e-15);
-        Assert.Equal(30 * 7 + 2, calls);
+        Assert.Equal(30 * 5 + 11 + 2, calls);
     }
 
     [Fact]
@@ -113,6 +114,21 @@ public class IntegralTests
         double Area(double c) => (c * c + (1 - c) * (1 - c)) / 2;
 
         Assert.Equal(corners.Sum(Area), Integral.Between(x => corners.Sum(c => Math.Abs(x - c)), 0, 1), 1e-10);
+    }
+
+    [Fact]
+    public void Between_WhenTwoStepsFoolBothEstimatesOfAStrip_FindsTheArea()
+    {
+        // from 0.5 to 0.525 the 7 points see the heights 0, 0, 1, 1, 1, 2 and 2, wherever between them the steps are
+        double Area(double first, double second) =>
+            Integral.Between(x => (x < first ? 0 : 1) + (x < second ? 0 : 1), 0, 1);
+
+        Assert.Equal(1 - 0.503 + 1 - 0.520, Area(0.503, 0.520), 1e-10);
+        Assert.Equal(1 - 0.505 + 1 - 0.522, Area(0.505, 0.522), 1e-10);
+
+        // 38 steps at k / 38.5, each 1 - k / 38.5 wide
+        var stairs = Enumerable.Range(1, 38).Sum(k => 1 - k / 38.5);
+        Assert.Equal(stairs, Integral.Between(x => Math.Floor(38.5 * x), 0, 1), 1e-9);
     }
 
     [Fact]

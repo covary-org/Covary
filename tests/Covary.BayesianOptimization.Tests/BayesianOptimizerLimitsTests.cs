@@ -87,11 +87,23 @@ public class BayesianOptimizerLimitsTests
                 Assert.Throws<InvalidOperationException>(() => failed.Predict([0.5]));
             }
 
-        // doubles are 1/8 apart here
-        var large = Search(0, 1);
-        large.Observe([0], 1e15);
-        large.Observe([1], 1e15 + 0.25);
-        Assert.Throws<InvalidOperationException>(() => large.Predict([0.5]));
+        // doubles are 1/8 apart at 1e15, 2 at 1e16 and 1e84 at 1e100. A step of one is rounding, and one of 100 is not
+        foreach (var size in new[] { 1e15, 1e16, 1e100, 1e150 })
+        {
+            var step = size - Math.BitDecrement(size);
+            var equal = Search(0, 1);
+            var different = Search(0, 1);
+            foreach (var (x, steps) in new[] { (0, 0), (1, 1), (0.3, 0) })
+            {
+                equal.Observe([x], size - steps * step);
+                different.Observe([x], size - 100 * steps * step);
+            }
+
+            Assert.Throws<InvalidOperationException>(() => equal.Predict([0.5]));
+            Assert.Null(equal.Suggest().ExpectedImprovement);
+            Assert.InRange(different.Predict([0.5]).StandardDeviation / step, 1, 100);
+            Assert.NotNull(different.Suggest().ExpectedImprovement);
+        }
     }
 
     [Fact]
