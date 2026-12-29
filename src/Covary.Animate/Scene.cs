@@ -6,6 +6,7 @@ using Covary.Animate.Drawing;
 using Covary.Animate.Geometry;
 using Covary.Animate.Graphs;
 using Covary.Animate.Preview;
+using Covary.Animate.Saving;
 using Covary.Animate.Shapes;
 using Covary.Animate.Staging;
 using Covary.Animate.Timeline;
@@ -17,7 +18,7 @@ namespace Covary.Animate;
 /// A film as it is being written. Each call adds to it at the time reached so far, and nothing is drawn yet. The middle
 /// is (0, 0), and y goes up. Times are in seconds.
 /// </summary>
-public sealed partial class Scene : ICanvas
+public sealed class Scene : ICanvas
 {
     private readonly Stage _stage;
     private readonly List<Mark> _marks = [];
@@ -254,6 +255,47 @@ public sealed partial class Scene : ICanvas
         Screening.Show(this, caller.GetFileName());
     }
 
+    /// <summary>
+    /// Writes the film as .mp4, .webm, or .mov with nothing behind it, which needs the program ffmpeg. A path that ends
+    /// in / gets a PNG file for each picture, and needs nothing. Replaces a film that is there already, and in a folder
+    /// all files with names such as picture-00000.png.
+    /// </summary>
+    /// <param name="path">Where to. The folder of a video has to be there already.</param>
+    /// <param name="height">In pixels. For a video it has to be even, and the width is rounded to be so too.</param>
+    /// <param name="framesPerSecond">How many pictures there are for each second. The last one is the end.</param>
+    /// <remarks>
+    /// Throws where PictureAt does, and if no time passes. Throws an IOException if ffmpeg is missing or fails, or if
+    /// a file cannot be written. Whatever was at the path then stays as it was.
+    /// </remarks>
+    [UnsupportedOSPlatform("browser")]
+    public void Save(string path, int height = 1080, int framesPerSecond = 60)
+    {
+        _stage.Clock.RefuseWhileDrawing(nameof(Save));
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+
+        PrepareWriter(height, framesPerSecond).WriteAll(path);
+    }
+
+    /// <summary>
+    /// Writes an .mp4 for each Mark, with its name, from there to the next one. Beside them, script.txt has the times
+    /// and the narration. Makes the folder if it is not there. Needs ffmpeg and throws, as Save does.
+    /// </summary>
+    /// <param name="folder">Where to. Files with other names in it stay.</param>
+    /// <param name="height">In pixels. It has to be even.</param>
+    /// <param name="framesPerSecond">How many pictures there are for each second.</param>
+    /// <remarks>
+    /// Throws as well if the first mark is not at the start, if no time passes after a mark, or if a file cannot have
+    /// the name of one. If ffmpeg fails, the clips before that are there already.
+    /// </remarks>
+    [UnsupportedOSPlatform("browser")]
+    public void SaveClips(string folder, int height = 1080, int framesPerSecond = 60)
+    {
+        _stage.Clock.RefuseWhileDrawing(nameof(SaveClips));
+        ArgumentException.ThrowIfNullOrWhiteSpace(folder);
+
+        PrepareWriter(height, framesPerSecond).WriteClips(folder, Clip.CutAll(_marks, _end));
+    }
+
     Point ICanvas.FromScene(Point point) => point;
 
     Point ICanvas.MapBackArrow(Point arrow) => arrow;
@@ -274,6 +316,19 @@ public sealed partial class Scene : ICanvas
         _stage.CheckBeforeLooking(moment);
 
         return new Picture(_stage.Clock.At(moment, () => SceneDrawing.Draw(_stage)), this, height, isForVideo);
+    }
+
+    /// <summary>Finds what is wrong with the film before anything is written.</summary>
+    [UnsupportedOSPlatform("browser")]
+    private FilmWriter PrepareWriter(int height, int framesPerSecond)
+    {
+        ValueChecks.CheckPositive(height, nameof(height));
+        ValueChecks.CheckPositive(framesPerSecond, nameof(framesPerSecond));
+        PictureAt(0);
+        if (_end == default)
+            throw new InvalidOperationException("The film takes no time. Use Play or Wait, or PictureAt for a picture");
+
+        return new FilmWriter(this, height, framesPerSecond);
     }
 
     private Moment Check(double time)

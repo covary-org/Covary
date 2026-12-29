@@ -51,6 +51,31 @@ internal sealed partial class FilmWriter(Scene scene, int height, int framesPerS
         return Ffmpeg.Find(ProgramFolders);
     }
 
+    /// <summary>
+    /// Writes the whole film: a folder of pictures if the path ends in / (on Windows also in \), and a video otherwise.
+    /// </summary>
+    public void WriteAll(string path)
+    {
+        if (Path.EndsInDirectorySeparator(path)) WritePictures(path, [.. TimesUntilEnd(default)]);
+        else WriteVideo(path, TimesUntilEnd(default));
+    }
+
+    /// <summary>Writes a video for each clip and a text with what to say in them, and makes the folder.</summary>
+    public void WriteClips(string folder, IReadOnlyList<Clip> clips)
+    {
+        CheckForVideo();
+
+        Directory.CreateDirectory(folder);
+        foreach (var clip in clips)
+        {
+            // what is there at the next mark belongs to the next clip
+            var times = clip == clips[^1] ? TimesUntilEnd(clip.Mark.Time) : TimesBetween(clip.Mark.Time, clip.End);
+            WriteVideo(Path.Combine(folder, clip.FileName), times);
+        }
+
+        File.WriteAllText(Path.Combine(folder, "script.txt"), Clip.WriteScript(clips));
+    }
+
     /// <summary>Writes one video, in the place of a file that is there already.</summary>
     public void WriteVideo(string path, IEnumerable<Moment> times)
     {
