@@ -213,6 +213,46 @@ public class MorphTests
     }
 
     [Theory]
+    [InlineData("the big old clock", "the clock", 0.3)]
+    [InlineData("the clock", "the big old clock", 0.7)]
+    public void At_WhenAGapBetweenWordsCloses_LetsWhatIsInItShrink(string from, string to, double fraction)
+    {
+        var (first, second) = (Words(from, (0, 0)), Words(to, (3, 1), scale: 2));
+
+        var pieces = new Morph([first], [second]).At([first], [second], fraction).Where(IsSeen)
+            .Select(it => (Silhouette)it.Piece).ToArray();
+        var inGap = Assert.Single(pieces, it => it.Opacity < 1);
+        var others = Assert.Single(pieces, it => it.Opacity == 1);
+
+        // "the" ends before it, and "clock" begins after it
+        var x = pieces.ToDictionary(it => it, it => it.Parts.Select(part => part.ToPolylines(1).SelectMany(line => line)
+            .Select(point => it.Place.Map(point).X).ToArray()).ToArray());
+        Assert.InRange(x[inGap].Min(letter => letter.Min()), x[others][2].Max(), x[others][3].Min());
+        Assert.InRange(x[inGap].Max(letter => letter.Max()), x[others][2].Max(), x[others][3].Min());
+        Assert.InRange(inGap.Place.Scale / others.Place.Scale, 0.4, 0.9);
+    }
+
+    [Fact]
+    public void At_ForATextInPieces_KeepsThemTogether()
+    {
+        var all = Words("old clock", (0, 0));
+        object text = new();
+        int[] few = [0, 1, 2];
+        int[] rest = [3, 4, 5, 6, 7];
+        Piece[] two = [Piece(rest), Piece(few) with { Place = Similarity.MoveBy((0, 1)) }];
+        Piece[] next = [Words("yes", (4, 2), scale: 3)];
+
+        var pieces = new Morph(two, next).At(two, next, 0.25)
+            .Where(it => it.From is not null && IsSeen(it)).Take(2).Select(it => (Silhouette)it.Piece).ToArray();
+
+        // the one that was 1 above the other still is, and that has gone a quarter of the way
+        Assert.Equal([((1, 2), 1.5), ((1, 0.5), 1.5)], pieces.Select(it => (it.Place.Center, it.Place.Scale)));
+
+        Silhouette Piece(int[] numbers) =>
+            all.Only(numbers) with { InWhole = new LettersInWhole(text, numbers, Count: 8) };
+    }
+
+    [Theory]
     [InlineData(false, 0.6)] // "no" is 1 below "yes", which has gone that far to the right, and 1 to the left of that
     [InlineData(true, 0.0)]
     public void At_ForTextsOnCards_LetsEachGoItsOwnWay(bool areOnShapes, double x)

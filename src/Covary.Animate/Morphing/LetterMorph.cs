@@ -5,13 +5,16 @@ namespace Covary.Animate.Morphing;
 
 /// <summary>
 /// Turns words into other words. Letters that both have in the same order go to their new places. The others fade, and
-/// keep their distance from the nearest of those. If there are none, they go along with their text to where the other
-/// one is.
+/// keep their distance from the nearest of those. In a gap between two that closes, they shrink with that. If no letter
+/// is in both, they go along with their text to where the other one is.
 /// </summary>
 internal sealed class LetterMorph : PartialMorph
 {
     // in lines of text. A letter does not cross others on such a short way
     private const double Nearby = 0.1;
+
+    // of letters in a gap that has closed. They are not seen by then, but can still be turned back
+    private const double SmallestScale = 1e-6;
 
     private readonly Traveler[] _traveling;
 
@@ -31,8 +34,10 @@ internal sealed class LetterMorph : PartialMorph
         Silhouette[] its = [.. to.Cast<Silhouette>()];
 
         _traveling = onlyFades ? [] : FindTraveling(LettersOf(mine), LettersOf(its));
-        _leaving = FindCompanies(mine, its, [.. _traveling.Select(it => it.From)], areOnShapes);
-        _coming = FindCompanies(its, mine, [.. _traveling.Select(it => it.To)], areOnShapes);
+        Letter[] taken = [.. _traveling.Select(it => it.From)];
+        Letter[] given = [.. _traveling.Select(it => it.To)];
+        _leaving = FindCompanies(mine, its, taken, given, areOnShapes);
+        _coming = FindCompanies(its, mine, given, taken, areOnShapes);
     }
 
     public override IEnumerable<PieceOnTheWay> At(
@@ -61,20 +66,30 @@ internal sealed class LetterMorph : PartialMorph
                 ? FindMove(_traveling[leader], isFirst: side == mine)
                 : FindMoveOfAll(side[company.Whole].Place, other[company.Partner].Place, distance);
 
-            return (own.Only(company.Letters) with { Place = move.After(own.Place) })
+            var place = move.After(own.Place);
+            if (company.Gap is { } gap)
+            {
+                var room = (FindSpot(_traveling[gap.After]) - FindSpot(_traveling[gap.Before])).Length / place.Scale;
+                place = place.After(Similarity.ScaleAbout(gap.Start, gap.FindScale(room)));
+            }
+
+            return (own.Only(company.Letters) with { Place = place })
                 .Faded(FadeAcross.Leaving(distance));
         }
 
         // what takes a letter from its place in the first or the second text to where it is now
         Similarity FindMove(Traveler it, bool isFirst)
         {
-            var (a, b) = (mine[it.From.Text], its[it.To.Text]);
-            var (offset, next) = (a.Parts[it.From.Number].Offset, b.Parts[it.To.Number].Offset);
-            var spot = Point.Lerp(a.Place.Map(offset), b.Place.Map(next), fraction);
-            var now = Similarity.Lerp(a.Place, b.Place, fraction);
+            var (a, b) = (mine[it.From.Text].Place, its[it.To.Text].Place);
+            var (spot, now) = (FindSpot(it), Similarity.Lerp(a, b, fraction));
 
-            return isFirst ? a.Place.To(now, offset, spot) : b.Place.To(now, next, spot);
+            return isFirst ? a.To(now, it.From.Outline.Offset, spot) : b.To(now, it.To.Outline.Offset, spot);
         }
+
+        Point FindSpot(Traveler it) => Point.Lerp(
+            mine[it.From.Text].Place.Map(it.From.Outline.Offset),
+            its[it.To.Text].Place.Map(it.To.Outline.Offset),
+            fraction);
 
         // words that have been taken out of a text keep their distance from the rest of it
         static Similarity FindMoveOfAll(Similarity from, Similarity to, double distance)
@@ -180,7 +195,7 @@ internal sealed class LetterMorph : PartialMorph
     /// goes along with the traveling letter that is closest to it.
     /// </summary>
     private static Company[] FindCompanies(
-        Silhouette[] side, Silhouette[] other, Letter[] traveling, bool areOnShapes)
+        Silhouette[] side, Silhouette[] other, Letter[] traveling, Letter[] partners, bool areOnShapes)
     {
         var done = traveling.ToHashSet();
         int[] texts = [.. FindWholes(side).Distinct()];
@@ -202,14 +217,37 @@ internal sealed class LetterMorph : PartialMorph
                 .GroupBy(it => leaders.Length == 0 ? 0 : it.Item.Place - it.Index, it => it.Item)
                 .SelectMany(run =>
                 {
+                    var gap = FindGap([.. run]);
                     int? leader = leaders.Length == 0
                         ? null
-                        : leaders.MinBy(k => run.Min(DistanceTo(traveling[k])));
+                        : gap?.Before ?? leaders.MinBy(k => run.Min(DistanceTo(traveling[k])));
 
                     return run.GroupBy(it => it.Text, it => it.Number)
-                        .Select(it => new Company(it.Key, [.. it], text, partner, leader));
+                        .Select(it => new Company(it.Key, [.. it], text, partner, leader, gap));
                 });
         }
+
+        // between two letters that are on one line in both texts
+        Gap? FindGap(Letter[] run)
+        {
+            int[] own = [.. Enumerable.Range(0, traveling.Length).Where(k => traveling[k].Whole == run[0].Whole)];
+            int[] before = [.. own.Where(k => traveling[k].Place < run[0].Place)];
+            int[] after = [.. own.Where(k => traveling[k].Place > run[0].Place)];
+            if (before.Length == 0 || after.Length == 0) return null;
+
+            var (first, last) = (before.MaxBy(k => traveling[k].Place), after.MinBy(k => traveling[k].Place));
+            if (!AreOnOneLine(traveling[first], traveling[last]) || !AreOnOneLine(partners[first], partners[last]))
+                return null;
+
+            var x = run.SelectMany(it => it.Outline.ToPolylines(stepsPerCurve: 1)).SelectMany(line => line)
+                .Select(point => point.X).ToArray();
+            var (from, to) = (traveling[first].Outline.Offset, traveling[last].Outline.Offset);
+
+            return new Gap(first, last, Start: (x.Min(), from.Y), Width: x.Max() - x.Min(), Room: to.X - from.X);
+        }
+
+        static bool AreOnOneLine(Letter one, Letter other) =>
+            one.Whole == other.Whole && one.Outline.Offset.Y == other.Outline.Offset.Y;
 
         Func<Letter, double> DistanceTo(Letter other) => it => (PlaceOf(it) - PlaceOf(other)).Length;
         Point PlaceOf(Letter letter) => side[letter.Text].Place.Map(letter.Outline.Offset);
@@ -279,7 +317,21 @@ internal sealed class LetterMorph : PartialMorph
     /// <param name="Whole">The first piece of their text.</param>
     /// <param name="Partner">The first piece of the text on the other side that has the place of theirs.</param>
     /// <param name="Leader">The number of the traveler that they go along with, or null to go to the partner.</param>
-    private sealed record Company(int Text, IReadOnlyList<int> Letters, int Whole, int Partner, int? Leader);
+    /// <param name="Gap">The gap that they are in, if there is one.</param>
+    private sealed record Company(
+        int Text, IReadOnlyList<int> Letters, int Whole, int Partner, int? Leader, Gap? Gap);
+
+    /// <summary>Between two travelers, in the coordinates of a text.</summary>
+    /// <param name="Before">The number of the one on the left.</param>
+    /// <param name="After">The number of the one on the right.</param>
+    /// <param name="Start">Where the letters in the gap begin.</param>
+    /// <param name="Width">How wide those are.</param>
+    /// <param name="Room">How far the two are from each other in this text.</param>
+    private sealed record Gap(int Before, int After, Point Start, double Width, double Room)
+    {
+        /// <summary>How small the letters have to be when the two are that far from each other.</summary>
+        public double FindScale(double room) => Math.Clamp(1 + (room - Room) / Width, SmallestScale, 1);
+    }
 
     /// <summary>A letter. The same one has the same lines wherever it is.</summary>
     /// <param name="Whole">The first piece of its text.</param>
