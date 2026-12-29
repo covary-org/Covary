@@ -187,6 +187,13 @@ public class GroupsOfDifferentSizesTests
         Assert.All(halfway.OfType<Area>(), it => Assert.Equal(-1, Box.Around(it.Extent).Center.X, 1e-9));
         Assert.All(halfway.OfType<Silhouette>(), it => Assert.Equal(-5, it.Place.Center.X));
         Assert.Equal([.. rows, tile], scene.Shown.OrderBy(it => it == tile));
+
+        // and are not under what goes past them
+        foreach (var time in new[] { 0.3, 0.5, 0.95, 1 })
+        {
+            var pieces = scene.PictureAt(time).Pieces;
+            Assert.All(pieces.TakeLast(3), piece => Assert.IsType<Silhouette>(piece));
+        }
         Assert.Equal(4, scene.PictureAt(1).Pieces.Count);
 
         // each of them is gone, and says so

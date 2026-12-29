@@ -66,10 +66,12 @@ internal sealed class Cast(Clock clock)
         var turning = first.SelectMany(one => one.Contents.WithLabels).Where(IsThereToStay).ToHashSet();
         var transformation = new Transformation(second.Stage, first, second, turning, timing);
 
-        // what is on a plane is never behind that
+        // of several things it takes the place at the back, as others may lie on them, such as the words of cards. What
+        // is on a plane is never behind that
         var (oldLabels, labels) = (first.SelectMany(LabelsOf).ToHashSet(), LabelsOf(second).ToHashSet());
+        var own = first.Select(one => FindTop(one.Contents.Leaves.Where(turning.Contains))).Min();
         var planes = second.Contents.Leaves.SelectMany(it => it.Surroundings.Carriers.Skip(1));
-        var rank = FindTop([.. turning.Except(oldLabels), .. planes]) ?? new Rank(timing.Start, _arrivals++);
+        var rank = new[] { own, FindTop(planes) }.Max() ?? new Rank(timing.Start, _arrivals++);
         var rankOfLabels = FindTop(oldLabels) is { } top && top.CompareTo(rank) > 0 ? top : rank;
 
         foreach (var one in first)
