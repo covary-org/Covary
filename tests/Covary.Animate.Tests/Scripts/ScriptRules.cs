@@ -55,6 +55,19 @@ public class ScriptRules
                 if (one is not null) AssertSame(one, other!);
             }).CheckOn(10, turns: 2, maxShrinkAttempts: 1000);
 
+    [Fact]
+    public void Bind_WhateverElseTheScriptDoes_PutsThingsWhereTheirFunctionsSay() =>
+        Property.ForAll(
+            from steps in Spread
+            select new Script([.. steps.OrderBy(step => step.Start)], Way.InTime),
+            script =>
+            {
+                var misses = script.Watch((film, time) => film.FindMissAt(time));
+
+                Property.Cover(misses is not null, 40, "not refused");
+                if (misses is not null) Assert.All(misses, miss => Assert.Equal(0, miss, Tolerance));
+            }).CheckOn(10, maxShrinkAttempts: 1000);
+
     private static void AssertSame(IReadOnlyList<Reading> one, IReadOnlyList<Reading> other)
     {
         Assert.Equal(one.Select(reading => reading.What), other.Select(reading => reading.What));

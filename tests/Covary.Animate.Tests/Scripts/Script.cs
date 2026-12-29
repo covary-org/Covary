@@ -34,7 +34,11 @@ internal sealed record Script(IReadOnlyList<Step> Steps, Way Way)
     /// <summary>
     /// What there is to see, and where everything says that it is, twice a second. Null if the script is refused.
     /// </summary>
-    public IReadOnlyList<Reading>? Watch()
+    public IReadOnlyList<Reading>? Watch() =>
+        Watch((film, time) => film.ReadAt(time).ToArray())?.SelectMany(readings => readings).ToArray();
+
+    /// <summary>What is read from the film twice a second, or null if the script is refused.</summary>
+    public IReadOnlyList<T>? Watch<T>(Func<SmallFilm, double, T> read)
     {
         var film = SmallFilm.Make();
         try
@@ -42,7 +46,7 @@ internal sealed record Script(IReadOnlyList<Step> Steps, Way Way)
             Play(film);
             film.Scene.Wait(End - film.Scene.Time);
 
-            return [.. Enumerable.Range(0, 1 + (int)(2 * End)).SelectMany(k => film.ReadAt(k / 2.0))];
+            return [.. Enumerable.Range(0, 1 + (int)(2 * End)).Select(k => read(film, k / 2.0))];
         }
         catch (Exception error) when (error is InvalidOperationException or ArgumentException)
         {

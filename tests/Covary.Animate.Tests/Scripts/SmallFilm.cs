@@ -19,6 +19,7 @@ internal sealed partial record SmallFilm(
     Rectangle Box,
     Circle Hidden,
     Text Note,
+    Segment Ray,
     Drawable[] Things)
 {
     private static readonly Quoted<Func<SmallFilm>> Beginning = new(() =>
@@ -41,12 +42,19 @@ internal sealed partial record SmallFilm(
         var hidden = scene.Circle((6, 3), 1);
         var note = scene.Text((-7, -2), "note", anchor: Side.Left);
         var count = scene.Text((-7, 3), () => new string('0', (int)Math.Abs(x)), anchor: Side.Left);
-        scene.Add(plane, onPlane, dot, spot, outer, live, below, line, note, count);
+        var tied = scene.Rectangle((0, 0), 0.6, 0.3).Bind(it => it.Center = (x, spot.Center.Y));
+        var pair = scene.Group(tied, scene.Dot((3, 3)));
+        var ray = scene.Segment((5, 0), (6, 0)).Bind(it => it.To = tied.Center);
+        scene.Add(plane, onPlane, dot, spot, outer, live, below, line, note, count, pair, ray);
         scene.Add(scene.Arrow(dot, spot), scene.Rectangle([word, spot], margin: 0.1));
+        scene.Add(scene.Arrow(tied, live));
 
         return new SmallFilm(
-            scene, x, plane, line, box, hidden, note,
-            [dot, spot, label, circle, word, box, inner, outer, plane, onPlane, live, below, line, note, count]);
+            scene, x, plane, line, box, hidden, note, ray,
+            [
+                dot, spot, label, circle, word, box, inner, outer, plane, onPlane, live, below, line, note, count, tied,
+                pair, ray,
+            ]);
     });
 
     // the first ones are the simplest, as QuickCheck tries those when it makes a script shorter
@@ -83,7 +91,8 @@ internal sealed partial record SmallFilm(
         new((film, it, other, to, by) => it.Change(drawable => drawable.Layer = 1)),
     ];
 
-    private static readonly string[] Names = NamesOfThings().Match(Beginning.Code).Groups[1].Value.Split(", ");
+    private static readonly string[] Names = NamesOfThings().Match(Beginning.Code).Groups[1].Value
+        .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
 
     public static int CountOfThings => Names.Length;
 
@@ -147,6 +156,17 @@ internal sealed partial record SmallFilm(
             yield return new Reading(time, $"{name}.Scale", scale);
         }
     }
+
+    /// <summary>
+    /// How far off something is from where its function puts it. The tied one goes by a Number and by the spot, and the
+    /// ray to the tied one.
+    /// </summary>
+    public double FindMissAt(double time) => Scene.At(time, () =>
+    {
+        var (spot, tied) = (Things[1], Things[^3]);
+
+        return (tied.Center - (X, spot.Center.Y)).Length + (Ray.To - tied.Center).Length + (Ray.From - (5, 0)).Length;
+    });
 
     [GeneratedRegex(@"\[([^\[\]]*)\]\);")]
     private static partial Regex NamesOfThings();
