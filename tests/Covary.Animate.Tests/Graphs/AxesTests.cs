@@ -192,6 +192,15 @@ public class AxesTests
     }
 
     [Fact]
+    public void OwnPieces_WhenThereIsRoomForNoTwoNumbers_KeepOne()
+    {
+        // even every twentieth is too close, and the numbers are to be read or left out
+        _scene.Add(_scene.Axes(x: (0, 6), y: (0, 6), width: 13, height: 0.01));
+
+        Assert.Equal(["0", "1", "2", "3", "4", "5", "6", "0"], WordsAt(0));
+    }
+
+    [Fact]
     public void Axes_WithNames_HaveThoseInPlaceOfNumbers()
     {
         _scene.Add(_scene.Axes(x: (-0.5, 1.5), y: (0, 1), width: 4, xNames: ["bus", "train", "too far"]));

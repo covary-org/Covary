@@ -50,6 +50,10 @@ public class FunctionLineTests
     }
 
     [Fact]
+    public void Through_ForAPoleThatIsNaN_HasTwoBranches() => // 1 / x too, but 0 / 0 halfway from -1/8 to 1/8
+        Assert.Equal(2, FunctionLine.Through(x => x / (x * x), (-0.375, 0.625), (-3, 3), steps: 4).Count);
+
+    [Fact]
     public void Through_ForTheTangent_HasABranchOnEachSideOfAPole() => // at 1.57 and 4.71, and below 0
         Assert.Equal(5, FunctionLine.Through(Math.Tan, (-5, 5), (-3, 3), 480).Count);
 

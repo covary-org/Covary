@@ -49,6 +49,20 @@ public class LimitsTests
     }
 
     [Fact]
+    public void FindMarks_SeenFromFurtherOff_FadesThoseThatGetTooClose()
+    {
+        // halfway from 1 to 4 the width is 2, so the old marks are half as far from each other as they should be. That
+        // is in the middle between 0.3, where they are gone, and 0.7
+        var near = Limits.Lerp(new Limits((0, 1), "x"), new Limits((0, 4), "x"), 0.5);
+        var old = near.FindMarks((_, _) => 1).Where(it => it.Tick.Value is > 0 and < 1);
+        Assert.All(old, it => Assert.Equal(0.5 * 0.5, it.Opacity, 1e-9));
+        Assert.NotEmpty(old);
+
+        // and halfway from 1 to 100 it is 10. Of the new marks only 0 is on the axis
+        Assert.Equal(["0"], LabelsOf(Limits.Lerp(new Limits((0, 1), "x"), new Limits((0, 100), "x"), 0.5)));
+    }
+
+    [Fact]
     public void FindMarks_WithEverySecond_CountsFromZero()
     {
         var marks = new Limits((-3, 3), "x").FindMarks((_, _) => 2);

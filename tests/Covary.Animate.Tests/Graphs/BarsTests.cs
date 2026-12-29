@@ -81,6 +81,16 @@ public class BarsTests
     }
 
     [Fact]
+    public void Grow_ForAll_IsFromTheMiddleOfTheirFeet()
+    {
+        _scene.Play(_bars.Grow().With(Easing.Linear));
+
+        // halfway, all is half as far from (1.5, 0)
+        Box[] expected = [new(0.55, 0, 0.95, 1), new(1.05, 0, 1.45, 2), new(2.05, -0.5, 2.45, 0)];
+        foreach (var (box, seen) in expected.Zip(BoxesAt(0.5))) Near.Equal(box, seen);
+    }
+
+    [Fact]
     public void Member_HasAColorAndAHeightOfItsOwn()
     {
         var height = _scene.Number(1);
