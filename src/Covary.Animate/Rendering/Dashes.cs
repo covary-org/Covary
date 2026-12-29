@@ -28,9 +28,8 @@ internal static class Dashes
             if (length == 0) continue;
 
             var end = start + length;
-            var (first, last) = FindSeen(from, to, seen);
+            var (first, last) = Polyline.FindInside(from, to, seen) ?? (0, 0);
             var (enters, leaves) = (start + first * length, start + last * length);
-            goesOn &= enters == start;
 
             // each dash is found from its number, as thousands of steps would add up their rounding
             for (var number = Math.Floor(enters / period); number * period < leaves; number++)
@@ -52,32 +51,5 @@ internal static class Dashes
         }
 
         return dashes;
-    }
-
-    /// <summary>
-    /// The part of a straight line that is inside a box, as two fractions of the way (Liang and Barsky). If nothing is,
-    /// the second is not above the first.
-    /// </summary>
-    private static (double First, double Last) FindSeen(Point from, Point to, Box box)
-    {
-        var (first, last) = (0.0, 1.0);
-        Narrow(from.X, to.X - from.X, box.Left, box.Right);
-        Narrow(from.Y, to.Y - from.Y, box.Bottom, box.Top);
-
-        return (first, last);
-
-        // from + t * step is between low and high for t between two values, if there is a step at all
-        void Narrow(double from, double step, double low, double high)
-        {
-            if (step == 0)
-            {
-                if (from < low || from > high) last = first;
-                return;
-            }
-
-            var (a, b) = ((low - from) / step, (high - from) / step);
-            first = Math.Max(first, Math.Min(a, b));
-            last = Math.Min(last, Math.Max(a, b));
-        }
     }
 }

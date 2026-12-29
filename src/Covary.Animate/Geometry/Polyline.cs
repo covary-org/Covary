@@ -40,6 +40,38 @@ internal static class Polyline
         return refined;
     }
 
+    /// <summary>
+    /// The part of one straight piece that is inside a box, as two fractions of the way (Liang and Barsky). At each of
+    /// the four sides it either comes in, which moves the start on, or goes out, which moves the end back. Null if
+    /// nothing is inside.
+    /// </summary>
+    /// <param name="from">Where the piece starts.</param>
+    /// <param name="to">Where it ends.</param>
+    /// <param name="box">The box.</param>
+    /// <param name="tolerance">How far outside of a side both ends can be and still count as inside.</param>
+    public static (double Enters, double Leaves)? FindInside(Point from, Point to, Box box, double tolerance = 0)
+    {
+        var (enters, leaves) = (0.0, 1.0);
+        ReadOnlySpan<(double Room, double Way)> sides =
+        [
+            (box.Right - from.X, to.X - from.X),
+            (from.X - box.Left, from.X - to.X),
+            (box.Top - from.Y, to.Y - from.Y),
+            (from.Y - box.Bottom, from.Y - to.Y),
+        ];
+
+        foreach (var (room, way) in sides)
+        {
+            if (Math.Max(-room, way - room) <= tolerance) continue; // both ends are on this side
+
+            if (way > 0) leaves = Math.Min(leaves, room / way);
+            else if (way < 0) enters = Math.Max(enters, room / way);
+            else return null;
+        }
+
+        return enters < leaves ? (enters, leaves) : null;
+    }
+
     /// <summary>The points as an array. Throws if there are too few, or if one is not on a flat canvas.</summary>
     public static Point[] Check(IEnumerable<Point> points, int atLeast, string name)
     {
