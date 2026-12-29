@@ -1,0 +1,282 @@
+using Covary.Animate.Drawing;
+using Covary.Animate.Geometry;
+using Covary.Animate.Lettering;
+using Covary.Animate.Morphing;
+
+namespace Covary.Animate.Tests.Morphing;
+
+public class MorphTests
+{
+    private static readonly SceneColor Glass = SceneColor.Blue.WithOpacity(0.5);
+
+    [Theory]
+    [InlineData(5, 3, "2 2 1", "1 1 1")]
+    [InlineData(3, 5, "1 1 1", "2 2 1")]
+    [InlineData(4, 4, "1 1 1 1", "1 1 1 1")]
+    [InlineData(9, 1, "9", "1")]
+    public void Share_ForAnyNumbers_DealsAllOutInOrder(int from, int to, string mine, string its)
+    {
+        var parts = Morph.Share(Enumerable.Range(0, from).ToArray(), Enumerable.Range(0, to).ToArray()).ToArray();
+
+        Assert.Equal(mine, string.Join(' ', parts.Select(part => part.From.Length)));
+        Assert.Equal(its, string.Join(' ', parts.Select(part => part.To.Length)));
+        Assert.Equal(Enumerable.Range(0, from), parts.SelectMany(part => part.From));
+        Assert.Equal(Enumerable.Range(0, to), parts.SelectMany(part => part.To));
+    }
+
+    [Fact]
+    public void At_BetweenTwoAreas_MixesColorsWidthsAndOpacities()
+    {
+        Point[] corners = [(0, 0), (1, 0), (0, 1)];
+        var filled = new Area(corners, SceneColor.Blue, new Stroke(SceneColor.Blue, 2)) { Opacity = 0.2 };
+        var empty = new Area(corners, null, new Stroke(SceneColor.Red, 6, Gaps: 1));
+
+        var halfway = (Area)Between(filled, empty, 0.5);
+
+        Assert.Equal((4, 0.5, 0.6), (halfway.Outline!.Value.Width, halfway.Outline.Value.Gaps, halfway.Opacity));
+        Assert.Equal(SceneColor.Blue.Mix(SceneColor.Red, 0.5), halfway.Outline.Value.Color);
+        Assert.Equal(0.5, OpacityOf(halfway.Fill)); // to no fill
+    }
+
+    [Fact]
+    public void At_BetweenSpots_StaysRound()
+    {
+        var spot = Between(new Disc((0, 0), 1, SceneColor.Blue), new Disc((4, 2), 3, SceneColor.Blue), 0.5);
+
+        Assert.Equal(new Disc((2, 1), 2, SceneColor.Blue).Extent, ((Disc)spot).Extent);
+    }
+
+    [Fact]
+    public void At_FromASegmentToAnArrow_GrowsTheHead()
+    {
+        Point[] ends = [(0, 0), (4, 0)];
+        var stroke = new Stroke(SceneColor.Ink, 4);
+
+        var halfway = (Line)Between(new Line(ends, stroke), new Line(ends, stroke, HeadSize: 1), 0.25);
+
+        Assert.Equal(0.25, halfway.HeadSize);
+        Near.Equal(ends, halfway.Points);
+    }
+
+    [Fact]
+    public void At_FromAnAreaToALine_PressesItFlatOntoThat()
+    {
+        var circle = new Disc((0, 0), 1, SceneColor.Blue);
+        var line = new Line([(-3, 0), (3, 0)], new Stroke(SceneColor.Ink, 4));
+
+        var nearly = (Area)Between(circle, line, 0.9);
+
+        var box = Box.Around(nearly.Extent);
+        Assert.Equal(0.2, box.Height, 0.01);
+        Assert.Equal(2 * (0.1 + 0.9 * 3), box.Width, 1e-9);
+        Assert.Equal(0.1, OpacityOf(nearly.Fill), 1e-9);
+        Assert.Equal(0.9, OpacityOf(nearly.Outline?.Color), 1e-9);
+    }
+
+    [Fact]
+    public void At_FromAnArrowToAnArea_LetsTheHeadFadeWithIt()
+    {
+        var arrow = new Line([(-1, 0), (1, 0)], new Stroke(SceneColor.Ink, 4), HeadSize: 1);
+        var square = new Area([(-1, -1), (1, -1), (1, 1), (-1, 1)], SceneColor.Blue, null);
+
+        Assert.Equal(["Area", "Line"], KindsAt(0.3));
+        Assert.Equal(["Area"], KindsAt(0.7));
+        Assert.Equal(["Area"], new Morph([square], [arrow]).At([square], [arrow], 0.3).Where(IsSeen).Select(KindOf));
+
+        IEnumerable<string> KindsAt(double fraction) =>
+            new Morph([arrow], [square]).At([arrow], [square], fraction).Where(IsSeen).Select(KindOf);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(0.5)]
+    [InlineData(0)]
+    public void At_WhenSeveralComeOutOfOne_LooksLikeTheOneAtFirst(double opacity)
+    {
+        var one = new Disc((0, 0), 1, Glass) { Opacity = opacity };
+        Piece[] many = [.. Enumerable.Range(0, 9).Select(k => new Disc((k, 0), 0.1, SceneColor.Red))];
+
+        foreach (var (from, to, fraction) in new[] { ((Piece[])[one], many, 1e-12), (many, [one], 1 - 1e-12) })
+        {
+            var pieces = new Morph(from, to).At(from, to, fraction).Select(it => (Disc)it.Piece).ToArray();
+
+            // what the layers let through together is as much as the one does
+            Assert.Equal(9, pieces.Length);
+            Assert.Equal(1 - 0.5 * opacity, pieces.Aggregate(1.0, (rest, it) => rest * (1 - LayerOf(it))), 1e-9);
+        }
+
+        // once they have come apart, all are as strong
+        var copies = new[] { true, false }.Select(isMain => LayerOf((Disc)new Copies(9, isMain).Of(one, 0.3)));
+        Assert.All(copies, layer => Assert.Equal(1 - Math.Pow(1 - 0.5 * opacity, 1 / 9.0), layer, 1e-9));
+
+        static double LayerOf(Disc disc) => disc.Opacity * OpacityOf(disc.Color);
+    }
+
+    [Fact]
+    public void At_WhenThereIsNothingOnOneSide_FadesTheOther()
+    {
+        Piece[] spots = [new Disc((0, 0), 1, SceneColor.Blue), new Disc((1, 0), 1, SceneColor.Blue)];
+
+        var coming = new Morph([], spots).At([], spots, 0.25).ToArray();
+        var going = new Morph(spots, []).At(spots, [], 0.25).ToArray();
+
+        Assert.Equal([(0, 0.25), (1, 0.25)], coming.Select(it => (it.To, it.Piece.Opacity)));
+        Assert.Equal([0.75, 0.75], going.Select(it => it.Piece.Opacity));
+        Assert.Empty(new Morph([], []).At([], [], 0.5));
+    }
+
+    [Theory]
+    [InlineData("arriving", "arrived", "arriv")]
+    [InlineData("10", "20", "0")]
+    [InlineData("Step 1 of 10", "Step 12 of 10", "Step1of10")]
+    [InlineData("The matrix turns every vector", "The vector turns", "Thevector")]
+    [InlineData("matrix", "vector", "")] // a t and an r, each on its own
+    [InlineData("a b", "b a", "b")] // in the same order, so not both
+    [InlineData("8", "O", "")]
+    [InlineData("one\ntwo", "two", "two")]
+    [InlineData("", "word", "")]
+    [InlineData("same", "same", "same")]
+    public void At_BetweenWords_CarriesTheLettersThatBothHave(string from, string to, string carried)
+    {
+        var (first, second) = (Words(from, (0, 0)), Words(to, (0, -4)));
+
+        // halfway they are the only ones that are there in full
+        var halfway = new Morph([first], [second]).At([first], [second], 0.5).Select(it => (Silhouette)it.Piece);
+        var full = halfway.Where(it => it.Opacity == 1).SelectMany(it => it.Parts.Select(part => part.Lines));
+
+        // a line of text knows nothing of the letters, but each letter has lines of its own
+        Assert.Equal(Words(carried, (0, 0)).Parts.Select(part => part.Lines), full);
+    }
+
+    [Fact]
+    public void At_BetweenWords_TakesEachLetterInAStraightLineToItsPlace()
+    {
+        var (first, second) = (Words("ab", (0, 0)), Words("ab", (2, 6), scale: 3));
+
+        var halfway = (Silhouette)Between(first, second, 0.5, at: 2);
+
+        Assert.Equal(2, halfway.Place.Scale);
+        for (var k = 0; k < 2; k++)
+        {
+            var (a, b) = (first.Place.Map(first.Parts[k].Offset), second.Place.Map(second.Parts[k].Offset));
+            Near.Equal((a + b) / 2, halfway.Place.Map(halfway.Parts[k].Offset));
+        }
+    }
+
+    [Fact]
+    public void At_FromOneTextToSeveral_CarriesLettersToEach()
+    {
+        var sentence = Words("two words", (0, 0));
+        Piece[] apart = [Words("two", (-3, 0)), Words("words", (3, 0))];
+
+        var halfway = new Morph([sentence], apart).At([sentence], apart, 0.5).Where(IsSeen).ToArray();
+
+        Assert.Equal([(0, 3), (1, 5)], halfway.Select(it => (it.To, ((Silhouette)it.Piece).Parts.Count)));
+    }
+
+    [Fact]
+    public void At_FromWordsToAShape_FadesThemOverAndBendsNothing()
+    {
+        var words = Words("words", (0, 0));
+        var box = new Area([(9, -1), (11, -1), (11, 1), (9, 1)], SceneColor.Blue, null);
+        var morph = new Morph([words], [box]);
+
+        // both are in the middle of the way, where one is nearly gone and the other has just begun
+        var halfway = morph.At([words], [box], 0.5).Select(it => it.Piece).ToArray();
+        Assert.Equal(5, ((Silhouette)halfway[0]).Parts.Count);
+        Assert.Equal(4, ((Area)halfway[1]).Corners.Count);
+        Assert.All(halfway, piece =>
+        {
+            Near.Equal((5, 0), Box.Around(piece.Extent).Center);
+            Assert.Equal(1 / 6.0, piece.Opacity, 1e-12);
+        });
+
+        // with a shape for each letter, each of them goes to its own
+        Piece[] boxes = [.. Enumerable.Range(0, 5).Select(k => box with { Corners = [(k, 1), (k + 1, 1), (k, 2)] })];
+        var letters = new Morph([words], boxes).At([words], boxes, 0.2).Where(IsSeen).ToArray();
+        Assert.Equal([0, 1, 2, 3, 4], letters.Select(it => it.To));
+        Assert.All(letters, it => Assert.Single(((Silhouette)it.Piece).Parts));
+    }
+
+    [Fact]
+    public void At_ForAGrid_TurnsNoLineAcrossIntoOneThatGoesUp()
+    {
+        var (large, small) = (Grid(9, 5), Grid(3, 3));
+
+        var halfway = new Morph(large, small).At(large, small, 0.5).Select(it => (Line)it.Piece).ToArray();
+
+        Assert.Equal(14, halfway.Length);
+        Assert.All(halfway, line => Assert.True(
+            line.Points[0].X == line.Points[1].X || line.Points[0].Y == line.Points[1].Y));
+
+        static Piece[] Grid(int up, int across) =>
+        [
+            .. Enumerable.Range(0, up).Select(k => Line((k, 0), (k, across)) with { Family = 1 }),
+            .. Enumerable.Range(0, across).Select(k => Line((0, k), (up, k)) with { Family = 2 }),
+        ];
+
+        static Piece Line(Point from, Point to) => new Line([from, to], new Stroke(SceneColor.Ink, 1));
+    }
+
+    [Fact]
+    public void Fits_WhenTheyOnlyMove_IsTrueAndOtherwiseNot()
+    {
+        Piece[] first = [new Disc((0, 0), 1, Glass), Words("ab", (0, 0))];
+        Piece[] second = [new Line([(0, 0), (1, 0)], new Stroke(Glass, 1)), Words("c", (0, 0))];
+        var morph = new Morph(first, second);
+
+        Assert.True(morph.Fits([new Disc((5, 5), 2, SceneColor.Red), Words("xy", (3, 3))], second));
+        Assert.False(morph.Fits([first[0]], second));
+        Assert.False(morph.Fits([first[0], Words("abc", (0, 0))], second));
+        Assert.False(morph.Fits(first, [new Line([(0, 0), (1, 0), (2, 0)], new Stroke(Glass, 1)), second[1]]));
+        Assert.False(morph.Fits(second, first));
+    }
+
+    [Theory]
+    [InlineData(-0.5)]
+    [InlineData(1.6)]
+    public void At_WhenAnEasingGoesTooFar_StaysSomethingThatCanBeDrawn(double fraction)
+    {
+        Piece[] all =
+        [
+            new Disc((0, 0), 1, Glass), new Disc((0, 0), 0.1, SceneColor.Red), Words("ab", (0, 0)),
+            Words("abc", (0, 0), scale: 9), new Line([(0, 0), (1, 0)], new Stroke(Glass, 1)),
+            new Line([(0, 0), (1, 0)], new Stroke(Glass, 9), 1),
+            new Area([(0, 0), (1, 0), (0, 1)], Glass, new Stroke(Glass, 1, 1)),
+        ];
+
+        foreach (var from in all)
+        {
+            foreach (var to in all)
+            {
+                foreach (var (_, piece) in new Morph([from], [to]).At([from], [to], fraction))
+                {
+                    Assert.InRange(piece.Opacity, 0, 1);
+                    Assert.All(piece.Extent, point => Assert.True(point.IsFlat));
+                    var (width, gaps, size) = piece switch
+                    {
+                        Line line => (line.Stroke.Width, line.Stroke.Gaps, line.HeadSize),
+                        Area area => (area.Outline?.Width ?? 0, area.Outline?.Gaps ?? 0, 0),
+                        Disc disc => (0, 0, disc.Radius),
+                        Silhouette words => (0, 0, words.Place.Scale),
+                        _ => throw new InvalidOperationException(),
+                    };
+                    Assert.True(width >= 0 && gaps is >= 0 and <= 1 && size >= 0);
+                }
+            }
+        }
+    }
+
+    private static Piece Between(Piece from, Piece to, double fraction, int at = 0) =>
+        new Morph([from], [to]).At([from], [to], fraction).ElementAt(at).Piece;
+
+    private static Silhouette Words(string words, Point at, double scale = 1) =>
+        Wording.Of(words, anchor: null).Pieces[0] with { Place = new Similarity(at, 0, scale) };
+
+    private static double OpacityOf(SceneColor? color) => color?.In(Theme.Night).Opacity ?? 0;
+
+    private static bool IsSeen((int To, Piece Piece) it) =>
+        it.Piece.Opacity > 0 && it.Piece is not Silhouette { Parts.Count: 0 };
+
+    private static string KindOf((int To, Piece Piece) it) => it.Piece.GetType().Name;
+}
