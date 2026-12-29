@@ -19,7 +19,8 @@ public sealed class Text : Shape
 
     private readonly Side? _anchor;
     private readonly Track<Wording> _wording;
-    private readonly Found<Wording, Morph> _morph = new((from, to) => new Morph(from.Pieces, to.Pieces));
+    private readonly LastResult<(Wording From, Wording To), Morph> _morph =
+        new(it => new Morph(it.From.Pieces, it.To.Pieces));
     private readonly Track<double> _size;
 
     internal Text(ICanvas canvas, Point at, string words, SceneColor color, double? size, Side? anchor = null)
@@ -91,6 +92,6 @@ public sealed class Text : Shape
     {
         0 => from,
         1 => to,
-        _ => from.Toward(to, _morph.Between(from, to), fraction),
+        _ => from.Toward(to, _morph.For((from, to)), fraction),
     };
 }

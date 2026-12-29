@@ -43,9 +43,9 @@ internal static class SceneDrawing
     private static int LayerOf(Drawable part, Appearance appearance) =>
         appearance.ComesFrom?.Parts[part].Layer ?? part.Surroundings.LayerOnScene;
 
-    private static IEnumerable<Piece> Draw(Drawable part, Appearance appearance) => appearance.ComesFrom is { } turning
-        ? turning.Parts[part].Pieces
-        : Finish(part, part.PiecesOnPicture(part.Stage.Camera.Zoom), appearance);
+    private static IEnumerable<Piece> Draw(Drawable part, Appearance appearance) =>
+        appearance.ComesFrom?.Parts[part].Pieces
+            ?? Finish(part, part.PiecesOnPicture(part.Stage.Camera.Zoom), appearance);
 
     private static IEnumerable<Piece> Finish(Drawable part, IEnumerable<Piece> pieces, Appearance appearance)
     {

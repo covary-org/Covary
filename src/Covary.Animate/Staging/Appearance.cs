@@ -19,8 +19,8 @@ internal readonly record struct Appearance(
     double Drawn,
     double Grown,
     Drawable? GrowsWith = null,
-    Turning? TurnsInto = null,
-    Turning? ComesFrom = null)
+    Transformation? TurnsInto = null,
+    Transformation? ComesFrom = null)
 {
     public static Appearance Gone => default;
 

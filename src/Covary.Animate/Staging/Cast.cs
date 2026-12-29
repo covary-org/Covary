@@ -62,15 +62,15 @@ internal sealed class Cast(Clock clock)
         var rank = FindTop(leaves) ?? new Rank(timing.Start, _arrivals++);
         var rankOfLabels = FindTop(labels) is { } top && top.CompareTo(rank) > 0 ? top : rank;
 
-        var turning = new Turning(first.Stage, first, second, leaves, timing);
-        Leave(first, it => leaves.Contains(it) ? turning.Hide : Appearance.FadePart, timing, successor: second);
+        var transformation = new Transformation(first.Stage, first, second, leaves, timing);
+        Leave(first, it => leaves.Contains(it) ? transformation.Hide : Appearance.FadePart, timing, successor: second);
 
         foreach (var (k, it) in second.Contents.WithLabels.Index())
         {
             var isLabel = it.Surroundings.Owner is not null && it != second;
             Enter(
                 it,
-                isLabel ? Appearance.FadePart : turning.Show,
+                isLabel ? Appearance.FadePart : transformation.Show,
                 (isLabel ? rankOfLabels : rank) with { Part = k + 1 },
                 timing);
         }

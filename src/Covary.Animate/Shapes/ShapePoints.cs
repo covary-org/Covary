@@ -1,7 +1,8 @@
 using Covary.Animate.Morphing;
+using Covary.Animate.Placing;
 using Covary.Animate.Timeline;
 
-namespace Covary.Animate.Placing;
+namespace Covary.Animate.Shapes;
 
 /// <summary>
 /// The points of a curve or a polygon. The thing keeps them around its middle, and where they are on the canvas follows
@@ -12,7 +13,7 @@ internal sealed class ShapePoints
     private readonly Properties _properties;
     private readonly Placement _placement;
     private readonly Track<Point[]> _own;
-    private readonly Found<Point[], Correspondence> _correspondence;
+    private readonly LastResult<(Point[] From, Point[] To), Correspondence> _correspondence;
 
     /// <param name="properties">Of the thing.</param>
     /// <param name="placement">Of the thing, whose center is the middle of the points.</param>
@@ -24,8 +25,8 @@ internal sealed class ShapePoints
     {
         _properties = properties;
         _placement = placement;
-        _correspondence = new Found<Point[], Correspondence>((from, to) => Correspondence.Between(
-            new MeasuredLine(from, isClosed), new MeasuredLine(to, isClosed), isOrdered(), isOrdered()));
+        _correspondence = new LastResult<(Point[] From, Point[] To), Correspondence>(it => Correspondence.Between(
+            new MeasuredLine(it.From, isClosed), new MeasuredLine(it.To, isClosed), isOrdered(), isOrdered()));
 
         var middle = Middle(points);
         _own = properties.Add<Point[]>("ChangeTo", [.. points.Select(point => point - middle)], Mix);
@@ -64,6 +65,6 @@ internal sealed class ShapePoints
     {
         0 => from,
         1 => to,
-        _ => _correspondence.Between(from, to).At(from, to, fraction),
+        _ => _correspondence.For((from, to)).At(from, to, fraction),
     };
 }

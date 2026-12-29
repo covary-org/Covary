@@ -106,7 +106,7 @@ public class MorphTests
         }
 
         // once they have come apart, all are as strong
-        var copies = new[] { true, false }.Select(isMain => LayerOf((Disc)new Copies(9, isMain).Of(one, 0.3)));
+        var copies = new[] { true, false }.Select(isMain => LayerOf((Disc)new OverlappingCopy(9, isMain).Of(one, 0.3)));
         Assert.All(copies, layer => Assert.Equal(1 - Math.Pow(1 - 0.5 * opacity, 1 / 9.0), layer, 1e-9));
 
         static double LayerOf(Disc disc) => disc.Opacity * OpacityOf(disc.Color);

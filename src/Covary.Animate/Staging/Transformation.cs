@@ -1,6 +1,5 @@
 using Covary.Animate.Drawing;
 using Covary.Animate.Morphing;
-using Covary.Animate.Shapes;
 using Covary.Animate.Timeline;
 
 namespace Covary.Animate.Staging;
@@ -10,10 +9,10 @@ namespace Covary.Animate.Staging;
 /// Both can still move, turn and change their colours, as they are looked at again for each picture.
 /// </summary>
 /// <remarks>
-/// Groups turn into each other member by member. If one has fewer members, those of the other are dealt out over them
-/// in order. Everything happens on the scene, so the two can be on different canvases.
+/// <see cref="Pairing"/> says which members of two groups belong together. Everything happens on the scene, so the two
+/// can be on different canvases.
 /// </remarks>
-internal sealed class Turning
+internal sealed class Transformation
 {
     private readonly Stage _stage;
     private readonly Timing _timing;
@@ -21,20 +20,20 @@ internal sealed class Turning
     // things that come and go by themselves, on one side or both a single one
     private readonly (Drawable[] From, Drawable[] To)[] _pairs;
 
-    // what goes where, and how many changes the script had made when that was found out
-    private (int Changes, Morph[] Morphs)? _found;
-    private readonly Lock _lock = new();
+    // what goes where, by how many changes the script had made when that was found out
+    private readonly LastResult<int, Morph[]> _morphs;
 
     /// <param name="stage">The one that both are on.</param>
     /// <param name="first">What goes.</param>
     /// <param name="second">What comes.</param>
     /// <param name="leaves">What is there of the first and does not go in its own way.</param>
     /// <param name="timing">When it happens.</param>
-    public Turning(Stage stage, Drawable first, Drawable second, IReadOnlySet<Drawable> leaves, Timing timing)
+    public Transformation(Stage stage, Drawable first, Drawable second, IReadOnlySet<Drawable> leaves, Timing timing)
     {
         _stage = stage;
         _timing = timing;
-        _pairs = [.. Pair([first], [second], leaves)];
+        _pairs = [.. Pairing.Of([first], [second], leaves)];
+        _morphs = new LastResult<int, Morph[]>(_ => FindMorphs());
     }
 
     /// <summary>The animation that lets one thing turn into another. Throws if they cannot.</summary>
@@ -75,17 +74,17 @@ internal sealed class Turning
     public bool HasBegun => Fraction != 0;
 
     /// <summary>What to draw now for each part of the second, in units of the scene, and on which layer.</summary>
-    public IReadOnlyDictionary<Drawable, Drawn> Parts => _stage.Memory.Once(this, nameof(Parts), () =>
+    public IReadOnlyDictionary<Drawable, StandIn> Parts => _stage.Memory.Once(this, nameof(Parts), () =>
     {
         var fraction = Fraction;
-        var drawn = new Dictionary<Drawable, Drawn>();
-        foreach (var ((from, to), found) in _pairs.Zip(FindMorphs()))
+        var drawn = new Dictionary<Drawable, StandIn>();
+        foreach (var ((from, to), found) in _pairs.Zip(_morphs.For(_stage.Clock.Changes)))
         {
             var (first, second) = (Draw(from), Draw(to));
 
             // it goes to the layer of the second halfway. It can jump to the front by that, but not at either end
             foreach (var part in to.SelectMany(leaf => leaf.Contents.Parts))
-                drawn[part] = new Drawn([], LayerOf(fraction < 0.5 && first.Length > 0 ? first[^1].Part : part));
+                drawn[part] = new StandIn([], LayerOf(fraction < 0.5 && first.Length > 0 ? first[^1].Part : part));
 
             // a function can give something of another kind each time, and a plane more or fewer lines
             var (mine, its) = (PiecesOf(first), PiecesOf(second));
@@ -110,24 +109,12 @@ internal sealed class Turning
     /// What goes where. That is found out once, for the first as it is at the start and the second as it is at the end.
     /// If it were done for each picture, a square that turns meanwhile would jump from one corner to the next.
     /// </summary>
-    private Morph[] FindMorphs()
-    {
-        lock (_lock)
-        {
-            var changes = _stage.Clock.Changes;
-            if (_found is { } found && found.Changes == changes) return found.Morphs;
-
-            Morph[] morphs =
-            [
-                .. _pairs.Select(pair => new Morph(
-                    _stage.Clock.At(_timing.Start, () => PiecesOf(Draw(pair.From))),
-                    _stage.Clock.At(_timing.End, () => PiecesOf(Draw(pair.To))))),
-            ];
-            _found = (changes, morphs);
-
-            return morphs;
-        }
-    }
+    private Morph[] FindMorphs() =>
+    [
+        .. _pairs.Select(pair => new Morph(
+            _stage.Clock.At(_timing.Start, () => PiecesOf(Draw(pair.From))),
+            _stage.Clock.At(_timing.End, () => PiecesOf(Draw(pair.To))))),
+    ];
 
     private static (Drawable Part, Piece Piece)[] Draw(Drawable[] leaves) =>
     [
@@ -139,38 +126,6 @@ internal sealed class Turning
 
     private static int LayerOf(Drawable part) => part.Surroundings.LayerOnScene;
 
-    /// <summary>Pairs members with members, until there is only one thing left on a side.</summary>
-    private static IEnumerable<(Drawable[] From, Drawable[] To)> Pair(
-        Drawable[] from, Drawable[] to, IReadOnlySet<Drawable> leaves)
-    {
-        // some members may not have come in yet, or be gone already
-        Drawable[][] mine = [.. from.Select(it => MembersOf(it, leaves.Contains))];
-        Drawable[][] its = [.. to.Select(it => MembersOf(it, _ => true))];
-        var count = mine.Concat(its).Select(members => members.Length).Distinct().ToArray();
-
-        // one card into three: its picture goes to the pictures of all three, and its words to all words
-        if ((from.Length == 1 || to.Length == 1) && count is [> 0 and var same])
-        {
-            return Enumerable.Range(0, same).SelectMany(k => Pair(
-                [.. mine.Select(members => members[k])], [.. its.Select(members => members[k])], leaves));
-        }
-
-        if (from.Length == 1 && mine[0].Length > 0) from = mine[0];
-        if (to.Length == 1 && its[0].Length > 0) to = its[0];
-        if (from.Length > 1 && to.Length > 1)
-            return Morph.Share(from, to).SelectMany(both => Pair(both.From, both.To, leaves));
-
-        return
-        [
-            ([.. from.SelectMany(it => it.Contents.Leaves).Where(leaves.Contains)],
-                [.. to.SelectMany(it => it.Contents.Leaves)]),
-        ];
-
-        static Drawable[] MembersOf(Drawable drawable, Func<Drawable, bool> isWanted) => drawable is Group group
-            ? [.. group.Members.Where(member => member.Contents.Leaves.Any(isWanted))]
-            : [];
-    }
-
     /// <summary>What stands for a part of the second on the way.</summary>
-    internal readonly record struct Drawn(List<Piece> Pieces, int Layer);
+    internal readonly record struct StandIn(List<Piece> Pieces, int Layer);
 }

@@ -12,7 +12,7 @@ namespace Covary.Animate.Morphing;
 /// </remarks>
 internal sealed class Morph
 {
-    private readonly List<Part> _parts = [];
+    private readonly List<PartOnTheWay> _parts = [];
     private readonly (Type Kind, int Count)[] _from;
     private readonly (Type Kind, int Count)[] _to;
 
@@ -25,7 +25,7 @@ internal sealed class Morph
             Piece[] first = [.. some.Select(index => index.In(from))];
             Piece[] second = [.. others.Select(index => index.In(to))];
             if (first.All(IsText) && second.All(IsText) && !AreCopies(first, second))
-                _parts.Add(new Part(some, others, new LetterMorph(first, second), One, One));
+                _parts.Add(new PartOnTheWay(some, others, new LetterMorph(first, second), One, One));
             else if (second.Length > 1 && !second.Any(IsText))
                 AddPairs(TakeApart(some, from), others, from, to);
             else if (first.Length > 1 && !first.Any(IsText))
@@ -35,7 +35,7 @@ internal sealed class Morph
         }
     }
 
-    private static Copies One { get; } = new(1, IsMain: true);
+    private static OverlappingCopy One { get; } = new(1, IsMain: true);
 
     /// <summary>
     /// Whether it also holds for these: as many pieces of the same kinds, with as many points and letters.
@@ -101,12 +101,12 @@ internal sealed class Morph
             {
                 foreach (var b in second)
                 {
-                    _parts.Add(new Part(
+                    _parts.Add(new PartOnTheWay(
                         [a],
                         [b],
                         PartialMorph.Between(a.In(from), b.In(to)),
-                        OfFirst: new Copies(second.Length, IsMain: b == second[second.Length / 2]),
-                        OfSecond: new Copies(first.Length, IsMain: a == first[first.Length / 2])));
+                        OfFirst: new OverlappingCopy(second.Length, IsMain: b == second[second.Length / 2]),
+                        OfSecond: new OverlappingCopy(first.Length, IsMain: a == first[first.Length / 2])));
                 }
             }
         }
@@ -149,6 +149,6 @@ internal sealed class Morph
     ];
 
     /// <summary>What a part of the pieces turns into, and whether those are one of several copies.</summary>
-    private sealed record Part(
-        PieceIndex[] From, PieceIndex[] To, PartialMorph Morph, Copies OfFirst, Copies OfSecond);
+    private sealed record PartOnTheWay(
+        PieceIndex[] From, PieceIndex[] To, PartialMorph Morph, OverlappingCopy OfFirst, OverlappingCopy OfSecond);
 }

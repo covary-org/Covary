@@ -1,6 +1,5 @@
 using Covary.Animate.Drawing;
 using Covary.Animate.Geometry;
-using Covary.Animate.Placing;
 using Covary.Animate.Staging;
 using Covary.Animate.Timeline;
 using Covary.Numerics;

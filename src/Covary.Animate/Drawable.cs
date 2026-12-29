@@ -247,7 +247,7 @@ public abstract class Drawable
     /// layer. To keep this one, turn a copy: <c>a.Copy().TurnInto(b)</c>. Throws if either is in or on the other, or if
     /// something that stays follows this, such as an arrow to it.
     /// </remarks>
-    public Animation TurnInto(Drawable other) => Turning.Make($"{Name}.{nameof(TurnInto)}", this, other);
+    public Animation TurnInto(Drawable other) => Transformation.Make($"{Name}.{nameof(TurnInto)}", this, other);
 
     /// <summary>
     /// Ends all that Bind has begun on it. Whatever was bound stays as it is now, and can be set and changed again.

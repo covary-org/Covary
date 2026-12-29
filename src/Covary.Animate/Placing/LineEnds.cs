@@ -27,22 +27,22 @@ internal sealed class LineEnds
 
     public Point From
     {
-        get => _properties.Underneath(() => End(-1), nameof(From));
+        get => _properties.BeforeBinding(() => End(-1), nameof(From));
         set
         {
             Point.CheckFlat(value, nameof(From));
-            _properties.Underneath(() => Put(value, End(1)));
+            _properties.BeforeBinding(() => Put(value, End(1)));
             _properties.Draft?.Note(nameof(From));
         }
     }
 
     public Point To
     {
-        get => _properties.Underneath(() => End(1), nameof(To));
+        get => _properties.BeforeBinding(() => End(1), nameof(To));
         set
         {
             Point.CheckFlat(value, nameof(To));
-            _properties.Underneath(() => Put(End(-1), value));
+            _properties.BeforeBinding(() => Put(End(-1), value));
             _properties.Draft?.Note(nameof(To));
         }
     }

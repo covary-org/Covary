@@ -172,7 +172,7 @@ internal sealed class Track<T>(
         {
             value = draft.Get(this);
         }
-        else if (draft.IsUnderneath && FindStep(clock.Now) is { } step && step.Binding == draft.Binding)
+        else if (draft.ReadsBeforeBinding && FindStep(clock.Now) is { } step && step.Binding == draft.Binding)
         {
             value = step.From;
         }

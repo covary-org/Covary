@@ -1,5 +1,4 @@
 using Covary.Animate.Geometry;
-using Covary.Animate.Placing;
 using Covary.Animate.Staging;
 
 namespace Covary.Animate.Shapes;

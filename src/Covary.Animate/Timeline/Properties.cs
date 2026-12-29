@@ -86,12 +86,12 @@ internal sealed class Properties(string owner, Clock clock, ShortMemory memory)
     /// </summary>
     /// <param name="read">Reads the properties.</param>
     /// <param name="name">What they make up. Throws if the function sets that, and has not done so yet.</param>
-    public T Underneath<T>(Func<T> read, string? name = null)
+    public T BeforeBinding<T>(Func<T> read, string? name = null)
     {
         if (Draft is not { Binding: { } binding } draft) return read();
         if (name is not null && binding.Sets(name) && !draft.Has(name)) throw binding.NeedsItself();
 
-        return draft.Underneath(read);
+        return draft.BeforeBinding(read);
     }
 
     private Draft Write(Action set, Timing timing, string what)

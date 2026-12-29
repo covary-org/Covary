@@ -8,7 +8,7 @@ namespace Covary.Animate.Morphing;
 /// </summary>
 /// <param name="Count">How many there are.</param>
 /// <param name="IsMain">Whether it is the one that is always there. The others fade in as they come apart.</param>
-internal readonly record struct Copies(int Count, bool IsMain)
+internal readonly record struct OverlappingCopy(int Count, bool IsMain)
 {
     // this part of the way. If all were there from the start, the edges of a line would be harder than those of one
     private const double PartToSeparate = 0.3;

@@ -149,7 +149,7 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
         });
 
         void Put() => Set(
-            _center, Attachment.ToCanvas.MapBack(center) - properties.Underneath(() => MiddleFromOrigin));
+            _center, Attachment.ToCanvas.MapBack(center) - properties.BeforeBinding(() => MiddleFromOrigin));
     }
 
     /// <summary>The angle and the scale are set as one sees them, too.</summary>

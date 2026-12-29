@@ -20,7 +20,7 @@ internal sealed class Draft(Properties owner, Timing? change, Binding? binding =
     public Binding? Binding => binding;
 
     /// <summary>Whether a property that is not set yet reads as it was before the function was bound.</summary>
-    public bool IsUnderneath { get; private set; }
+    public bool ReadsBeforeBinding { get; private set; }
 
     /// <summary>What has been set.</summary>
     public IReadOnlyCollection<object> Keys => _values.Keys;
@@ -57,17 +57,17 @@ internal sealed class Draft(Properties owner, Timing? change, Binding? binding =
     /// Reads something that goes by properties which the function has not set yet, or sets only as a part of this. They
     /// are as they were before it was bound, which only a function that is bound can ask for.
     /// </summary>
-    public T Underneath<T>(Func<T> read)
+    public T BeforeBinding<T>(Func<T> read)
     {
-        var before = IsUnderneath;
-        IsUnderneath = true;
+        var before = ReadsBeforeBinding;
+        ReadsBeforeBinding = true;
         try
         {
             return read();
         }
         finally
         {
-            IsUnderneath = before;
+            ReadsBeforeBinding = before;
         }
     }
 }
