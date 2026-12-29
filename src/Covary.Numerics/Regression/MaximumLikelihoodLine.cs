@@ -175,6 +175,7 @@ internal sealed class MaximumLikelihoodLine
         // mostly no point holds the line, or they hold it along every axis, and then the inputs themselves will do
         var inputs = Matrix<double>.Identity(rows.Columns);
         if (!isHeld.Contains(true)) return (inputs, rows, 0);
+        if (!isHeld.Contains(false)) return (inputs, rows, rows.Columns);
 
         // the inputs can have any units, so divide each by its largest value first
         var units = Vector<double>.Create(rows.Columns, j => LargestIn(rows, j));
