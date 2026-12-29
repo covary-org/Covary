@@ -107,13 +107,13 @@ internal sealed class Beside
     private Similarity Place()
     {
         // where the thing goes follows from its size, so that is measured as if it were at (0, 0)
-        var (box, center) = Memory.Once(this, "Size", () => Memory.Assume(
-            this, () => (_thing.Bounds, _thing.Placement.CenterOnScene)));
+        var (box, place) = Memory.Once(this, "Size", () => Memory.Assume(
+            this, () => (_thing.Bounds, _thing.Placement.OnScene.Map((0, 0)))));
 
-        // the box is what goes beside the target. Its middle is not that of a thing that is held at a side
+        // the box is what goes beside the target, and its middle may be somewhere else than the point of its place
         var middle = FindMiddle(box.Width, box.Height, _gap * Scale / _thing.Canvas.Unit);
 
-        return new Similarity(middle - (box.Center - center), angle: 0, Scale);
+        return new Similarity(middle - (box.Center - place), angle: 0, Scale);
     }
 
     /// <summary>Where the middle of a box goes, on the scene.</summary>

@@ -66,7 +66,13 @@ public class NextToTests
         var text = _scene.Text((9, 9), "fox", anchor: Side.Left).NextTo(_target, Side.Below, gap: 0);
 
         Near.Equal((1, 1), text.Bounds.Center);
-        Near.Equal((text.Bounds.Left, 1), text.Center);
+        Near.Equal((1, 1), text.Center);
+
+        // it gets larger on every side, and does not run into what it is beside
+        text.Size = 2;
+        Near.Equal((1, 0.5), text.Bounds.Center);
+        text.Angle = Math.PI;
+        Near.Equal((1, 0.5), text.Bounds.Center);
     }
 
     [Fact]

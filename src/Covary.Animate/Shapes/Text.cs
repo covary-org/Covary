@@ -8,8 +8,8 @@ using Covary.Numerics;
 namespace Covary.Animate.Shapes;
 
 /// <summary>
-/// Words, on one line or several. They are drawn as shapes, so they look the same on every computer. Their Center is
-/// the point they were made at, which can be the middle of a side.
+/// Words, on one line or several. They are drawn as shapes, so they look the same on every computer. Words with an
+/// anchor were put somewhere by the middle of that side, but their Center is their middle too.
 /// </summary>
 public sealed class Text : Shape
 {
@@ -29,11 +29,20 @@ public sealed class Text : Shape
         _typesetting = Typesetting.Set(words, anchor);
         _size = Properties.Add(
             nameof(Size), size ?? canvas.Stage.Theme.TextSize, double.Lerp, ValueChecks.CheckPositive);
+
+        if (anchor is not null)
+        {
+            Placement.Free.HoldAt(
+                find: () => (0, 0),
+                findArm: () => Growth.Map(_typesetting.Box.Center),
+                () => Description,
+                mover: "a change of its Size or its plane");
+        }
     }
 
     /// <summary>
     /// The height of a line in units of the scene, before Scale makes it larger. A capital letter is 0.6 of that high.
-    /// Throws unless it is above 0.
+    /// When it changes, the middle stays where it is or, with an anchor, that side does. Throws unless it is above 0.
     /// </summary>
     public double Size { get => _size.Now; set => _size.Now = value; }
 
@@ -48,12 +57,11 @@ public sealed class Text : Shape
         }
     }
 
-    internal override IReadOnlyList<Piece> OwnPieces()
-    {
-        var place = new Similarity((0, 0), angle: 0, Size / Canvas.Unit);
+    // from the typesetting, where a line is 1 high
+    private Similarity Growth => Similarity.ScaleAbout((0, 0), Size / Canvas.Unit);
 
-        return [new Silhouette(_typesetting.Letters, _typesetting.Box, place, Color) { Words = _words }];
-    }
+    internal override IReadOnlyList<Piece> OwnPieces() =>
+        [new Silhouette(_typesetting.Letters, _typesetting.Box, Growth, Color) { Words = _words }];
 
     internal override Drawable CopyShape(Copier copier) =>
         new Text(copier.CopyOrSame(Canvas), (0, 0), _words, Color, Size, _anchor);

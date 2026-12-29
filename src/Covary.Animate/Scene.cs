@@ -242,6 +242,8 @@ public sealed class Scene : ICanvas
 
     Point ICanvas.FromScene(Point point) => point;
 
+    Point ICanvas.MapBackArrow(Point arrow) => arrow;
+
     /// <summary>Finds what is wrong with the film while there is still somebody to tell.</summary>
     internal void CheckBeforePreview()
     {

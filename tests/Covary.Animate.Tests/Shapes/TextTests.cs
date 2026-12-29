@@ -28,14 +28,101 @@ public class TextTests
 
         Assert.Equal((1, 1), (shorter.Bounds.Left, longer.Bounds.Left));
         Assert.True(longer.Bounds.Width > 2 * shorter.Bounds.Width);
-        Assert.Equal((1, 2), longer.Center);
         Assert.Equal((0, 4), (longer.Bounds.Bottom, longer.Bounds.Top));
 
-        // it turns about that point too
-        longer.Angle = Math.PI / 2;
-        Assert.Equal(2, longer.Bounds.Bottom, 1e-12);
-
         Text Held(string words) => _scene.Text((1, 2), words, anchor: Side.Left);
+    }
+
+    [Theory]
+    [InlineData(Side.Left, 1, 0)]
+    [InlineData(Side.Right, -1, 0)]
+    [InlineData(Side.Above, 0, -1)]
+    [InlineData(Side.Below, 0, 1)]
+    public void Center_WhenHeldAtASide_IsTheMiddleAndOnlyTheSizeGoesByTheSide(Side anchor, int right, int up)
+    {
+        // from the side to the middle, for a size of 2
+        var arm = new Point(right * Fox, up);
+        var text = _scene.Text((1, 2), "fox", anchor: anchor);
+        Near.Equal((1, 2) + arm, text.Center);
+
+        text.Size = 4;
+        Near.Equal((1, 2) + 2 * arm, text.Center);
+
+        // it turns and grows about its middle, as everything does, and that also moves the side
+        text.Angle = Math.PI / 2;
+        text.Scale = 3;
+        Near.Equal((1, 2) + 2 * arm, text.Center);
+        Near.Equal((1, 2) + 2 * arm, text.Bounds.Center);
+
+        // back to half the size, so the middle comes closer to that side, by three times an arm that points elsewhere
+        text.Size = 2;
+        Near.Equal((1, 2) + 2 * arm - 3 * arm.Rotated(Math.PI / 2), text.Center);
+
+        text.Center = (5, 5);
+        Near.Equal((5, 5), text.Center);
+        Near.Equal((5, 5), text.Bounds.Center);
+        Near.Equal((5, 5), text.Copy().Center);
+    }
+
+    [Fact]
+    public void MoveTo_ForWordsThatAreHeldAtASide_PutsTheirMiddleThere()
+    {
+        var card = _scene.Rectangle((4, 1), 5, 2);
+        var word = _scene.Text((-3, 0), "fox", anchor: Side.Left);
+        _scene.Add(card, word);
+
+        _scene.Play(word.MoveTo(card.Center));
+
+        Near.Equal(card.Center, word.Bounds.Center);
+        Near.Equal(((-3 + Fox) / 2 + 2, 0.5), _scene.At(0.5, () => word.Center));
+
+        // smaller and somewhere else in one go: the middle is taken there last
+        _scene.Play(word.Change(w => { w.Size = 1; w.Center = (0, 0); }));
+        Near.Equal((0, 0), word.Bounds.Center);
+        Assert.Equal(Fox, word.Bounds.Width, 1e-12);
+    }
+
+    [Fact]
+    public void MoveTo_WhileTheSizeOfWordsHeldAtASideChanges_ThrowsAndMoveByDoesNot()
+    {
+        var word = _scene.Text((0, 0), "fox", anchor: Side.Left);
+        _scene.Add(word);
+
+        _scene.Play(word.MoveBy((1, 0)), word.Change(w => w.Size = 4));
+        Assert.Equal(1, word.Bounds.Left, 1e-12);
+
+        var error = Assert.Throws<InvalidOperationException>(
+            () => _scene.Play(word.MoveTo((0, 0)), word.Change(w => w.Size = 2)));
+        Assert.Contains("a change of its Size or its plane moves it by (-1.21, 0) meanwhile", error.Message);
+
+        // without an anchor there is nothing in the way
+        var other = _scene.Text((0, 0), "fox");
+        _scene.Add(other);
+        _scene.Play(other.MoveTo((3, 0)), other.Change(w => w.Size = 1));
+        Near.Equal((3, 0), other.Bounds.Center);
+    }
+
+    [Fact]
+    public void Center_WhenHeldAtASideOnAPlaneThatIsStretched_IsWhereOneSeesTheMiddle()
+    {
+        var plane = _scene.Plane((-9, 9), (-9, 9));
+        var word = plane.Text((1, 1), "fox", anchor: Side.Left);
+        _scene.Add(plane, word);
+
+        // the side goes with the plane, and the words are as wide as before
+        _scene.Play(plane.Apply(Matrix<double>.From([[2, 0], [0, 1]])));
+        Assert.Equal(2, word.Bounds.Left, 1e-12);
+        Near.Equal(plane.ToScene(word.Center), word.Bounds.Center);
+
+        _scene.Play(word.MoveTo((3, 2)));
+        Near.Equal((6, 2), word.Bounds.Center);
+
+        // it is still drawn where nobody can tell which point of the plane is there
+        _scene.Play(plane.Apply(Matrix<double>.From([[1, 0], [0, 0]])));
+        Assert.Single(_scene.PictureAt(3).Pieces.OfType<Silhouette>());
+        Assert.Throws<InvalidOperationException>(() => word.Center);
+        var error = Assert.Throws<InvalidOperationException>(() => _scene.Add(word));
+        Assert.Contains("Text \"fox\" at (", error.Message);
     }
 
     [Fact]

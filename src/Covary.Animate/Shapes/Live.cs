@@ -14,7 +14,7 @@ namespace Covary.Animate.Shapes;
 /// <remarks>
 /// Its Center is that of whatever the function gives, and is on the same canvas. What moves, turns or grows the Live
 /// does so on top of what the function does. So MoveBy always works, and MoveTo throws if the function takes it
-/// somewhere else meanwhile.
+/// somewhere else meanwhile. Longer words that are held at a side do that too.
 /// </remarks>
 public sealed class Live : Drawable, IScriptFunction
 {
@@ -27,8 +27,11 @@ public sealed class Live : Drawable, IScriptFunction
         _draw = draw;
         _firstKind = firstKind;
         _firstPlace = firstPlace;
-        Placement.Free.StartFrom(
-            new LiveOrigin(Stage, () => OwnPlaceOf(Given) ?? Given.Placement.Center, () => Description));
+        Placement.Free.HoldAt(
+            () => OwnPlaceOf(Given)?.Own.Center ?? Given.Placement.Center,
+            () => OwnPlaceOf(Given)?.Arm ?? (0, 0),
+            () => Description,
+            mover: "its function");
         if (!IsForOnePicture) Stage.Functions.Add(this);
     }
 
@@ -119,7 +122,7 @@ public sealed class Live : Drawable, IScriptFunction
     {
         var given = DrawAlone(draw);
         Stage.Memory.Forget(); // the function may have asked where it is, and from here on it goes along with this
-        given.Surroundings.Join(this, new Carrier(Placement.Free, OwnPlaceOf(given) ?? (0, 0)));
+        given.Surroundings.Join(this, new Carrier(Placement.Free, OwnPlaceOf(given)?.Own.Center ?? (0, 0)));
 
         return given;
     }
@@ -154,9 +157,9 @@ public sealed class Live : Drawable, IScriptFunction
         }
     }
 
-    /// <summary>Where a thing was put on its canvas, or null if that follows from other things.</summary>
-    private static Point? OwnPlaceOf(Drawable given) =>
-        given.Placement is FreePlacement { Attachment.Beside: null } placement ? placement.Own.Center : default(Point?);
+    /// <summary>How a thing was put on its canvas, or null if that follows from other things.</summary>
+    private static FreePlacement? OwnPlaceOf(Drawable given) =>
+        given.Placement is FreePlacement { Attachment.Beside: null } placement ? placement : null;
 
     /// <summary>Throws unless it was made just now, and can be shown as it is.</summary>
     private static Drawable Check(Drawable? given, Stage stage, Func<string> who)

@@ -23,4 +23,10 @@ public interface ICanvas
 
     /// <summary>The point of the canvas that one sees at a point of the scene. Throws if there is not one.</summary>
     internal Point FromScene(Point point);
+
+    /// <summary>
+    /// For the arrow between two points of something that keeps its shape, such as a word: the arrow between the points
+    /// of the canvas where one sees those two. They differ if a matrix has been applied. Throws if there is not one.
+    /// </summary>
+    internal Point MapBackArrow(Point arrow);
 }

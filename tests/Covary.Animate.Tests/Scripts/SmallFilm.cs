@@ -18,6 +18,7 @@ internal sealed partial record SmallFilm(
     Arrow Line,
     Rectangle Box,
     Circle Hidden,
+    Text Note,
     Drawable[] Things)
 {
     private static readonly Quoted<Func<SmallFilm>> Beginning = new(() =>
@@ -38,12 +39,14 @@ internal sealed partial record SmallFilm(
         var below = scene.Rectangle((0, 0), 0.5, 0.5).NextTo(live, Side.Below);
         var line = scene.Arrow((0, -3), (1, -2));
         var hidden = scene.Circle((6, 3), 1);
-        scene.Add(plane, onPlane, dot, spot, outer, live, below, line);
+        var note = scene.Text((-7, -2), "note", anchor: Side.Left);
+        var count = scene.Text((-7, 3), () => new string('0', (int)Math.Abs(x)), anchor: Side.Left);
+        scene.Add(plane, onPlane, dot, spot, outer, live, below, line, note, count);
         scene.Add(scene.Arrow(dot, spot), scene.Rectangle([word, spot], margin: 0.1));
 
         return new SmallFilm(
-            scene, x, plane, line, box, hidden,
-            [dot, spot, label, circle, word, box, inner, outer, plane, onPlane, live, below, line]);
+            scene, x, plane, line, box, hidden, note,
+            [dot, spot, label, circle, word, box, inner, outer, plane, onPlane, live, below, line, note, count]);
     });
 
     // the first ones are the simplest, as QuickCheck tries those when it makes a script shorter
@@ -68,6 +71,8 @@ internal sealed partial record SmallFilm(
         new((film, it, other, to, by) => film.Line.MoveTo(to, (by, 0))),
         new((film, it, other, to, by) => film.Line.Change(line => line.From = other.Center)),
         new((film, it, other, to, by) => film.Box.Change(box => box.Width = Math.Abs(film.Line.To.X))),
+        new((film, it, other, to, by) => film.Note.Change(note => note.Size = by)),
+        new((film, it, other, to, by) => film.Note.Change(note => note.Size *= by).After(by)),
         new((film, it, other, to, by) => it.Change(drawable => drawable.Center += to)),
         new((film, it, other, to, by) => it.Change(drawable => drawable.Center = other.Center + (0, 1))),
         new((film, it, other, to, by) => it.Change(drawable => drawable.Center = other.Bounds.Center)),

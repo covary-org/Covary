@@ -4,7 +4,8 @@ namespace Covary.Animate.Placing;
 
 /// <summary>
 /// Where a thing is. The thing keeps its points around its middle, which is (0, 0) to them, and this alone says where
-/// they are on its canvas and on the scene. Either it has a place of its own, or it follows other things.
+/// they are on its canvas and on the scene. Words that are held at a side keep them around the middle of that side.
+/// Either it has a place of its own, or it follows other things.
 /// </summary>
 internal abstract class Placement
 {
@@ -12,7 +13,7 @@ internal abstract class Placement
     public virtual Point Center => OnCanvas.Map((0, 0));
 
     /// <summary>The same in units of the scene.</summary>
-    public Point CenterOnScene => OnScene.Map((0, 0));
+    public virtual Point CenterOnScene => OnScene.Map((0, 0));
 
     public abstract double Angle { get; }
 

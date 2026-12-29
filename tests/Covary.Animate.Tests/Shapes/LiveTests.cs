@@ -56,6 +56,61 @@ public class LiveTests
     }
 
     [Fact]
+    public void Text_FromAFunctionAndHeldAtTheLeft_StaysThereHoweverItHasMovedTurnedAndGrown()
+    {
+        // as many letters as x says, each 0.5 wide in this size
+        const double Wide = 576 / 2478.0;
+        _x.Value = 2;
+        var text = _scene.Text((3, 2), () => new string('0', (int)_x), size: 1, anchor: Side.Left);
+        _scene.Add(text);
+        var width = text.Bounds.Width / 2;
+        Assert.True(width > Wide);
+
+        // about the middle, so its left side goes to the bottom, 2 digits below that
+        var middle = new Point(3 + width, 2);
+        Near.Equal(middle, text.Center);
+        _scene.Play(text.Rotate(Math.PI / 2), text.ScaleBy(2));
+        Near.Equal(middle, text.Center);
+        Near.Equal(new Box(2 + width, 2 - 2 * width, 4 + width, 2 + 2 * width), text.Bounds);
+
+        // three more grow upwards, twice as large
+        _x.Value = 5;
+        Near.Equal(new Box(2 + width, 2 - 2 * width, 4 + width, 2 + 8 * width), text.Bounds);
+        Near.Equal(middle + (0, 3 * width), text.Center);
+
+        // it turns about where its middle is by now, also while it is on its way
+        _scene.Play(text.Rotate(Math.PI / 2), text.MoveBy((1, 0)));
+        Near.Equal(middle + (0.5, 3 * width), _scene.At(1.5, () => text.Center));
+        Near.Equal(middle + (1, 3 * width), text.Center);
+        _x.Value = 0;
+        Near.Equal(middle + (1 + 5 * width, 3 * width), text.Center);
+
+        _scene.Play(text.MoveTo((1, 1)));
+        Near.Equal((1, 1), text.Center);
+        Near.Equal((1, 1), text.Copy().Center);
+        text.NextTo(_scene.Rectangle((0, 0), 1, 1), Side.Below, gap: 0);
+        Near.Equal((0, -1.5), text.Center);
+    }
+
+    [Fact]
+    public void MoveTo_WhenTheWordsGetLongerMeanwhile_ThrowsAndMoveByDoesNot()
+    {
+        _x.Value = 9;
+        var text = _scene.Text((0, 0), () => $"{_x:F0}", size: 1, anchor: Side.Left);
+        _scene.Add(text);
+
+        // both are one digit, and those are all as wide
+        _scene.Play(text.MoveTo((2, 0)), _x.To(8));
+        Near.Equal((2, 0), text.Center);
+        _scene.Play(text.MoveBy((1, 0)), _x.To(10));
+        Near.Equal((3, 0), (text.Bounds.Left + text.Bounds.Width / 4, 0));
+
+        var error = Assert.Throws<InvalidOperationException>(() => _scene.Play(text.MoveTo((5, 0)), _x.To(100)));
+        Assert.Contains("its function moves it by (0.", error.Message);
+        Assert.Contains("MoveBy goes along with that", error.Message);
+    }
+
+    [Fact]
     public void Text_FromAFunction_CountsAsTheNumberDoes()
     {
         var text = _scene.Text((3, 2), () => Write(_x), SceneColor.Rust, size: 0.5, anchor: Side.Left);
@@ -65,8 +120,8 @@ public class LiveTests
         Assert.Equal(["0.0", "2.5", "9.9", "10.0"], new[] { 0, 0.25, 0.99, 1 }.Select(WordsAt));
         var picture = (Silhouette)_scene.PictureAt(1).Pieces[0];
         Assert.Equal((SceneColor.Rust, 0.5), (picture.Color, picture.Place.Scale));
-        Near.Equal((3, 2), text.Center);
         Assert.Equal(3, text.Bounds.Left, 1e-12);
+        Near.Equal(text.Bounds.Center, text.Center);
 
         string? WordsAt(double time) => ((Silhouette)_scene.PictureAt(time).Pieces[0]).Words;
     }
@@ -159,7 +214,7 @@ public class LiveTests
         _scene.Play(_x.To(1));
         var error = Assert.Throws<InvalidOperationException>(() => _scene.Wait());
         Assert.Contains("Live that first gave the Dot at (0, 0) goes to a fixed place from 0 s to 2 s", error.Message);
-        Assert.Contains("but its function takes it from (0, 0) to (1, 0)", error.Message);
+        Assert.Contains("but its function moves it by (1, 0) meanwhile", error.Message);
         Assert.Contains("MoveBy", error.Message);
     }
 

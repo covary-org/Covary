@@ -156,27 +156,31 @@ public sealed class Plane : Drawable, ICanvas
         return copy;
     }
 
-    Point ICanvas.FromScene(Point point)
+    Point ICanvas.FromScene(Point point) => FromScene(FindInvertible(), point);
+
+    Point ICanvas.MapBackArrow(Point arrow) => FindInvertible().MapBack(arrow);
+
+    private Point FromScene(LinearMap matrix, Point point) =>
+        matrix.MapBack(Placement.Free.FromScene(point) / _unit + _middle);
+
+    /// <summary>The matrix that it has been through. Throws if there is no way back.</summary>
+    private LinearMap FindInvertible()
     {
         if (_map.Now.Linear is not { } matrix)
         {
             throw new InvalidOperationException(
-                $"A function has been applied to the {Description}, so it is not known which of its points is seen at "
-                + $"({point.X}, {point.Y}) of the scene");
+                $"A function has been applied to the {Description}, so it is not known which of its points one sees "
+                + "at a point of the scene");
         }
 
         if (matrix.Determinant == 0)
         {
             throw new InvalidOperationException(
-                $"The {Description} has been pressed flat, so there is not one point of it at ({point.X}, {point.Y}) "
-                + "of the scene");
+                $"The {Description} has been pressed flat, so there is not one point of it at a point of the scene");
         }
 
-        return FromScene(matrix, point);
+        return matrix;
     }
-
-    private Point FromScene(LinearMap matrix, Point point) =>
-        matrix.MapBack(Placement.Free.FromScene(point) / _unit + _middle);
 
     private Animation Bend(Func<Point, Point> f)
     {

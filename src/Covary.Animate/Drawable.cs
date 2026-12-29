@@ -43,8 +43,8 @@ public abstract class Drawable
 
     /// <summary>
     /// Where its middle is now, in the coordinates of its canvas and after everything it and its groups have been
-    /// through. Setting it puts the middle there. For a dot, a circle or a text it is the point it was made at, and
-    /// otherwise the middle of the box around the shape as it was made.
+    /// through. Setting it puts the middle there. For a dot or a circle it is the point it was made at, and otherwise
+    /// the middle of the box around the shape as it was made.
     /// </summary>
     /// <remarks>
     /// A shape that follows others cannot be moved, and throws. So does one that is to go to a point while its group
