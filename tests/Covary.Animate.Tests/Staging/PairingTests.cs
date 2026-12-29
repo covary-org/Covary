@@ -71,6 +71,19 @@ public class PairingTests
             _scene.Group(_scene.Rectangle((x, 0), 1, 1), _scene.Text((x, 1), $"{word}"))));
     }
 
+    [Theory]
+    [InlineData("so", "soo", "0>0 1>1+2")] // a die with one spot, into one with two
+    [InlineData("sooo", "soo", "0>0 1+2>1 3>2")]
+    [InlineData("sooo", "oos", "0+1>0 2>1 3>2")] // the order comes first
+    [InlineData("oo", "ooooo", "0>0+1+2 1>3+4")]
+    public void Of_ForMoreShapesOnOneSide_TakesThemToThoseWithAsManyCorners(string from, string to, string pairs)
+    {
+        Assert.Equal(pairs, Describe(Row(from), Row(to)).Replace(".0", ""));
+
+        Group Row(string shapes) => _scene.Group(shapes.Select((shape, x) =>
+            shape == 's' ? (Drawable)_scene.Rectangle((x, 0), 1, 1) : _scene.Dot((x, 0))));
+    }
+
     [Fact]
     public void Of_ForWordsTakenOutOfAText_LeavesThemWithTheRest()
     {

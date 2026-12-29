@@ -7,8 +7,8 @@ namespace Covary.Animate.Staging;
 /// <summary>
 /// Which members of some things turn into which of another. Members that are alike go to members in order, so that a
 /// row of cards goes card by card, and one card into three goes to each of them. If there are more on one side, those
-/// that say the same go to each other. Everything else is left together, and
-/// <see cref="Morph"/> takes each piece of that to its own kind.
+/// that say the same go to each other, and so do shapes without words that have as many corners. Everything else is
+/// left together, and <see cref="Morph"/> takes each piece of that to its own kind.
 /// </summary>
 internal static class Pairing
 {
@@ -51,9 +51,17 @@ internal static class Pairing
                 leaves,
                 pieces.Select(Kinds.KindOf).ToHashSet(),
                 [.. pieces.OfType<Silhouette>().SelectMany(text => text.Parts).Select(letter => letter.Lines)],
+                [.. pieces.Where(piece => piece is not Silhouette).Select(it => (it.GetType(), CornersOf(it)))],
                 []);
         }
     }
+
+    private static int CornersOf(Piece piece) => piece switch
+    {
+        Area area => area.Corners.Count,
+        Line line => line.Points.Count,
+        _ => 0,
+    };
 
     // one that is alone in a group is not taken for a row
     private static Tree Join(IEnumerable<Tree> parts) => parts.Where(part => part.Leaves.Length > 0).ToArray() switch
@@ -63,6 +71,7 @@ internal static class Pairing
             [.. all.SelectMany(part => part.Leaves)],
             all.SelectMany(part => part.Kinds).ToHashSet(),
             [.. all.SelectMany(part => part.Letters)],
+            [.. all.SelectMany(part => part.Shapes)],
             all),
     };
 
@@ -94,12 +103,12 @@ internal static class Pairing
     }
 
     /// <summary>
-    /// Deals out the longer of two rows over the shorter in order. As many as can be go to one that says the same, and
+    /// Deals out the longer of two rows over the shorter in order. As many as can be go to one that is the same, and
     /// the rest is dealt out as evenly as that allows.
     /// </summary>
     private static IEnumerable<(Tree[] From, Tree[] To)> Share(Tree[] from, Tree[] to)
     {
-        if (from.Length == to.Length || from.All(it => it.Letters.Length == 0)) return Morph.Share(from, to);
+        if (from.Length == to.Length) return Morph.Share(from, to);
         if (from.Length > to.Length) return Share(to, from).Select(it => (it.To, it.From));
         int[] even = [.. Morph.Share(from, to).SelectMany((it, k) => Enumerable.Repeat(k, it.To.Length))];
 
@@ -117,8 +126,8 @@ internal static class Pairing
                     (_, 0) => best[i - 1, 0],
                     _ => Better(best[i - 1, k], best[i - 1, k - 1]),
                 };
-                var says = from[k].SaysTheSameAs(to[i]) ? 1 : 0;
-                best[i, k] = (before.Same + says, before.Off - Math.Abs(k - even[i]));
+                var same = from[k].IsSameAs(to[i]) ? 1 : 0;
+                best[i, k] = (before.Same + same, before.Off - Math.Abs(k - even[i]));
             }
         }
 
@@ -143,9 +152,13 @@ internal static class Pairing
     /// <param name="Leaves">What comes and goes by itself.</param>
     /// <param name="Kinds">Those of all of them.</param>
     /// <param name="Letters">What all of them say.</param>
+    /// <param name="Shapes">What is not a letter, with the number of its corners.</param>
     /// <param name="Parts">Its members and labels, or none for a leaf.</param>
-    private sealed record Tree(Drawable[] Leaves, IReadOnlySet<Kind> Kinds, object[] Letters, Tree[] Parts)
+    private sealed record Tree(
+        Drawable[] Leaves, IReadOnlySet<Kind> Kinds, object[] Letters, (Type, int)[] Shapes, Tree[] Parts)
     {
-        public bool SaysTheSameAs(Tree other) => Letters.Length > 0 && Letters.SequenceEqual(other.Letters);
+        /// <summary>Whether both say the same or, if neither says anything, have the same shapes.</summary>
+        public bool IsSameAs(Tree other) => Letters.SequenceEqual(other.Letters)
+            && (Letters.Length > 0 || Shapes.SequenceEqual(other.Shapes));
     }
 }
