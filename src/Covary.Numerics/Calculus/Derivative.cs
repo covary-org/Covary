@@ -31,10 +31,10 @@ public static class Derivative
     /// has values that far out.
     /// </param>
     /// <remarks>
-    /// Detail finer than about an eighth of largestStep can be missed. A slope that is small beside $|f(x)| / h$, where
-    /// h is largestStep, keeps fewer digits: 5 at $10^{-8}$ of it and 4 at $3 \times 10^{-9}$, and below that it can
-    /// throw. It is given as 0 if f moves by at most two gaps between doubles, or if rounding hides it and slopes
-    /// further out are $10^7$ times larger.
+    /// Detail finer than about an eighth of largestStep can be missed, and then the slope is that of the curve without
+    /// it. A slope that is small beside $|f(x)| / h$, where h is largestStep, keeps fewer digits: 5 at $10^{-8}$ of it
+    /// and 4 at $3 \times 10^{-9}$, and below that it can throw. It is given as 0 if f moves by at most two gaps
+    /// between doubles, or if rounding hides it and slopes further out are $10^7$ times larger.
     /// <para>
     /// Far from 0, f can round x itself, as in $\sin(2 \pi t)$ for a large t. Then the slope keeps about 6 digits if
     /// largestStep is $10^{-7} |x|$, 4 at $10^{-9} |x|$, and below that it can throw. Count x from a point nearby.
