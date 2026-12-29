@@ -17,6 +17,9 @@ public sealed class Bars : Group
 
     public new IReadOnlyList<Bar> Members => _members.AsReadOnly();
 
+    /// <summary>One of the bars, counted from 0.</summary>
+    public new Bar this[int index] => Members[index];
+
     /// <summary>The foot of the bars, in the middle between the first and the last.</summary>
     internal override Point GrowsFrom => (_members[0].GrowsFrom + _members[^1].GrowsFrom) / 2;
 

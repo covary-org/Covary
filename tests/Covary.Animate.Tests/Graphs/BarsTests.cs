@@ -102,6 +102,7 @@ public class BarsTests
         _scene.Play(copy.ChangeTo([1, 1, 1]));
 
         Assert.Equal([2, 4, -1], _bars.Members.Select(bar => bar.Height));
+        Assert.Equal((4, 1), (_bars[1].Height, copy[1].Height));
         Assert.Equal([2, 4, 0, 1, 1, 1], BoxesAt(1).Select(box => box.Top));
     }
 

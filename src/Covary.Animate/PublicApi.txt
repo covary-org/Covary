@@ -277,6 +277,7 @@ namespace Covary.Animate.Graphs
     }
     public sealed class Bars : Covary.Animate.Shapes.Group
     {
+        public new Covary.Animate.Graphs.Bar this[int index] { get; }
         public new System.Collections.Generic.IReadOnlyList<Covary.Animate.Graphs.Bar> Members { get; }
         public Covary.Animate.Animation ChangeTo(System.ReadOnlySpan<double> heights) { }
     }
