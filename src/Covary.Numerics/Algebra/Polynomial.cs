@@ -153,7 +153,7 @@ public sealed class Polynomial
     /// </summary>
     /// <remarks>
     /// A high degree loses digits: $(x - 1)(x - 2) \dots (x - 15)$ keeps 6 of them. This throws where rounding could
-    /// change a root by more than 1%, as from $(x - 19)$ on. Then use
+    /// change a root by more than 1%, as from $(x - 19)$ on, or for $(x - 31)(x - 32) \dots (x - 40)$. Then use
     /// <see cref="Root.Between(Func{double, double}, double, double)"/> on the curve in another form, such as a
     /// product, or <c>OrthogonalPolynomial.Chebyshev</c> in place of its coefficients.
     /// <para>
@@ -194,7 +194,7 @@ public sealed class Polynomial
     /// </remarks>
     /// <exception cref="CalculationException">
     /// This is the zero polynomial, where every x is a root. Or rounding could move a root by a third of its size or
-    /// more, as with $(x - 1)^{11}$ and $(x - 1)(x - 2) \dots (x - 19)$. From a root that occurs 3 times on, this can
+    /// more, as with $(x - 1)^{12}$ and $(x - 1)(x - 2) \dots (x - 20)$. From a root that occurs 3 times on, this can
     /// throw although 1 to 3 digits are right, but rarely. Or the powers of a root could be too large for a double.
     /// </exception>
     public Complex[] ComplexRoots()
