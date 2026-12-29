@@ -45,8 +45,9 @@ public class BlockProductTests
 
         // whole numbers have no rounding, so the answer is exact. The blocks start at row 1 and column 1
         var random = new Random(1);
-        var a = Matrix<T>.Create(RowCounts.Max() + 1, Depths.Max() + 1, (_, _) => T.CreateChecked(random.Next(-9, 10)));
-        var b = Matrix<T>.Create(Depths.Max() + 1, ColumnCounts.Max() + 1, (_, _) => T.CreateChecked(random.Next(-9, 10)));
+        T Next(int row, int column) => T.CreateChecked(random.Next(-9, 10));
+        var a = Matrix<T>.Create(RowCounts.Max() + 1, Depths.Max() + 1, Next);
+        var b = Matrix<T>.Create(Depths.Max() + 1, ColumnCounts.Max() + 1, Next);
 
         foreach (var depth in Depths)
         {
