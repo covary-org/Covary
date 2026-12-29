@@ -68,4 +68,4 @@ It has to be a whole part, so 6 is not found in 16. Spaces make no difference, a
 
 There are also the Greek letters and about 250 signs, such as `\le`, `\in` and `\Rightarrow`. Anything else is a `FormatException` that names the command and its place. It has no `\newcommand`, `\color`, `\cancel` or `\xrightarrow` yet.
 
-The letters are those of [Latin Modern Math](https://www.gust.org.pl/projects/e-foundry/lm-math), by B. Jackowski, P. Strzelczyk and P. Pianowski, under the GUST Font License. The package has them as a list of outlines, and not as a font.
+The letters are those of [Latin Modern Math](https://www.gust.org.pl/projects/e-foundry/lm-math), by B. Jackowski, P. Strzelczyk and P. Pianowski, under the GUST Font License. The space between upright letters is from [Latin Modern Roman](https://www.gust.org.pl/projects/e-foundry/latin-modern), by B. Jackowski and J. M. Nowacki, under the same license. The package has a changed form of both, a list of outlines and not a font, so please ask us about it and not them.
