@@ -376,6 +376,27 @@ public class LibraryReaderTests
         Assert.Contains(message, error.Message);
     }
 
+    [Fact]
+    public void ReadPackages_WhenAProjectIsNotPackable_LeavesItOut()
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        var projects = new[] { ("Covary.Shapes", ""), ("Covary.Draft", "<IsPackable>false</IsPackable>") };
+        foreach (var (name, setting) in projects)
+        {
+            var package = folder.CreateSubdirectory(name).FullName;
+            File.WriteAllText(
+                Path.Combine(package, $"{name}.csproj"),
+                $"<Project><Description>Some shapes.</Description>{setting}</Project>");
+            File.WriteAllText(Path.Combine(package, "README.md"), "```csharp\nvar x = 1;\n```");
+            File.WriteAllText(Path.Combine(package, "Box.cs"), $"namespace {name}; public class Box {{ }}");
+        }
+
+        var packages = LibraryReader.ReadPackages(folder.FullName);
+
+        folder.Delete(recursive: true);
+        Assert.Equal(["Covary.Shapes"], packages.Select(package => package.Name));
+    }
+
     /// <summary>The first type in some C#, by its name.</summary>
     private static LibraryType ReadFirst(string code) => LibraryReader.Read([("Covary.Shapes/Code.cs", code)])[0];
 

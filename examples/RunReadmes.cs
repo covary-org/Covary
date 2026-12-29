@@ -10,7 +10,9 @@ using System.Text.RegularExpressions;
 
 var packages = args.Length > 0 ? Path.GetFullPath(args[0]) : null;
 var folder = packages is null ? "out/readmes" : Directory.CreateTempSubdirectory("covary-").FullName;
-var names = Directory.GetDirectories("src").Select(path => Path.GetFileName(path)).Order().ToArray();
+var names = Directory.GetFiles("src", "*.csproj", SearchOption.AllDirectories)
+    .Where(project => !File.ReadAllText(project).Contains("<IsPackable>false</IsPackable>"))
+    .Select(project => Path.GetFileNameWithoutExtension(project)).Order().ToArray();
 var versions = new Dictionary<string, string>();
 if (packages is not null)
 {
@@ -45,6 +47,10 @@ if (packages is not null)
 var blocks = new List<(string Name, string Place, string Readme, string Code)>();
 foreach (var path in Directory.GetFiles("src", "README.md", SearchOption.AllDirectories).Prepend("README.md"))
 {
+    // one that is not published yet cannot be installed
+    var package = Path.GetFileName(Path.GetDirectoryName(path))!;
+    if (packages is not null && package != "" && !names.Contains(package)) continue;
+
     var readme = File.ReadAllText(path).ReplaceLineEndings("\n");
     var matches = Regex.Matches(readme, "(?ms)(?<=^```csharp\n).*?(?=^```$)");
 
@@ -58,9 +64,11 @@ foreach (var path in Directory.GetFiles("src", "README.md", SearchOption.AllDire
         var line = readme[..block.Index].Count(character => character == '\n') + 1;
         blocks.Add((name, $"{path}:{line}", readme, block.Value));
 
+        // Preview shows a film until somebody stops it. A picture throws where it does, and then the program ends
+        var code = block.Value.Replace("scene.Preview();", "scene.PictureAt(scene.Time);");
+
         // with #line, the compiler and a stack trace name the README and its line
-        var package = Path.GetFileName(Path.GetDirectoryName(path))!;
-        WriteProject(name, $"#line {line} \"{Path.GetFullPath(path)}\"\n{block.Value}",
+        WriteProject(name, $"#line {line} \"{Path.GetFullPath(path)}\"\n{code}",
             install: names.Contains(package) ? [package] : names);
     }
 }
