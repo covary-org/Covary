@@ -27,7 +27,8 @@ public static class Nuts
     /// The same seed gives the same draws on the same machine. Another may round differently, and give others.
     /// </param>
     /// <param name="lower">
-    /// The value that each unknown stays above, such as 0 for a standard deviation. Use minus infinity for none.
+    /// The value that each unknown stays above, such as 0 for a standard deviation. Use minus infinity for none. A
+    /// start beyond a limit is reflected at it.
     /// </param>
     /// <param name="upper">The value that each unknown stays below. Use infinity for none.</param>
     /// <param name="drawsPerChain">How many to keep from each of the four chains, at least 100.</param>
@@ -48,8 +49,8 @@ public static class Nuts
     /// 0.99, and then write the model in another way, or narrow the prior of a value that goes far out.
     /// </para>
     /// <para>
-    /// A chain whose start falls beyond a limit begins at its mirror image inside. Beside a log density of about
-    /// $10^{10}$, rounding can hide that a gradient is wrong. The draws are still right, but far slower.
+    /// Beside a log density of about $10^{10}$, rounding can hide that a gradient is wrong. The draws are still right,
+    /// but far slower.
     /// </para>
     /// </remarks>
     /// <example>
@@ -177,12 +178,13 @@ public static class Nuts
             return (density.Value, density.Gradient[i]);
         }
 
+        var middle = logDensity(limits.FromFree(y)).Gradient[..];
         var firstSteps = start.FirstSteps(y);
         for (var i = 0; i < y.Length; i++)
         {
             // over a short distance rounding hides more, and over a long one the density bends more. Stop at the first
             // that is clear and fits. If there is none, trust the one with the least doubt
-            var best = new Comparison(0, 0, Doubt: double.PositiveInfinity);
+            var best = new Comparison(0, 0, Rounding: double.PositiveInfinity, Bend: 0);
             foreach (var share in (ReadOnlySpan<double>)[1e-5, 1e-4, 1e-3])
             {
                 // doubles near y are up to 2e-16 * |y| apart, so move by a few of them at least
@@ -208,24 +210,26 @@ public static class Nuts
             var change = xAbove[i] - xBelow[i];
             var (valueAbove, derivativeAbove) = At(xAbove, i);
             var (valueBelow, derivativeBelow) = At(xBelow, i);
-            var (_, derivativeBetween) = At(limits.FromFree(y), i);
 
-            // the change of the value is the integral of the derivative. The mean of the two ends is exact for a
-            // straight line, and where the derivative bends, the mean and the one in the middle are off on both sides
+            // the mean of the two ends is exact if the derivative is a straight line. Where it bends, the mean and the
+            // derivative in the middle are off on both sides
             var derivative = (derivativeAbove + derivativeBelow) / 2;
-            var bend = Math.Abs(derivative - derivativeBetween);
-            var rounding = 1e-13 * Math.Abs(valueAbove / change);
-            return new Comparison(derivative, Estimate: (valueAbove - valueBelow) / change, bend + rounding);
+            return new Comparison(
+                derivative,
+                Estimate: (valueAbove - valueBelow) / change,
+                Rounding: 1e-13 * Math.Abs(valueAbove / change),
+                Bend: Math.Abs(derivative - middle[i]));
         }
     }
 
     /// <summary>
-    /// A derivative by the caller's gradient, and an estimate of it from the values. Doubt is how far apart they can be
-    /// though both are right.
+    /// A derivative by the caller's gradient, and an estimate of it from the values. Rounding and a bend can move them
+    /// apart. The bend is only for choosing a distance, or an erratic gradient would excuse itself.
     /// </summary>
-    private readonly record struct Comparison(double Derivative, double Estimate, double Doubt)
+    private readonly record struct Comparison(double Derivative, double Estimate, double Rounding, double Bend)
     {
+        public double Doubt => Rounding + Bend;
         public double OnePercent => 0.01 * Math.Max(Math.Abs(Estimate), Math.Abs(Derivative));
-        public bool Fits => Math.Abs(Estimate - Derivative) <= OnePercent + Doubt;
+        public bool Fits => Math.Abs(Estimate - Derivative) <= OnePercent + Rounding;
     }
 }

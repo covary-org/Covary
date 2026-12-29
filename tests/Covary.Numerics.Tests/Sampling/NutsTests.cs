@@ -534,6 +534,20 @@ public class NutsTests
     }
 
     [Fact]
+    public void Sample_WhenAGradientIsErratic_HardlyEverTakesIt()
+    {
+        // right on average, as from a random part of the rows, but anywhere from 0 to twice as large. The mean of two is
+        // within 1% of the right one for 1 start in 50, and there are three distances
+        var taken = Enumerable.Range(1, 100).Count(seed =>
+        {
+            var random = new Random(seed);
+            return Takes(p => new(-p[0] * p[0] / 2, [-p[0] * 2 * random.NextDouble()]), 1, 0.3, seed);
+        });
+
+        Assert.InRange(taken, 0, 15);
+    }
+
+    [Fact]
     public void Sample_WhenTheLogDensityIsVeryLarge_TakesTheRightGradient()
     {
         // with a spread of 1000 widths, 1/1000 of it steps over the peak, and the values there say something else
@@ -541,6 +555,24 @@ public class NutsTests
             foreach (var spread in new[] { 1, 1000 })
                 for (var seed = 1; seed <= 20; seed++)
                     Assert.True(Takes(StudentT(constant: constant), 0, spread, seed), $"{constant}, {spread}, {seed}");
+    }
+
+    [Fact]
+    public void Sample_WhenACornerIsBesideTheStart_TakesTheRightGradient()
+    {
+        // -|x|, with its corner 0.003 above the first point asked. Beside 1e10 rounding hides much over a distance of
+        // 1e-3 and less, and over 1e-2 the two points are on the two sides of the corner
+        for (var seed = 1; seed <= 20; seed++)
+        {
+            double? corner = null;
+            Evaluation<double> LogDensity(Vector<double> p)
+            {
+                corner ??= p[0] + 0.003;
+                return new(-1e10 - Math.Abs(p[0] - corner.Value), [Math.Sign(corner.Value - p[0])]);
+            }
+
+            Assert.True(Takes(LogDensity, 0, 10, seed), $"Refused with seed {seed}");
+        }
     }
 
     [Theory]
