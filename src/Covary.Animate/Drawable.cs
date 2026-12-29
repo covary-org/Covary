@@ -335,7 +335,8 @@ public abstract class Drawable
 
     /// <summary>
     /// Lets go of whatever it goes by: ends all that Bind has begun on it, and NextTo. It stays as it is now, where it
-    /// is, and can be set and moved again. Throws if there is neither. A label never leaves its owner.
+    /// is, and can be set and moved again. Throws if there is neither. A label never leaves its owner, and a shape made
+    /// round or between others never leaves those.
     /// </summary>
     public void Unbind()
     {
@@ -343,6 +344,7 @@ public abstract class Drawable
 
         var beside = (Placement as FreePlacement)?.Attachment.Beside;
         var isKept = beside is { IsLabel: false };
+        if (!Properties.AnyBound) _ = Placement.Free; // throws if it was made round or between others
         if (Properties.AnyBound || !isKept) Properties.Unbind(); // throws if there is nothing to end
         if (isKept) Placement.Free.LetGo();
     }

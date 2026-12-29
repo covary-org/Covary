@@ -52,7 +52,8 @@ internal sealed class Presence(Drawable drawable, Properties properties)
         if (IsThereAt(timing.Start))
         {
             throw new InvalidOperationException(
-                $"The {drawable.Description} is on the scene already at {timing.Start}, so it cannot come in again");
+                $"The {drawable.Description} is on the scene already at {timing.Start}, so it cannot come in again. "
+                + "One of Add, Draw, FadeIn, Grow and TurnInto is enough");
         }
 
         var full = Appearance.InFull(new Arrival(timing.Start, rank, origin));
