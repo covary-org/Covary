@@ -219,7 +219,8 @@ internal sealed partial record SmallFilm(
         return (tied.Center - (X, spot.Center.Y)).Length + (Ray.To - tied.Center).Length + (Ray.From - (5, 0)).Length;
     });
 
-    [GeneratedRegex(@"\[([^\[\]]*)\]\);")]
+    // the last list in the code, as a curve has one too
+    [GeneratedRegex(@"\[([^\[\]]*)\]\);", RegexOptions.RightToLeft)]
     private static partial Regex NamesOfThings();
 
     [GeneratedRegex(@"\b(it|other|to|by|film\.\w+)\b(?!:)")]
