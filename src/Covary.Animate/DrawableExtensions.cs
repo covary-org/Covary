@@ -89,7 +89,8 @@ public static class DrawableExtensions
     /// <remarks>
     /// That of a group has copies of the members, one of something with labels has copies of those, and that of a plane
     /// is only the grid. What the original has been told to do goes on without the copy, and so does a Pulse. A copy of
-    /// something that is bound has the values of this moment and is not bound.
+    /// something that is bound has the values of this moment and is not bound. A copy is seen as soon as it or the
+    /// original changes: right on top of that at first, and in front of everything once it is clear of its place.
     /// </remarks>
     public static T Copy<T>(this T drawable) where T : Drawable
     {

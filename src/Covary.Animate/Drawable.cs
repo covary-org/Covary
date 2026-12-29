@@ -264,13 +264,20 @@ public abstract class Drawable
 
     /// <summary>
     /// Turns it into something that is not on the scene yet. Afterwards that is there and this is not. Shapes bend into
-    /// each other, groups go member by member, and letters that two texts share go to their new places.
+    /// each other, and letters that two texts share go to their new places.
     /// </summary>
     /// <remarks>
+    /// <para>
+    /// Groups go member by member, in order, if their members are alike. Otherwise words go to words, closed shapes to
+    /// closed shapes, and lines and arrows to lines and arrows, and three can go into one, or come out of it. A kind
+    /// that only one side has goes to one that only the other has, or fades where it is. A label counts as a member.
+    /// </para>
+    /// <para>
     /// Both can move and change meanwhile. What comes takes the place of this from the back to the front, on its own
     /// layer. To keep this one, turn a copy: <c>a.Copy().TurnInto(b)</c>. Throws if either is in or on the other, or if
     /// something that stays follows this, such as an arrow to it. That can turn into another arrow in the same Play. Of
     /// a network, turn the nodes, and let the edges fade out and in.
+    /// </para>
     /// </remarks>
     public Animation TurnInto(Drawable other) =>
         Transformation.Make($"{Name}.{nameof(TurnInto)}", [this], other);
