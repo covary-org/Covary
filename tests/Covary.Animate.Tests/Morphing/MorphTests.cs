@@ -235,6 +235,11 @@ public class MorphTests
         var halfway = Assert.Single(new Morph(square, both).At(square, both, 0.5), IsSeen);
 
         Assert.Equal((0, 1, "Area"), (halfway.From, halfway.To, KindOf(halfway)));
+
+        // of a word and a shape, it is also the shape that goes to a line
+        Piece[] card = [both[0], .. square];
+        var bent = Assert.Single(new Morph(card, both[1..]).At(card, both[1..], 0.5), IsSeen);
+        Assert.Equal((1, 0, "Area"), (bent.From, bent.To, KindOf(bent)));
     }
 
     [Fact]
