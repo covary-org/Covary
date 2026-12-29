@@ -1,4 +1,5 @@
 using Covary.Numerics.LinearAlgebra;
+using Covary.Numerics.Optimization.Solvers;
 using static Covary.Numerics.LinearAlgebra.MatrixChecks;
 using static Covary.Numerics.ValueChecks;
 

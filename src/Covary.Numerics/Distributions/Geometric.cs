@@ -1,3 +1,4 @@
+using Covary.Numerics.Distributions.Shared;
 using Covary.Numerics.Statistics;
 using static Covary.Numerics.SpecialFunctions.SmallArguments;
 using static Covary.Numerics.ValueChecks;

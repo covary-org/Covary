@@ -1,4 +1,5 @@
 using System.Numerics;
+using Covary.Numerics.LinearAlgebra.Factorizations;
 using static Covary.Numerics.LinearAlgebra.MatrixChecks;
 using static Covary.Numerics.ValueChecks;
 

@@ -1,4 +1,5 @@
 using Covary.Plots.Layout;
+using Covary.Plots.Layout.Axes;
 
 namespace Covary.Plots.Tests.Layout;
 

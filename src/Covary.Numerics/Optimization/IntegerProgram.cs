@@ -1,4 +1,5 @@
 using Covary.Numerics.LinearAlgebra;
+using Covary.Numerics.Optimization.Solvers;
 using static Covary.Numerics.ValueChecks;
 
 namespace Covary.Numerics.Optimization;

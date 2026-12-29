@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Numerics.Tensors;
+using Covary.Numerics.LinearAlgebra.Factorizations;
 using static Covary.Numerics.LinearAlgebra.MatrixChecks;
 using Complex = System.Numerics.Complex;
 

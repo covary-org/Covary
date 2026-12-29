@@ -12,6 +12,7 @@ open Covary.GaussianProcesses.Means
 open Covary.Numerics.Algebra
 open Covary.Numerics.Calculus
 open Covary.Numerics.Distributions
+open Covary.Numerics.HypothesisTests
 open Covary.Numerics.LinearAlgebra
 open Covary.Numerics.Optimization
 open Covary.Numerics.Regression

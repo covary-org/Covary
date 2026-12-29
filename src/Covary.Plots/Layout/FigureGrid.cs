@@ -1,3 +1,5 @@
+using Covary.Plots.Layout.Axes;
+
 namespace Covary.Plots.Layout;
 
 /// <summary>A plot with its layout, and where its top left corner is in the figure.</summary>

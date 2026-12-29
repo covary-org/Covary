@@ -19,6 +19,7 @@
     <Compile Include="Numerics/Arithmetic.fs" />
     <Compile Include="Numerics/Calculus.fs" />
     <Compile Include="Numerics/Distributions.fs" />
+    <Compile Include="Numerics/HypothesisTests.fs" />
     <Compile Include="Numerics/Interpolation.fs" />
     <Compile Include="Numerics/LinearAlgebra.fs" />
     <Compile Include="Numerics/Optimization.fs" />

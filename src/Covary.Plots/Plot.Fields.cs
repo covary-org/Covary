@@ -1,4 +1,4 @@
-using Covary.Plots.Layout;
+using Covary.Plots.Layout.Axes;
 using Covary.Plots.Marks;
 using static Covary.Plots.PlotChecks;
 

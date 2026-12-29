@@ -1,8 +1,9 @@
 using Covary.Numerics.Algebra;
 using Covary.Numerics.Calculus;
+using Covary.Numerics.Distributions.Shared;
 using Covary.Numerics.SpecialFunctions;
 using Covary.Numerics.Statistics;
-using static Covary.Numerics.Distributions.LogDensities;
+using static Covary.Numerics.Distributions.Shared.LogDensities;
 using static Covary.Numerics.ValueChecks;
 
 namespace Covary.Numerics.Distributions;

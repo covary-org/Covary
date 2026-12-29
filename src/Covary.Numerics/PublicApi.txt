@@ -769,6 +769,81 @@ namespace Covary.Numerics.Distributions
         public Covary.Numerics.LinearAlgebra.Matrix<double> Sample(System.Random random) { }
     }
 }
+namespace Covary.Numerics.HypothesisTests
+{
+    public readonly struct EffectSize : System.IEquatable<Covary.Numerics.HypothesisTests.EffectSize>
+    {
+        public EffectSize(double Value, Covary.Numerics.Statistics.ConfidenceInterval Interval) { }
+        public Covary.Numerics.Statistics.ConfidenceInterval Interval { get; init; }
+        public double Value { get; init; }
+        public static Covary.Numerics.HypothesisTests.EffectSize CohensD(System.ReadOnlySpan<double> first, System.ReadOnlySpan<double> second, double confidence) { }
+    }
+    public readonly struct GroupComparison : System.IEquatable<Covary.Numerics.HypothesisTests.GroupComparison>
+    {
+        public GroupComparison(int First, int Second, double Difference, Covary.Numerics.Statistics.ConfidenceInterval Interval, double PValue) { }
+        public double Difference { get; init; }
+        public int First { get; init; }
+        public Covary.Numerics.Statistics.ConfidenceInterval Interval { get; init; }
+        public double PValue { get; init; }
+        public int Second { get; init; }
+    }
+    public static class HypothesisTest
+    {
+        public static Covary.Numerics.HypothesisTests.HypothesisTestResult<Covary.Numerics.Distributions.ChiSquared> ChiSquaredGoodnessOfFit(System.ReadOnlySpan<int> observed, System.ReadOnlySpan<double> expected, int estimatedParameters = 0) { }
+        public static Covary.Numerics.HypothesisTests.HypothesisTestResult<Covary.Numerics.Distributions.ChiSquared> ChiSquaredIndependence(Covary.Numerics.LinearAlgebra.Matrix<int> table) { }
+        public static Covary.Numerics.HypothesisTests.HypothesisTestResult<Covary.Numerics.Distributions.Hypergeometric> FisherExact(Covary.Numerics.LinearAlgebra.Matrix<int> table) { }
+        public static Covary.Numerics.HypothesisTests.GroupComparison[] GamesHowell(System.ReadOnlySpan<double[]> groups, double confidence) { }
+        public static Covary.Numerics.HypothesisTests.HypothesisTestResult Grubbs(System.ReadOnlySpan<double> values) { }
+        public static Covary.Numerics.HypothesisTests.NonparametricTestResult Kendall(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y, System.Random random, int shuffles = 9999, Covary.Numerics.HypothesisTests.PValueMethod? method = default) { }
+        public static Covary.Numerics.HypothesisTests.NonparametricTestResult KolmogorovSmirnov(System.ReadOnlySpan<double> first, System.ReadOnlySpan<double> second, Covary.Numerics.HypothesisTests.PValueMethod? method = default) { }
+        public static Covary.Numerics.HypothesisTests.NonparametricTestResult KolmogorovSmirnov(System.ReadOnlySpan<double> values, System.Func<double, double> cumulativeProbability, Covary.Numerics.HypothesisTests.PValueMethod? method = default) { }
+        public static Covary.Numerics.HypothesisTests.HypothesisTestResult KolmogorovSmirnov(System.ReadOnlySpan<double> values, System.Func<System.ReadOnlySpan<double>, Covary.Numerics.Distributions.IContinuousDistribution> fit, System.Random random, int draws = 9999) { }
+        public static Covary.Numerics.HypothesisTests.HypothesisTestResult KruskalWallis(System.ReadOnlySpan<double[]> groups, System.Random random, int shuffles = 9999) { }
+        public static Covary.Numerics.HypothesisTests.HypothesisTestResult<Covary.Numerics.Distributions.FisherF> Levene(System.ReadOnlySpan<double[]> groups) { }
+        public static Covary.Numerics.HypothesisTests.HypothesisTestResult<Covary.Numerics.Distributions.ChiSquared> LjungBox(System.ReadOnlySpan<double> values, int lags) { }
+        public static Covary.Numerics.HypothesisTests.NonparametricTestResult MannWhitney(System.ReadOnlySpan<double> first, System.ReadOnlySpan<double> second, Covary.Numerics.HypothesisTests.PValueMethod? method = default) { }
+        public static Covary.Numerics.HypothesisTests.HypothesisTestResult<Covary.Numerics.Distributions.Binomial> McNemar(int yesThenNo, int noThenYes) { }
+        public static Covary.Numerics.HypothesisTests.HypothesisTestResult<Covary.Numerics.Distributions.StudentT> OneSampleT(System.ReadOnlySpan<double> values, double mean) { }
+        public static Covary.Numerics.HypothesisTests.HypothesisTestResult<Covary.Numerics.Distributions.ChiSquared> OneSampleVariance(System.ReadOnlySpan<double> values, double variance) { }
+        public static Covary.Numerics.HypothesisTests.HypothesisTestResult<Covary.Numerics.Distributions.FisherF> OneWayAnova(System.ReadOnlySpan<double[]> groups) { }
+        public static Covary.Numerics.HypothesisTests.HypothesisTestResult<Covary.Numerics.Distributions.StudentT> PairedT(System.ReadOnlySpan<double> first, System.ReadOnlySpan<double> second) { }
+        public static Covary.Numerics.HypothesisTests.HypothesisTestResult Permutation(System.ReadOnlySpan<double> first, System.ReadOnlySpan<double> second, System.Random random, int shuffles = 9999) { }
+        public static Covary.Numerics.HypothesisTests.HypothesisTestResult<Covary.Numerics.Distributions.StudentT> PooledT(System.ReadOnlySpan<double> first, System.ReadOnlySpan<double> second) { }
+        public static Covary.Numerics.HypothesisTests.HypothesisTestResult ShapiroWilk(System.ReadOnlySpan<double> values, System.Random random, int draws = 9999) { }
+        public static Covary.Numerics.HypothesisTests.HypothesisTestResult<Covary.Numerics.Distributions.Binomial> Sign(System.ReadOnlySpan<double> first, System.ReadOnlySpan<double> second) { }
+        public static Covary.Numerics.HypothesisTests.GroupComparison[] Tukey(System.ReadOnlySpan<double[]> groups, double confidence) { }
+        public static Covary.Numerics.HypothesisTests.HypothesisTestResult<Covary.Numerics.Distributions.FisherF> WelchAnova(System.ReadOnlySpan<double[]> groups) { }
+        public static Covary.Numerics.HypothesisTests.HypothesisTestResult<Covary.Numerics.Distributions.StudentT> WelchT(System.ReadOnlySpan<double> first, System.ReadOnlySpan<double> second) { }
+        public static Covary.Numerics.HypothesisTests.NonparametricTestResult WilcoxonSignedRank(System.ReadOnlySpan<double> first, System.ReadOnlySpan<double> second, Covary.Numerics.HypothesisTests.PValueMethod? method = default) { }
+    }
+    public class HypothesisTestResult : System.IEquatable<Covary.Numerics.HypothesisTests.HypothesisTestResult>
+    {
+        public HypothesisTestResult(double Statistic, double PValue) { }
+        public double PValue { get; init; }
+        public double Statistic { get; init; }
+    }
+    public sealed class HypothesisTestResult<TDistribution> : Covary.Numerics.HypothesisTests.HypothesisTestResult, System.IEquatable<Covary.Numerics.HypothesisTests.HypothesisTestResult<TDistribution>>
+    {
+        public HypothesisTestResult(double Statistic, double PValue, TDistribution NullDistribution) { }
+        public TDistribution NullDistribution { get; init; }
+    }
+    public static class MultipleTesting
+    {
+        public static double[] BenjaminiHochberg(System.ReadOnlySpan<double> pValues) { }
+        public static double[] Holm(System.ReadOnlySpan<double> pValues) { }
+    }
+    public sealed class NonparametricTestResult : Covary.Numerics.HypothesisTests.HypothesisTestResult, System.IEquatable<Covary.Numerics.HypothesisTests.NonparametricTestResult>
+    {
+        public NonparametricTestResult(double Statistic, double PValue, Covary.Numerics.HypothesisTests.PValueMethod Method) { }
+        public Covary.Numerics.HypothesisTests.PValueMethod Method { get; init; }
+    }
+    public enum PValueMethod
+    {
+        Exact = 0,
+        Asymptotic = 1,
+        Permutation = 2,
+    }
+}
 namespace Covary.Numerics.Interpolation
 {
     public sealed class BicubicSpline
@@ -1237,8 +1312,8 @@ namespace Covary.Numerics.Regression
         public double StandardErrorAt(System.ReadOnlySpan<double> x) { }
         public double StandardErrorAt(double x) { }
         public double StandardErrorOfSlope(int input) { }
-        public Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.StudentT> TestSlope(int input) { }
-        public Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.FisherF> TestSlopes(System.Range inputs) { }
+        public Covary.Numerics.HypothesisTests.HypothesisTestResult<Covary.Numerics.Distributions.StudentT> TestSlope(int input) { }
+        public Covary.Numerics.HypothesisTests.HypothesisTestResult<Covary.Numerics.Distributions.FisherF> TestSlopes(System.Range inputs) { }
         public static Covary.Numerics.Regression.LinearRegression Fit(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<double> y) { }
         public static Covary.Numerics.Regression.LinearRegression Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y) { }
         public static Covary.Numerics.Regression.LinearRegression Fit(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<double> y, System.ReadOnlySpan<double> standardErrors) { }
@@ -1255,8 +1330,8 @@ namespace Covary.Numerics.Regression
         public double Predict(System.ReadOnlySpan<double> x) { }
         public double Predict(double x) { }
         public double StandardErrorOfSlope(int input) { }
-        public Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.Normal> TestSlope(int input) { }
-        public Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.ChiSquared> TestSlopes(System.Range inputs) { }
+        public Covary.Numerics.HypothesisTests.HypothesisTestResult<Covary.Numerics.Distributions.Normal> TestSlope(int input) { }
+        public Covary.Numerics.HypothesisTests.HypothesisTestResult<Covary.Numerics.Distributions.ChiSquared> TestSlopes(System.Range inputs) { }
         public static Covary.Numerics.Regression.LogisticRegression Fit(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<bool> y) { }
         public static Covary.Numerics.Regression.LogisticRegression Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<bool> y) { }
     }
@@ -1280,9 +1355,9 @@ namespace Covary.Numerics.Regression
         public Covary.Numerics.Statistics.PredictionInterval PredictionIntervalAt(System.ReadOnlySpan<double> x, string group, double probability) { }
         public Covary.Numerics.Statistics.PredictionInterval PredictionIntervalAt(double x, string group, double probability) { }
         public double StandardErrorOfSlope(int input) { }
-        public Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.FisherF> TestGroups() { }
-        public Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.StudentT> TestSlope(int input) { }
-        public Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.FisherF> TestVaryingSlopes(int input) { }
+        public Covary.Numerics.HypothesisTests.HypothesisTestResult<Covary.Numerics.Distributions.FisherF> TestGroups() { }
+        public Covary.Numerics.HypothesisTests.HypothesisTestResult<Covary.Numerics.Distributions.StudentT> TestSlope(int input) { }
+        public Covary.Numerics.HypothesisTests.HypothesisTestResult<Covary.Numerics.Distributions.FisherF> TestVaryingSlopes(int input) { }
         public static Covary.Numerics.Regression.MixedEffectsRegression Fit(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<double> y, System.ReadOnlySpan<string> groups, System.ReadOnlySpan<int> varyingSlopes) { }
         public static Covary.Numerics.Regression.MixedEffectsRegression Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y, System.ReadOnlySpan<string> groups, System.ReadOnlySpan<int> varyingSlopes) { }
     }
@@ -1314,8 +1389,8 @@ namespace Covary.Numerics.Regression
         public double Predict(System.ReadOnlySpan<double> x) { }
         public double Predict(double x) { }
         public double StandardErrorOfSlope(int input) { }
-        public Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.IContinuousDistribution> TestSlope(int input) { }
-        public Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.IContinuousDistribution> TestSlopes(System.Range inputs) { }
+        public Covary.Numerics.HypothesisTests.HypothesisTestResult<Covary.Numerics.Distributions.IContinuousDistribution> TestSlope(int input) { }
+        public Covary.Numerics.HypothesisTests.HypothesisTestResult<Covary.Numerics.Distributions.IContinuousDistribution> TestSlopes(System.Range inputs) { }
         public static Covary.Numerics.Regression.PoissonRegression Fit(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<int> y) { }
         public static Covary.Numerics.Regression.PoissonRegression Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<int> y) { }
         public static Covary.Numerics.Regression.PoissonRegression Fit(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<int> y, System.ReadOnlySpan<double> exposures) { }
@@ -1531,62 +1606,6 @@ namespace Covary.Numerics.Statistics
         public double Density(double x) { }
         public static Covary.Numerics.Statistics.DensityEstimate Fit(System.ReadOnlySpan<double> values, double? bandwidth = default) { }
     }
-    public readonly struct EffectSize : System.IEquatable<Covary.Numerics.Statistics.EffectSize>
-    {
-        public EffectSize(double Value, Covary.Numerics.Statistics.ConfidenceInterval Interval) { }
-        public Covary.Numerics.Statistics.ConfidenceInterval Interval { get; init; }
-        public double Value { get; init; }
-        public static Covary.Numerics.Statistics.EffectSize CohensD(System.ReadOnlySpan<double> first, System.ReadOnlySpan<double> second, double confidence) { }
-    }
-    public readonly struct GroupComparison : System.IEquatable<Covary.Numerics.Statistics.GroupComparison>
-    {
-        public GroupComparison(int First, int Second, double Difference, Covary.Numerics.Statistics.ConfidenceInterval Interval, double PValue) { }
-        public double Difference { get; init; }
-        public int First { get; init; }
-        public Covary.Numerics.Statistics.ConfidenceInterval Interval { get; init; }
-        public double PValue { get; init; }
-        public int Second { get; init; }
-    }
-    public static class HypothesisTest
-    {
-        public static Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.ChiSquared> ChiSquaredGoodnessOfFit(System.ReadOnlySpan<int> observed, System.ReadOnlySpan<double> expected, int estimatedParameters = 0) { }
-        public static Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.ChiSquared> ChiSquaredIndependence(Covary.Numerics.LinearAlgebra.Matrix<int> table) { }
-        public static Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.Hypergeometric> FisherExact(Covary.Numerics.LinearAlgebra.Matrix<int> table) { }
-        public static Covary.Numerics.Statistics.GroupComparison[] GamesHowell(System.ReadOnlySpan<double[]> groups, double confidence) { }
-        public static Covary.Numerics.Statistics.HypothesisTestResult Grubbs(System.ReadOnlySpan<double> values) { }
-        public static Covary.Numerics.Statistics.NonparametricTestResult Kendall(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y, System.Random random, int shuffles = 9999, Covary.Numerics.Statistics.PValueMethod? method = default) { }
-        public static Covary.Numerics.Statistics.NonparametricTestResult KolmogorovSmirnov(System.ReadOnlySpan<double> first, System.ReadOnlySpan<double> second, Covary.Numerics.Statistics.PValueMethod? method = default) { }
-        public static Covary.Numerics.Statistics.NonparametricTestResult KolmogorovSmirnov(System.ReadOnlySpan<double> values, System.Func<double, double> cumulativeProbability, Covary.Numerics.Statistics.PValueMethod? method = default) { }
-        public static Covary.Numerics.Statistics.HypothesisTestResult KolmogorovSmirnov(System.ReadOnlySpan<double> values, System.Func<System.ReadOnlySpan<double>, Covary.Numerics.Distributions.IContinuousDistribution> fit, System.Random random, int draws = 9999) { }
-        public static Covary.Numerics.Statistics.HypothesisTestResult KruskalWallis(System.ReadOnlySpan<double[]> groups, System.Random random, int shuffles = 9999) { }
-        public static Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.FisherF> Levene(System.ReadOnlySpan<double[]> groups) { }
-        public static Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.ChiSquared> LjungBox(System.ReadOnlySpan<double> values, int lags) { }
-        public static Covary.Numerics.Statistics.NonparametricTestResult MannWhitney(System.ReadOnlySpan<double> first, System.ReadOnlySpan<double> second, Covary.Numerics.Statistics.PValueMethod? method = default) { }
-        public static Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.Binomial> McNemar(int yesThenNo, int noThenYes) { }
-        public static Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.StudentT> OneSampleT(System.ReadOnlySpan<double> values, double mean) { }
-        public static Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.ChiSquared> OneSampleVariance(System.ReadOnlySpan<double> values, double variance) { }
-        public static Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.FisherF> OneWayAnova(System.ReadOnlySpan<double[]> groups) { }
-        public static Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.StudentT> PairedT(System.ReadOnlySpan<double> first, System.ReadOnlySpan<double> second) { }
-        public static Covary.Numerics.Statistics.HypothesisTestResult Permutation(System.ReadOnlySpan<double> first, System.ReadOnlySpan<double> second, System.Random random, int shuffles = 9999) { }
-        public static Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.StudentT> PooledT(System.ReadOnlySpan<double> first, System.ReadOnlySpan<double> second) { }
-        public static Covary.Numerics.Statistics.HypothesisTestResult ShapiroWilk(System.ReadOnlySpan<double> values, System.Random random, int draws = 9999) { }
-        public static Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.Binomial> Sign(System.ReadOnlySpan<double> first, System.ReadOnlySpan<double> second) { }
-        public static Covary.Numerics.Statistics.GroupComparison[] Tukey(System.ReadOnlySpan<double[]> groups, double confidence) { }
-        public static Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.FisherF> WelchAnova(System.ReadOnlySpan<double[]> groups) { }
-        public static Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.StudentT> WelchT(System.ReadOnlySpan<double> first, System.ReadOnlySpan<double> second) { }
-        public static Covary.Numerics.Statistics.NonparametricTestResult WilcoxonSignedRank(System.ReadOnlySpan<double> first, System.ReadOnlySpan<double> second, Covary.Numerics.Statistics.PValueMethod? method = default) { }
-    }
-    public class HypothesisTestResult : System.IEquatable<Covary.Numerics.Statistics.HypothesisTestResult>
-    {
-        public HypothesisTestResult(double Statistic, double PValue) { }
-        public double PValue { get; init; }
-        public double Statistic { get; init; }
-    }
-    public sealed class HypothesisTestResult<TDistribution> : Covary.Numerics.Statistics.HypothesisTestResult, System.IEquatable<Covary.Numerics.Statistics.HypothesisTestResult<TDistribution>>
-    {
-        public HypothesisTestResult(double Statistic, double PValue, TDistribution NullDistribution) { }
-        public TDistribution NullDistribution { get; init; }
-    }
     public sealed class Inputs<T>
     {
         public Inputs(System.Collections.Generic.IReadOnlyList<T> records) { }
@@ -1603,22 +1622,6 @@ namespace Covary.Numerics.Statistics
                 "Kept",
                 "Skipped"})]
         public static System.ValueTuple<T[], T[]> SkipMissing<T>(this System.Collections.Generic.IEnumerable<T> records, System.Func<T, object?> value, [System.Runtime.CompilerServices.ParamCollection] [System.Runtime.CompilerServices.ScopedRef] System.ReadOnlySpan<System.Func<T, object?>> more) { }
-    }
-    public static class MultipleTesting
-    {
-        public static double[] BenjaminiHochberg(System.ReadOnlySpan<double> pValues) { }
-        public static double[] Holm(System.ReadOnlySpan<double> pValues) { }
-    }
-    public sealed class NonparametricTestResult : Covary.Numerics.Statistics.HypothesisTestResult, System.IEquatable<Covary.Numerics.Statistics.NonparametricTestResult>
-    {
-        public NonparametricTestResult(double Statistic, double PValue, Covary.Numerics.Statistics.PValueMethod Method) { }
-        public Covary.Numerics.Statistics.PValueMethod Method { get; init; }
-    }
-    public enum PValueMethod
-    {
-        Exact = 0,
-        Asymptotic = 1,
-        Permutation = 2,
     }
     public readonly struct PredictionInterval : System.IEquatable<Covary.Numerics.Statistics.PredictionInterval>
     {

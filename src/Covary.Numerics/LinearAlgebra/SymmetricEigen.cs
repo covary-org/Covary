@@ -1,6 +1,6 @@
 using System.Numerics;
-using static Covary.Numerics.LinearAlgebra.AxisDirection;
-using static Covary.Numerics.LinearAlgebra.JacobiRotations;
+using static Covary.Numerics.LinearAlgebra.Factorizations.AxisDirection;
+using static Covary.Numerics.LinearAlgebra.Factorizations.JacobiRotations;
 using static Covary.Numerics.LinearAlgebra.MatrixChecks;
 
 namespace Covary.Numerics.LinearAlgebra;

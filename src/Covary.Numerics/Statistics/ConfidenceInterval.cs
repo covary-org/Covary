@@ -1,4 +1,6 @@
 using Covary.Numerics.Distributions;
+using Covary.Numerics.HypothesisTests;
+using static Covary.Numerics.Statistics.TwoMeans;
 using static Covary.Numerics.ValueChecks;
 
 namespace Covary.Numerics.Statistics;
@@ -65,12 +67,11 @@ public readonly record struct ConfidenceInterval(double Lower, double Upper, dou
         ReadOnlySpan<double> first, ReadOnlySpan<double> second, double confidence)
     {
         CheckInsideZeroToOne(confidence, nameof(confidence));
-        HypothesisTest.CheckGroups(first, second);
+        CheckGroups(first, second);
 
-        var (standardError, degreesOfFreedom) = HypothesisTest.WelchError(first, second);
+        var (standardError, degreesOfFreedom) = WelchError(first, second);
 
-        return Around(
-            HypothesisTest.DifferenceOfMeans(first, second), standardError, degreesOfFreedom, confidence);
+        return Around(DifferenceOfMeans(first, second), standardError, degreesOfFreedom, confidence);
     }
 
     /// <summary>
