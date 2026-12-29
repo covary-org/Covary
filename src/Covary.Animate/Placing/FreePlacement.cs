@@ -12,6 +12,9 @@ namespace Covary.Animate.Placing;
 /// </summary>
 internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point center) : Placement
 {
+    // about a pixel, in units of the scene
+    private const double LargestJump = 0.01;
+
     private readonly Track<Point> _center =
         properties.Add(nameof(Center), center, Point.Lerp, Point.CheckFlat);
 
@@ -178,6 +181,36 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     }
 
     public void MoveTo(Point center, Timing timing) => properties.Change(() => SetCenter(center), timing);
+
+    /// <summary>
+    /// Takes its middle along a path, which gives a point of the canvas for each fraction. Throws if it is not at the
+    /// beginning of that.
+    /// </summary>
+    public void MoveAlong(Func<double, Point> path, Timing timing)
+    {
+        Attachment.KeepStillForFixedPlace(timing);
+        var clock = canvas.Stage.Clock;
+        var from = clock.Hold(timing, () =>
+        {
+            Attachment.CheckIsNotKept();
+
+            return Center;
+        });
+        var start = clock.At(timing.Start, () => path(0));
+        if ((start - from).Length * canvas.Unit > LargestJump)
+        {
+            throw new InvalidOperationException(string.Create(
+                CultureInfo.InvariantCulture,
+                $"The path starts at ({start.X:0.##}, {start.Y:0.##}), but at {timing.Start} the thing that goes along "
+                + $"it is at ({from.X:0.##}, {from.Y:0.##}), so it would jump. Put it there first"));
+        }
+
+        _center.Change(
+            (_, fraction, time) => clock.At(time, () => MapBack(path(fraction)) - MiddleFromOrigin), timing);
+
+        // the path can go by things that are still told to move before the end
+        canvas.Stage.Expectations.CheckWhenReached(timing.End, _center.Refresh);
+    }
 
     public void MoveBy(Point offset, Timing timing)
     {

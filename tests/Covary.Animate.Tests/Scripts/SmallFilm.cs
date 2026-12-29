@@ -47,12 +47,13 @@ internal sealed partial record SmallFilm(
         var count = scene.Text((-7, 3), () => new string('0', (int)Math.Abs(x)), anchor: Side.Left);
         var saying = plane.Text((0, 1), "two words", anchor: Side.Right);
         var part = saying["two"];
+        var trail = scene.Trail(dot);
         var tied = scene.Rectangle((0, 0), 0.6, 0.3).Bind(it => it.Center = (x, spot.Center.Y));
         var pair = scene.Group(tied, scene.Dot((3, 3)));
         var ray = scene.Segment((5, 0), (6, 0)).Bind(it => it.To = tied.Center);
         var spare = scene.Group(scene.Text((5, 2), "words"), scene.Rectangle((5, 0), 2, 1), scene.Dot((6, 1)));
         var bend = scene.Curve([(2, 3), (3, 4), (4, 3)]);
-        scene.Add(plane, onPlane, saying, dot, spot, outer, live, below, line, note, count, pair, ray, bend);
+        scene.Add(plane, onPlane, saying, dot, spot, outer, live, below, line, note, count, pair, ray, bend, trail);
         scene.Add(scene.Arrow(dot, spot), scene.Rectangle([word, spot], margin: 0.1));
         scene.Add(scene.Arrow(tied, live));
 
@@ -60,7 +61,7 @@ internal sealed partial record SmallFilm(
             scene, x, plane, line, box, hidden, note, saying, ray, spare, bend,
             [
                 dot, spot, label, circle, word, box, inner, outer, plane, onPlane, live, below, line, note, saying, part,
-                count, tied, pair, bend, ray,
+                trail, count, tied, pair, bend, ray,
             ]);
     });
 
@@ -101,6 +102,10 @@ internal sealed partial record SmallFilm(
         new((film, it, other, to, by) => it.Change(drawable => drawable.Scale *= by)),
         new((film, it, other, to, by) => it.Change(drawable => drawable.Angle = other.Angle + by)),
         new((film, it, other, to, by) => it.Change(drawable => drawable.Layer = 1)),
+        new((film, it, other, to, by) => Animation.InTurn(
+            it.MoveTo(to), it.MoveAlong(t => to + (t, by * t)))),
+        new((film, it, other, to, by) => Animation.InTurn(
+            it.Change(drawable => drawable.Center = other.Center), it.MoveAlong(t => other.Center + (t, by * t)))),
         new((film, it, other, to, by) => film.Saying.Change(saying => saying.Size = by)),
     ];
 

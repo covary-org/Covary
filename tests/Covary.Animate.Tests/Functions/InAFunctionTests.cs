@@ -23,6 +23,7 @@ public class InAFunctionTests
     private readonly Polygon _polygon;
     private readonly Text _text;
     private readonly Part _part;
+    private readonly Trail _trail;
     private readonly Plane _plane;
     private readonly Live _live;
     private readonly Group _group;
@@ -44,6 +45,7 @@ public class InAFunctionTests
         _polygon = _scene.Polygon([(0, 0), (1, 1), (2, 0)]);
         _text = _scene.Text((0, 0), "a");
         _part = _scene.Text((0, 3), "some words")["words"];
+        _trail = _scene.Trail(() => (0, 0));
         _plane = _scene.Plane(x: (-1, 1), y: (-1, 1));
         _live = _scene.Live(() => _scene.Dot((0, 0)));
         _group = _scene.Group(_circle, _rectangle);
@@ -58,7 +60,7 @@ public class InAFunctionTests
     private IEnumerable<object> All =>
     [
         _scene, _scene.Camera, _number, _dot, _segment, _arrow, _curve, _circle, _rectangle, _polygon, _text, _plane,
-        _live, _group, _part,
+        _live, _group, _part, _trail,
     ];
 
     /// <summary>One call for each method that makes something or reads a value.</summary>
@@ -95,6 +97,7 @@ public class InAFunctionTests
         ("CanvasExtensions.Text", () => _scene.Text((0, 0), () => "a")),
         ("CanvasExtensions.Group", () => _scene.Group(_scene.Dot((0, 0)))),
         ("CanvasExtensions.Group", () => _scene.Group<Drawable>(_scene.Dot((0, 0)))),
+        ("PathExtensions.Arc", () => _scene.Arc((0, 0), 1, 0, 1)),
         ("LayoutExtensions.Row", () => _scene.Row((1, 0), [_scene.Dot((0, 0)), _scene.Dot((0, 0))])),
         ("LayoutExtensions.Column", () => _scene.Column((1, 0), [_scene.Dot((0, 0)), _scene.Dot((0, 0))])),
         ("LayoutExtensions.Table", () => _scene.Table((1, 0), [[_scene.Dot((0, 0)), _scene.Dot((0, 0))]])),
@@ -136,6 +139,7 @@ public class InAFunctionTests
         ("Drawable.MoveTo", () => _dot.MoveTo((0, 0))),
         ("Drawable.MoveBy", () => _dot.MoveBy((0, 0))),
         ("Drawable.MoveBy", () => _scene.Dot((0, 0)).MoveBy((0, 0))),
+        ("Drawable.MoveAlong", () => _dot.MoveAlong(t => (t, 0))),
         ("Drawable.Rotate", () => _dot.Rotate(1)),
         ("Drawable.ScaleBy", () => _dot.ScaleBy(2)),
         ("Drawable.Pulse", () => _dot.Pulse()),
@@ -160,6 +164,8 @@ public class InAFunctionTests
         ("DrawableExtensions.OnLayer", () => _dot.OnLayer(2)),
         ("CanvasExtensions.Group", () => _scene.Group(_hidden)),
         ("CanvasExtensions.Group", () => _scene.Group(_scene.Dot((0, 0)), _hidden)),
+        ("PathExtensions.Trail", () => _scene.Trail(_dot)),
+        ("PathExtensions.Trail", () => _scene.Trail(() => _dot.Center)),
         ("LayoutExtensions.Row", () => _scene.Row((1, 0), [_hidden])),
         ("LayoutExtensions.Column", () => _scene.Column((1, 0), [_hidden])),
         ("LayoutExtensions.Table", () => _scene.Table((1, 0), [[_hidden]])),

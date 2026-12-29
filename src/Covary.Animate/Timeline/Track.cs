@@ -117,13 +117,26 @@ internal sealed class Track<T>(
     /// </summary>
     /// <param name="change">Gives the value from the one at the start, and the fraction of the change so far.</param>
     /// <param name="timing">When it happens.</param>
-    public void Change(Func<T, double, T> change, Timing timing) => Insert(new Step(_initial, change, timing));
+    public void Change(Func<T, double, T> change, Timing timing) =>
+        Insert(new Step(_initial, (from, fraction, _) => change(from, fraction), timing));
+
+    /// <summary>
+    /// Changes by a function that also goes by what else is on the scene, at the time that it gets. Afterwards the
+    /// property has the value of the end.
+    /// </summary>
+    public void Change(Func<T, double, Moment, T> change, Timing timing) => Insert(new Step(_initial, change, timing));
+
+    /// <summary>
+    /// Works out again what each step starts from. For a change that goes by other things, once those can no longer be
+    /// told to change before its end.
+    /// </summary>
+    public void Refresh() => RefreshFrom(0);
 
     public void Bind(Binding binding)
     {
         if (!binding.Sets(this)) return;
 
-        Insert(new Step(_initial, (from, _) => from, Timing.Since(binding.Start), binding));
+        Insert(new Step(_initial, (from, _, _) => from, Timing.Since(binding.Start), binding));
         owner?.NoteSet(name);
     }
 
@@ -158,9 +171,14 @@ internal sealed class Track<T>(
             throw Overlap(after, step);
 
         _steps.Insert(place, step);
+        RefreshFrom(place);
+        clock.NoteChange();
+    }
+
+    private void RefreshFrom(int place)
+    {
         for (var i = place; i < _steps.Count; i++)
             _steps[i] = _steps[i] with { From = i == 0 ? _initial : _steps[i - 1].Last };
-        clock.NoteChange();
     }
 
     /// <summary>
@@ -266,10 +284,11 @@ internal sealed class Track<T>(
     /// A change from a value to others, or a binding, before which the property had that value. What comes after a
     /// binding is the jump that ends it, and that does not go by what was before.
     /// </summary>
-    private sealed record Step(T From, Func<T, double, T> Change, Timing Timing, Binding? Binding = null)
+    private sealed record Step(T From, Func<T, double, Moment, T> Change, Timing Timing, Binding? Binding = null)
     {
         public T Last => At(Timing.End);
 
-        public T At(Moment time) => Change(From, Timing.FractionAt(time));
+        public T At(Moment time) =>
+            Change(From, Timing.FractionAt(time), time < Timing.End ? time : Timing.End);
     }
 }

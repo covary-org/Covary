@@ -232,6 +232,27 @@ public abstract class Drawable
     }
 
     /// <summary>
+    /// Takes its middle along a path, from path(0), where it has to be already, to path(1). It can be the line of a
+    /// curve, <c>train.MoveAlong(route.At)</c>, or any function: <c>t => sun.Center + Point.Polar(3, Math.Tau * t)</c>.
+    /// </summary>
+    /// <remarks>
+    /// The rules of <see cref="Scene.Live"/> hold for the function. Throws if its group changes at the same time, as
+    /// MoveTo does. With <see cref="Easing.Linear"/> it goes at the same speed all along a curve.
+    /// </remarks>
+    public Animation MoveAlong(Func<double, Point> path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        var placement = Placement.Free;
+
+        return MakeChange(nameof(MoveAlong), timing =>
+        {
+            var function = new PathFunction(path, this, timing);
+            placement.MoveAlong(function.At, timing);
+            Stage.Animator.AfterPlay(() => Stage.Functions.Add(function));
+        });
+    }
+
+    /// <summary>
     /// Turns it anticlockwise by an angle in radians. Without a point it is about its middle or, for words with an
     /// anchor, about that side, and only then can it move at the same time.
     /// </summary>
