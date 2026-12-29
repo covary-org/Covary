@@ -143,5 +143,15 @@ internal sealed record Silhouette(IReadOnlyList<Outline> Parts, Box Box, Similar
 /// <param name="Gaps">How far the gaps between dashes are open: 1 for a dashed line, and 0 for a full one.</param>
 internal readonly record struct Stroke(SceneColor Color, double Width, double Gaps = 0)
 {
+    // for a line of width 1, so that a thick one is seen to be dashed as well
+    private const double DashPerWidth = 3.5;
+    private const double GapPerWidth = 2.5;
+
+    /// <summary>How long each dash is, if there are gaps. In the same unit as the width.</summary>
+    public double DashLength => DashPerWidth * Width;
+
+    /// <summary>How long the gap after each dash is. In the same unit as the width.</summary>
+    public double GapLength => Gaps * GapPerWidth * Width;
+
     public Stroke WithOpacity(Func<double, double> change) => this with { Color = Color.WithOpacity(change) };
 }

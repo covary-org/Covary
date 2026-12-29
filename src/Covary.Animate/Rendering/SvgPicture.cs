@@ -8,10 +8,6 @@ namespace Covary.Animate.Rendering;
 /// <summary>Writes the pieces of a picture as SVG, in the order they are given.</summary>
 internal sealed class SvgPicture
 {
-    // for a line of width 1, so that a thick one is seen to be dashed as well
-    private const double DashLength = 3.5;
-    private const double DashGap = 2.5;
-
     private readonly SvgWriter _svg;
     private readonly Picture _picture;
 
@@ -153,12 +149,8 @@ internal sealed class SvgPicture
     private static (string, string)[] Opacity(string name, double opacity) =>
         opacity == 1 ? [] : [(name, opacity.ToString("0.####", CultureInfo.InvariantCulture))];
 
-    private (string, string) Dashes(Stroke stroke)
-    {
-        var width = ToPixels(stroke.Width);
-
-        return ("stroke-dasharray", $"{Number(DashLength * width)} {Number(stroke.Gaps * DashGap * width)}");
-    }
+    private (string, string) Dashes(Stroke stroke) =>
+        ("stroke-dasharray", $"{Number(ToPixels(stroke.DashLength))} {Number(ToPixels(stroke.GapLength))}");
 
     private static string Path(IReadOnlyList<Point> pixels) =>
         "M" + string.Join("L", pixels.Select(Pair));
@@ -175,12 +167,9 @@ internal sealed class SvgPicture
 
     private Point[] ToPixels(IReadOnlyList<Point> points) => [.. points.Select(ToPixels)];
 
-    // the scene has (0, 0) in the middle and y going up, and SVG has it at the top left and y going down
-    private Point ToPixels(Point point) => new(
-        _picture.Width / 2.0 + _picture.PixelsPerUnit * point.X,
-        _picture.Height / 2.0 - _picture.PixelsPerUnit * point.Y);
+    private Point ToPixels(Point point) => _picture.ToPixels(point);
 
-    private double ToPixels(double lineWidth) => lineWidth * _picture.Height / 1080;
+    private double ToPixels(double lineWidth) => _picture.ToPixels(lineWidth);
 
     private static string Number(double value) => SvgWriter.Number(value);
 }
