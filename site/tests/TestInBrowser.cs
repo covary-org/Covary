@@ -1,7 +1,9 @@
-// Opens the finished site in Chrome, and tests what only a browser shows. Chrome must be installed.
+// Opens the finished site in Chrome, and tests what only a browser shows. Chrome must be installed. So does the page in
+// which Covary.Animate shows a film, as this has all that it takes.
 // From the top folder, with the site in the folder out: dotnet run site/tests/TestInBrowser.cs out
 // Two properties are false, because the test packages of this folder would each add a program of their own.
 #:sdk Microsoft.NET.Sdk.Web
+#:project ../../src/Covary.Animate
 #:property EnableDefaultContentItems=false
 #:property EnableDefaultRunWorkingDirectory=false
 #:property GenerateProgramFile=false
@@ -11,7 +13,18 @@ using System.Diagnostics;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json.Nodes;
+using Covary.Animate;
 using Microsoft.Extensions.FileProviders;
+
+// the test of the preview starts this program again with a film to show, which ends when it is stopped
+if (args is ["film", var seconds])
+{
+    var scene = new Scene();
+    var dot = scene.Dot((-4, 0));
+    scene.Add(dot);
+    scene.Play(dot.MoveTo((4, 0)).Over(int.Parse(seconds)).With(Easing.Linear));
+    scene.Preview();
+}
 
 const string Lesson = "/probability/binomial-distribution/";
 var folder = Path.GetFullPath(args[0]);
@@ -57,6 +70,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("The tree stays still between the pages of a package, and shows the link to each", TreeStaysStill),
     ("The tree is drawn once and does not move, even if a script or a font comes late", TreeIsReadyAtOnce),
     ("The examples switch to F#, and the next page starts with it", ExamplesSwitch),
+    ("A film plays, can be dragged, and gives way to a new one at the same second", Film),
 };
 
 // the site as it is published has no lessons for now, and so no sliders
@@ -292,6 +306,75 @@ async Task ExamplesSwitch()
         ".querySelector('[data-language=fsharp]').textContent");
 }
 
+async Task Film()
+{
+    // the dot goes from x = -4 to 4, which is from 480 to 1440 of 1920 pixels
+    const string Page = """
+        const dot = () => Number(document.querySelector("#picture circle")?.getAttribute("cx"));
+        const isPlaying = () => document.getElementById("play").ariaLabel === "Pause";
+        const slider = document.getElementById("bar");
+        const press = () => document.getElementById("play").click();
+        """;
+    var site = chrome.Site;
+    var (film, address) = await StartFilm(seconds: 1);
+    try
+    {
+        chrome.Site = address;
+        await chrome.Open("/");
+        await chrome.Run(Page);
+        await chrome.Expect("dot() === 480 && !isPlaying()");
+
+        await chrome.Run("press()");
+        await chrome.Expect("dot() > 480 && dot() < 1440 && isPlaying()");
+        await chrome.Expect("dot() === 1440 && !isPlaying() && slider.valueAsNumber === 1");
+
+        // at the end it starts again
+        await chrome.Run("press()");
+        await chrome.Expect("dot() < 1440 && isPlaying()");
+        await chrome.Run("if (isPlaying()) press()");
+
+        await chrome.Run("""
+            slider.value = 0.5;
+            slider.dispatchEvent(new Event("input"));
+            slider.dispatchEvent(new Event("change"));
+            """);
+        await chrome.Expect("dot() === 960 && !isPlaying()");
+
+        await Stop(film);
+        await chrome.Expect("document.getElementById('words').textContent.includes('It is not running')");
+
+        // the same program has the same address. After half a second of two, the dot is a quarter of the way
+        (film, _) = await StartFilm(seconds: 2);
+        await chrome.Expect("dot() === 720 && slider.max === '2' && slider.valueAsNumber === 0.5");
+        await chrome.Expect("document.getElementById('words').textContent === ''");
+        chrome.Errors.Clear(); // the page asked while nothing was there
+    }
+    finally
+    {
+        await Stop(film);
+        chrome.Site = site;
+    }
+
+    static async Task Stop(Process film)
+    {
+        film.Kill();
+        await film.WaitForExitAsync();
+    }
+}
+
+static async Task<(Process Film, string Address)> StartFilm(int seconds)
+{
+    var film = Process.Start(new ProcessStartInfo(Environment.ProcessPath!, ["film", $"{seconds}"])
+    {
+        RedirectStandardOutput = true,
+    })!;
+
+    // The film is at http://127.0.0.1:20123/ until you press Ctrl+C
+    var line = await film.StandardOutput.ReadLineAsync() ?? throw new InvalidOperationException("The film stopped");
+
+    return (film, line.Split(' ')[4].TrimEnd('/'));
+}
+
 async Task OpenLesson()
 {
     await chrome.Open(Lesson);
@@ -308,10 +391,13 @@ Task Move(string value) => chrome.Run($"slider.value = {value}; slider.dispatchE
 // ----- Chrome -----
 
 /// <summary>A page in Chrome, driven through the DevTools protocol, which sends JSON over a web socket.</summary>
-sealed class Chrome(Process process, string profile, ClientWebSocket socket, string site) : IAsyncDisposable
+sealed class Chrome(Process process, string profile, ClientWebSocket socket) : IAsyncDisposable
 {
     private int _lastId;
     private string _address = "";
+
+    /// <summary>The server that the pages come from, and the only one that they may ask.</summary>
+    public required string Site { get; set; }
 
     /// <summary>What went wrong on the pages so far: errors, and requests to another server.</summary>
     public List<string> Errors { get; } = [];
@@ -343,7 +429,7 @@ sealed class Chrome(Process process, string profile, ClientWebSocket socket, str
         var socket = new ClientWebSocket();
         await socket.ConnectAsync(new Uri((string)page["webSocketDebuggerUrl"]!), default);
 
-        var chrome = new Chrome(process, profile, socket, site);
+        var chrome = new Chrome(process, profile, socket) { Site = site };
         foreach (var domain in new[] { "Page", "Runtime", "Log", "Network" }) await chrome.Send($"{domain}.enable");
         return chrome;
     }
@@ -388,7 +474,7 @@ sealed class Chrome(Process process, string profile, ClientWebSocket socket, str
     public async Task Open(string address)
     {
         _address = address;
-        await Send("Page.navigate", new() { ["url"] = site + address });
+        await Send("Page.navigate", new() { ["url"] = Site + address });
         await Expect("document.readyState === 'complete'");
         await Run("document.body.offsetWidth; document.fonts.ready.then(() => { })");
     }
@@ -437,7 +523,7 @@ sealed class Chrome(Process process, string profile, ClientWebSocket socket, str
 
         if (happened != "Network.requestWillBeSent") return;
         var address = (string)details!["request"]!["url"]!;
-        if (address.StartsWith("http") && !address.StartsWith(site)) Errors.Add($"Asks another server: {address}");
+        if (address.StartsWith("http") && !address.StartsWith(Site)) Errors.Add($"Asks another server: {address}");
     }
 
     public async ValueTask DisposeAsync()
