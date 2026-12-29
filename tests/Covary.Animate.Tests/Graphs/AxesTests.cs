@@ -138,7 +138,37 @@ public class AxesTests
 
         Near.Equal([(-6.5, 0), (6.5, 0)], Pieces<Line>()[0].Points);
         Near.Equal([(0, -3.5), (0, 3.5)], Pieces<Line>()[1].Points);
-        Assert.Equal(["\u22122", "\u22121", "1", "2", "\u22121.0", "\u22120.5", "0.5", "1.0", "x"], WordsAt(0));
+        Assert.Equal(["x", "\u22122", "\u22121", "1", "2", "\u22121.0", "\u22120.5", "0.5", "1.0"], WordsAt(0));
+    }
+
+    [Fact]
+    public void Numbers_BesideAnAxisInTheMiddle_AreInFrontOfWhatIsOnTheAxes()
+    {
+        var axes = _scene.Axes(x: (-2, 2), y: (0, 1));
+        var graph = axes.Function(x => 0.5, Red);
+        var above = axes.Dot((1, 0.5)).OnLayer(1);
+        _scene.Add(axes, graph, above, _scene.Dot((0, 0), Blue));
+
+        // those of x are below the lower edge, where nothing is in the way
+        var order = _scene.PictureAt(0).Pieces.Select(piece => piece switch
+        {
+            Silhouette number => number.Words!,
+            Area plate => plate.Fill.Equals(Background) ? "plate" : "?",
+            Line { Points.Count: > 2 } => "graph",
+            Disc disc => disc.Color.Equals(Blue) ? "over the axes" : "on layer 1",
+            _ => "line",
+        }).Where(it => it != "line");
+
+        Assert.Equal(
+        [
+            "\u22122", "\u22121", "0", "1", "2", "graph",
+            "plate", "0.2", "plate", "0.4", "plate", "0.6", "plate", "0.8", "plate", "1.0",
+            "over the axes", "on layer 1",
+        ], order);
+
+        var (box, number) = (Box.Around(Pieces<Area>()[0].Extent), Box.Around(Pieces<Silhouette>()[5].Extent));
+        Near.Equal(number.Center, box.Center);
+        Assert.Equal(number.Width, box.Width, 1e-12); // and the line around it is wider
     }
 
     [Theory]

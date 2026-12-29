@@ -32,6 +32,12 @@ internal sealed record Ruler(
     private const double SmallestGap = 0.3;
     private const double SmallestLineHeight = 1.3;
 
+    // of the line around the plate behind a number, in 1080ths of the picture's height. Half of it sticks out
+    private const double PlateLineWidth = 12;
+
+    // a capital letter and a digit are that high in a line of 1
+    private const double DigitPerLine = 0.6;
+
     // every second number, or fifth, can still be counted on from in the head
     private static readonly int[] Steps = [1, 2, 5, 10, 20];
 
@@ -44,6 +50,8 @@ internal sealed record Ruler(
 
     private int NumberFamily => IsVertical ? 3 : 4;
 
+    private int PlateFamily => IsVertical ? 5 : 6;
+
     /// <summary>The line from end to end.</summary>
     public Piece Line => LineBetween(PointAt(0, 0), PointAt(1, 0));
 
@@ -54,11 +62,13 @@ internal sealed record Ruler(
 
     /// <summary>
     /// A number at each mark, below the line or to the left of it. If they are too close to each other, some are left
-    /// out, and so is the one where the axes cross.
+    /// out, and so is the one where the axes cross. If a graph can run through them, they are in front of it, and each
+    /// is on a plate.
     /// </summary>
     public IEnumerable<Piece> Numbers(double crossing) => Limits.FindMarks(FindStep)
         .Where(it => !IsCrossed || Math.Abs(it.Tick.Value - crossing) > 1e-9 * Limits.Width)
-        .Select(it => NumberAt(it.Tick).Faded(it.Opacity));
+        .SelectMany(it => (IsCrossed ? PutInFront(NumberAt(it.Tick)) : [NumberAt(it.Tick)])
+            .Select(piece => piece.Faded(it.Opacity)));
 
     /// <summary>A name at 0, 1, 2 and so on, below a line that is that far from the middle.</summary>
     public IEnumerable<Piece> Names(IReadOnlyList<string> names, double level) => names.Index()
@@ -102,6 +112,21 @@ internal sealed record Ruler(
         NumberSize,
         IsVertical ? Side.Right : Side.Above,
         NumberFamily);
+
+    /// <summary>
+    /// A number with a plate in the colour of the background behind it, so that it can be read over a graph or a bar.
+    /// </summary>
+    private Piece[] PutInFront(Silhouette number)
+    {
+        // the line around it makes the corners round, and it is no larger than the room of the number without that
+        var box = Box.Around(number.Extent);
+        var center = box.Center;
+        var (x, y) = (box.Width / 2, DigitPerLine * box.Height / 2);
+        Point[] corners = [center + (-x, -y), center + (x, -y), center + (x, y), center + (-x, y)];
+        var plate = new Area(corners, SceneColor.Background, new Stroke(SceneColor.Background, PlateLineWidth));
+
+        return [plate with { Family = PlateFamily, IsInFront = true }, number with { IsInFront = true }];
+    }
 
     /// <summary>1 if there is room for all numbers, 2 if only for every second one, and so on.</summary>
     private int FindStep(Limits home, Tick[] ticks)

@@ -33,6 +33,7 @@ internal static class SceneDrawing
     private static IEnumerable<Layered> FindLayered(IEnumerable<Drawable> drawables)
     {
         var changes = new HashSet<Transformation>();
+        var inFront = new List<Layered>();
         foreach (var drawable in drawables)
         {
             // what turns into something else is drawn as that from the start on, even if that cannot be seen yet
@@ -47,12 +48,23 @@ internal static class SceneDrawing
             {
                 foreach (var part in drawable.Contents.Parts)
                 {
-                    yield return new Layered(
-                        part.Surroundings.LayerOnScene, appearance.Arrival.Place, DrawPart(part, appearance));
+                    var (layer, rank) = (part.Surroundings.LayerOnScene, appearance.Arrival.Place);
+                    var pieces = DrawPart(part, appearance).ToLookup(piece => piece.IsInFront);
+                    yield return new Layered(layer, rank, pieces[false]);
+                    if (pieces.Contains(true))
+                        inFront.Add(new Layered(layer, FindTopOn(part, layer, drawables) ?? rank, pieces[true]));
                 }
             }
         }
+
+        // of two with the same rank, the one that comes later here is in front
+        foreach (var it in inFront) yield return it;
     }
+
+    /// <summary>The place of whatever is furthest to the front among all that is on a thing in its layer.</summary>
+    private static Rank? FindTopOn(Drawable canvas, int layer, IEnumerable<Drawable> drawables) => drawables
+        .Where(it => it.Surroundings.Carriers.Contains(canvas) && it.Surroundings.LayerOnScene == layer)
+        .Max(it => it.Presence.Now.Arrival.Place);
 
     private static IEnumerable<Piece> DrawPart(Drawable part, Appearance appearance) =>
         Finish(part, FindPieces(part, appearance), appearance);
@@ -89,6 +101,12 @@ internal static class SceneDrawing
             ? Similarity.ScaleAbout(root.GrowsFrom, appearance.Grown)
             : Similarity.Identity;
 
+        foreach (var it in drawable.Surroundings.Carriers)
+        {
+            if (it.Placement is FreePlacement { Attachment.Beside: { IsLabel: true } place })
+                size = Similarity.MoveBy(place.OffsetWhileDrawn).After(size);
+        }
+
         foreach (var carrier in drawable.Surroundings.Carriers.Where(carrier => carrier.Swelling != 1))
             size = Similarity.ScaleAbout(carrier.Placement.CenterOnScene, carrier.Swelling).After(size);
 
@@ -101,12 +119,6 @@ internal static class SceneDrawing
     {
         { Opacity: 0 } => false,
         Line line => line.Points.Any(p => p != line.Points[0]),
-        foreach (var it in drawable.Surroundings.Carriers)
-        {
-            if (it.Placement is FreePlacement { Attachment.Beside: { IsLabel: true } place })
-                size = Similarity.MoveBy(place.OffsetWhileDrawn).After(size);
-        }
-
         Silhouette silhouette => silhouette.Parts.Count > 0,
         _ => true,
     };

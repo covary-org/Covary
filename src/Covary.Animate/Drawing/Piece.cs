@@ -18,6 +18,12 @@ internal abstract record Piece
     public int Family { get; init; }
 
     /// <summary>
+    /// Whether it is in front of everything that is on the thing it belongs to, such as the number of an axis that a
+    /// graph runs through. Otherwise it is behind that.
+    /// </summary>
+    public bool IsInFront { get; init; }
+
+    /// <summary>
     /// How far its points have been turned already, in radians. Only what turns it into something else has to
     /// know, as a whole turn looks like none.
     /// </summary>

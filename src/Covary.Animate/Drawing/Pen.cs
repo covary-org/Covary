@@ -84,7 +84,7 @@ internal static class Pen
         foreach (var line in letter.Parts[0].Map(letter.Place.Map).ToPolylines(StepsPerCurve))
         {
             var drawn = new Line(FirstPart(line, Math.Min(1, 2 * fraction)), stroke);
-            yield return drawn with { Opacity = letter.Opacity * (1 - filled) };
+            yield return drawn with { Opacity = letter.Opacity * (1 - filled), IsInFront = letter.IsInFront };
         }
     }
 
