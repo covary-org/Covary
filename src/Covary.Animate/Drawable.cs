@@ -214,7 +214,8 @@ public abstract class Drawable
     /// </summary>
     /// <remarks>
     /// Whatever goes in its own way has to be gone by then, or it throws. Only a member of a group can take longer, if
-    /// both go in one Play and start together.
+    /// both go in one Play and start together. Each member of a group fades by itself, so where two overlap, one sees
+    /// the lower one through the other meanwhile.
     /// </remarks>
     public Animation FadeOut() => Leave(nameof(FadeOut), Appearance.FadePart);
 
