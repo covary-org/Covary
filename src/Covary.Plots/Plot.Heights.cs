@@ -48,6 +48,7 @@ public sealed partial class Plot
         CheckLimits(x, XScale, nameof(x));
         CheckLimits(y, YScale, nameof(y));
 
-        return new HeightGrid(f, new AxisRange(x.Min, x.Max), new AxisRange(y.Min, y.Max), XScale, YScale);
+        return new HeightGrid(
+            f, new AxisRange(x.Min, x.Max), new AxisRange(y.Min, y.Max), XScale.Between, YScale.Between);
     }
 }

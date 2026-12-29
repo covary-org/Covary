@@ -44,6 +44,9 @@ internal readonly record struct AxisRange(double Min, double Max)
     /// </summary>
     public double Rounding => 5e-16 * Size;
 
+    /// <summary>What a value must be, as the end of an error message.</summary>
+    public static string Allowed => $"between {-LargestValue} and {LargestValue}";
+
     /// <summary>False for NaN too, because every comparison with NaN is false.</summary>
     public static bool CanHold(double value) => Math.Abs(value) <= LargestValue;
 
