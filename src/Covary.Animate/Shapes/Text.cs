@@ -9,8 +9,9 @@ using Covary.Numerics;
 namespace Covary.Animate.Shapes;
 
 /// <summary>
-/// Words, on one line or several. They are drawn as shapes, so they look the same on every computer. Words with an
-/// anchor were put somewhere by the middle of that side, but their Center is their middle too.
+/// Words, on one line or several. They are drawn as shapes, so they look the same on every computer. With an anchor
+/// they are held at the middle of that side: it stays where it is while they get longer, grow or turn. Their Center is
+/// their middle all the same.
 /// </summary>
 public sealed class Text : Shape
 {
@@ -37,13 +38,13 @@ public sealed class Text : Shape
                 find: () => (0, 0),
                 findArm: () => Growth.Map(_wording.Now.Box.Center),
                 () => Description,
-                mover: "a change of its words, its Size or its plane");
+                mover: "a change of its words or its plane, or of how large or how far turned it is,");
         }
     }
 
     /// <summary>
     /// The height of a line in units of the scene, before Scale makes it larger. A capital letter is 0.6 of that high.
-    /// When it changes, the middle stays where it is or, with an anchor, that side does. Throws unless it is above 0.
+    /// Throws unless it is above 0.
     /// </summary>
     public double Size { get => _size.Now; set => _size.Now = value; }
 
@@ -62,8 +63,8 @@ public sealed class Text : Shape
     private Similarity Growth => Similarity.ScaleAbout((0, 0), Size / Canvas.Unit);
 
     /// <summary>
-    /// Changes what it says. Letters that stay go to their new places, and the others fade. An anchor stays where it
-    /// is, and so does the middle if there is none. Throws if a letter has no outline.
+    /// Changes what it says. Letters that stay go to their new places, and the others fade. Throws if a letter has no
+    /// outline.
     /// </summary>
     public Animation ChangeTo(string text)
     {

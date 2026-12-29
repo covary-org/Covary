@@ -122,7 +122,7 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     private Point ArmBefore => _anchor?.Arm ?? (0, 0);
 
     // where its middle is on its canvas or in its group, but for its center
-    private Point MiddleFromOrigin => ArmBefore == (0, 0) ? Origin : Origin + _anchor!.ArmOnCanvas;
+    private Point MiddleFromOrigin => _anchor?.Read(() => Origin + ArmsToCanvas().Map(Arm)) ?? (0, 0);
 
     /// <summary>The point of the thing that one sees at a point of the scene. Throws if there is not one.</summary>
     public Point FromScene(Point point)
@@ -155,18 +155,12 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     /// <summary>The angle and the scale are set as one sees them, too.</summary>
     public void SetAngle(double angle)
     {
-        TurnAboutMiddle();
-
         // what is beside something stands upright, and may still grow with that
         if (Attachment.Beside is null) Set(_angle, angle - Attachment.Angle);
         else _angle.Now = angle;
     }
 
-    public void SetScale(double scale)
-    {
-        TurnAboutMiddle();
-        Set(_scale, scale / Attachment.Scale);
-    }
+    public void SetScale(double scale) => Set(_scale, scale / Attachment.Scale);
 
     /// <summary>
     /// Leaves the angle and the scale as they are. This counts as a change of both, so nothing else can change them at
@@ -186,28 +180,22 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
         _center.Change((from, fraction) => from + fraction * own, timing);
     }
 
-    /// <summary>Rotates about a point of the canvas, or about the middle, which then stays free to move.</summary>
+    /// <summary>
+    /// Rotates about a point of the canvas. Without one it is about the point that it is held at, which is the middle
+    /// for most, and stays free to move.
+    /// </summary>
     public void Rotate(double angle, Point? about, Timing timing)
     {
-        TurnAboutMiddle(timing);
+        if (about is { } point) GoAbout(point, fraction => new Similarity((0, 0), fraction * angle, 1), timing);
         _angle.Change((from, fraction) => from + fraction * angle, timing);
-        if (about is { } point)
-        {
-            var pivot = FixedPoint(point, timing);
-            _center.Change((from, fraction) => pivot + (from - pivot).Rotated(fraction * angle), timing);
-        }
     }
 
-    /// <summary>Scales about a point of the canvas, or about the middle, which then stays free to move.</summary>
+    /// <summary>The same for scaling.</summary>
     public void ScaleBy(double factor, Point? about, Timing timing)
     {
-        TurnAboutMiddle(timing);
-        _scale.Change((from, fraction) => from * double.Lerp(1, factor, fraction), timing);
         if (about is { } point)
-        {
-            var pivot = FixedPoint(point, timing);
-            _center.Change((from, fraction) => pivot + double.Lerp(1, factor, fraction) * (from - pivot), timing);
-        }
+            GoAbout(point, fraction => new Similarity((0, 0), 0, double.Lerp(1, factor, fraction)), timing);
+        _scale.Change((from, fraction) => from * double.Lerp(1, factor, fraction), timing);
     }
 
     /// <summary>
@@ -218,20 +206,8 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     /// <param name="findArm">The arrow from there to its middle, before it was turned or grown.</param>
     /// <param name="name">Of the thing, for messages.</param>
     /// <param name="mover">What moves its middle, for messages.</param>
-    public void HoldAt(Func<Point> find, Func<Point> findArm, Func<string> name, string mover)
-    {
-        _anchor = new Anchor(
-            canvas.Stage,
-            properties,
-            _angle,
-            _scale,
-            find,
-            findArm,
-            ToCanvasArrow,
-            name,
-            mover);
-        properties.BeforeUnbind = _anchor.PrepareUnbind;
-    }
+    public void HoldAt(Func<Point> find, Func<Point> findArm, Func<string> name, string mover) =>
+        _anchor = new Anchor(canvas.Stage, find, findArm, name, mover);
 
     /// <summary>Puts it beside something from now on. It can move away from there, and keeps that distance.</summary>
     public void KeepBeside(Beside place)
@@ -290,26 +266,18 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     }
 
     /// <summary>
-    /// An arrow in the thing as one from place to place on its canvas or in its group. Words keep their shape on a
-    /// plane that is stretched, so there it is another one.
+    /// Takes an arrow in the thing to the one between the same two places of its canvas, or of its group. Words keep
+    /// their shape on a plane that is stretched, so there it is another one.
     /// </summary>
-    private Point ToCanvasArrow(Point arrow)
+    private LinearMap ArmsToCanvas()
     {
+        // on a plane that has been pressed flat there is none, and only words with an arm need it
+        if (ArmBefore == (0, 0)) return LinearMap.Identity;
         var carried = new Similarity((0, 0), Attachment.Angle, Attachment.Scale);
 
-        return carried.MapBackArrow(canvas.MapBackArrow(carried.Map(arrow)));
-    }
+        return new LinearMap(Map((1, 0)), Map((0, 1)));
 
-    // a function that is bound may turn it at any time, and the anchor sees to that by itself
-    private void TurnAboutMiddle()
-    {
-        if (properties.Draft is not { Binding: not null }) _anchor?.TurnAboutMiddle(properties.Draft?.Change);
-    }
-
-    private void TurnAboutMiddle(Timing timing)
-    {
-        if (_anchor is { } anchor)
-            canvas.Stage.Clock.Hold(timing, () => { anchor.TurnAboutMiddle(timing); return true; });
+        Point Map(Point arrow) => carried.MapBackArrow(canvas.MapBackArrow(carried.Map(arrow)));
     }
 
     private void Set<T>(Track<T> track, T value)
@@ -318,18 +286,29 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
         track.Now = value;
     }
 
-    /// <summary>A point of the canvas, as the center sees it, for a change that needs it to stay where it is.</summary>
-    private Point FixedPoint(Point point, Timing timing)
+    /// <summary>
+    /// Takes the middle around a point of the canvas, or closer to it or further off, while the thing itself is turned
+    /// or scaled by the same part.
+    /// </summary>
+    private void GoAbout(Point point, Func<double, Similarity> partOf, Timing timing)
     {
         Attachment.KeepStillForFixedPlace(timing);
-
-        return canvas.Stage.Clock.Hold(timing, () =>
+        var (pivot, arm, arms) = canvas.Stage.Clock.Hold(timing, () =>
         {
             Attachment.CheckIsNotKept();
-            _anchor?.KeepStill(timing, () => MiddleFromOrigin);
+            var (arm, arms) = (Arm, ArmsToCanvas());
+            _anchor?.KeepStill(timing, () => Origin + ArmsToCanvas().Map(arm));
 
-            return Attachment.ToCanvas.MapBack(point) - MiddleFromOrigin;
+            return (Attachment.ToCanvas.MapBack(point) - Origin, arm, arms);
         });
+
+        // the center says where the anchor is, and that is one arm from the middle, which has turned as well
+        _center.Change((from, fraction) =>
+        {
+            var part = partOf(fraction);
+
+            return pivot + part.Map(from + arms.Map(arm) - pivot) - arms.Map(part.Map(arm));
+        }, timing);
     }
 
     private static InvalidOperationException CannotBePinned(Beside place) =>

@@ -16,9 +16,6 @@ internal sealed class Properties(string owner, Clock clock, ShortMemory memory)
     /// </summary>
     public Draft? Draft => clock.Run?.Draft is { } draft && draft.Owner == this ? draft : null;
 
-    /// <summary>Runs before all bindings end, for what is worked out in another way while there are any.</summary>
-    public Action? BeforeUnbind { get; set; }
-
     /// <summary>A new property. Throws if its first value is not allowed.</summary>
     public Track<T> Add<T>(string name, T initial, Func<T, T, double, T> mix, Action<T, string>? check = null)
     {
@@ -65,8 +62,6 @@ internal sealed class Properties(string owner, Clock clock, ShortMemory memory)
     {
         if (_bindings.Count == 0)
             throw new InvalidOperationException($"Nothing of this {owner} is bound, so there is nothing to unbind");
-
-        BeforeUnbind?.Invoke();
 
         // all are read first, as one can go by another
         (Binding Binding, Draft Last)[] ending = [.. _bindings.Select(binding => (binding, binding.Values))];

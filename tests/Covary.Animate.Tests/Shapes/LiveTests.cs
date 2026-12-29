@@ -66,24 +66,20 @@ public class LiveTests
         var width = text.Bounds.Width / 2;
         Assert.True(width > Wide);
 
-        // about the middle, so its left side goes to the bottom, 2 digits below that
-        var middle = new Point(3 + width, 2);
-        Near.Equal(middle, text.Center);
+        // it stands on what was its left side, and is twice as large
         _scene.Play(text.Rotate(Math.PI / 2), text.ScaleBy(2));
-        Near.Equal(middle, text.Center);
-        Near.Equal(new Box(2 + width, 2 - 2 * width, 4 + width, 2 + 2 * width), text.Bounds);
+        Near.Equal(new Box(2, 2, 4, 2 + 4 * width), text.Bounds);
+        Near.Equal(text.Bounds.Center, text.Center);
 
-        // three more grow upwards, twice as large
+        // three more grow upwards
         _x.Value = 5;
-        Near.Equal(new Box(2 + width, 2 - 2 * width, 4 + width, 2 + 8 * width), text.Bounds);
-        Near.Equal(middle + (0, 3 * width), text.Center);
+        Near.Equal(new Box(2, 2, 4, 2 + 10 * width), text.Bounds);
 
-        // it turns about where its middle is by now, also while it is on its way
+        // also while it moves and turns on, until it is upside down
         _scene.Play(text.Rotate(Math.PI / 2), text.MoveBy((1, 0)));
-        Near.Equal(middle + (0.5, 3 * width), _scene.At(1.5, () => text.Center));
-        Near.Equal(middle + (1, 3 * width), text.Center);
+        Near.Equal(new Box(4 - 10 * width, 1, 4, 3), text.Bounds);
         _x.Value = 0;
-        Near.Equal(middle + (1 + 5 * width, 3 * width), text.Center);
+        Near.Equal((4, 2), text.Center);
 
         _scene.Play(text.MoveTo((1, 1)));
         Near.Equal((1, 1), text.Center);

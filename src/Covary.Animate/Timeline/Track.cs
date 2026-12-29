@@ -89,9 +89,6 @@ internal sealed class Track<T>(
     /// <summary>Whether a function says what it is at a time.</summary>
     public bool IsBoundAt(Moment time) => FindStep(time) is { Binding: not null };
 
-    /// <summary>What it was before it was bound. It has to be bound at that time.</summary>
-    public T BeforeBinding(Moment time) => FindStep(time)!.From;
-
     /// <summary>Gives the first value of something that has just been made.</summary>
     public void StartAt(T value) => _initial = value;
 

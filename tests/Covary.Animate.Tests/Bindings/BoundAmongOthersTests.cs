@@ -346,15 +346,14 @@ public class BoundAmongOthersTests
         _scene.Play(word.MoveBy((1, 1)), _x.To(1));
         Assert.Equal(6, word.Bounds.Left, 1e-12);
 
-        // turned about their middle
-        var middle = word.Center;
+        // turned about that side
         var other = _scene.Text((6, 6), "fox", anchor: Side.Left).Bind(t => t.Angle = _x);
-        _x.Value = 2;
-        Near.Equal(middle, other.Center);
+        _x.Value = Math.PI;
+        Assert.Equal(6, other.Bounds.Right, 1e-12);
     }
 
     [Fact]
-    public void Bind_ForTheAngleAndScaleOfWordsThatGetLonger_TurnsThemAboutTheirMiddleOfThatMoment()
+    public void Bind_ForTheAngleAndScaleOfWordsThatGetLonger_TurnsThemAboutTheSideTheyAreHeldAt()
     {
         var length = _scene.Number(1);
         var plane = _scene.Plane((-9, 9), (-9, 9));
@@ -363,33 +362,34 @@ public class BoundAmongOthersTests
         _scene.Add(plane, word);
         _scene.Play(length.To(4), plane.Apply(Matrix<double>.From([[1, 0.5], [0, 1]])));
         _scene.Play(word.MoveTo((1, 1)));
-
-        // turning and growing leave the middle there
-        _scene.Play(_x.To(1.5));
-        Near.Equal((1, 1), word.Center);
         Near.Equal((1.5, 1), word.Bounds.Center);
 
-        // nor does it jump when that ends, or when it goes on by hand
+        // x is 1, so they are twice as large and turned by that. The side is half of their width from the middle
+        var arm = new Point(_scene.Text((0, 0), "0000").Bounds.Width / 2, 0);
+        var side = (1.5, 1) - 2 * arm.Rotated(1);
+        _scene.Play(_x.To(1.5));
+        Near.Equal(side + 2.5 * arm.Rotated(1.5), word.Bounds.Center);
+
+        // it does not jump when that ends, or when it goes on by hand
         word.Unbind();
-        Near.Equal((1, 1), word.Center);
+        Near.Equal(side + 2.5 * arm.Rotated(1.5), word.Bounds.Center);
         _scene.Play(word.Rotate(1), word.ScaleBy(2));
-        Near.Equal((1, 1), word.Center);
-        Near.Equal((1, 1), _scene.At(2.5, () => word.Center));
+        Near.Equal(side + 5 * arm.Rotated(2.5), word.Bounds.Center);
     }
 
     [Fact]
-    public void Bind_ForWordsWhoseAngleAndScaleGoBySeparateFunctions_KeepsTheirMiddle()
+    public void Bind_ForWordsWhoseAngleAndScaleGoBySeparateFunctions_LeavesTheSideWhereItIs()
     {
         var word = _scene.Text((0, 0), "fox", anchor: Side.Left);
         var middle = word.Center;
 
         word.Bind(t => t.Angle = _x).Bind(t => t.Scale = 1 + _x);
         _x.Value = 2;
-        Near.Equal(middle, word.Center);
+        Near.Equal(3 * middle.Rotated(2), word.Center);
 
         word.Unbind();
-        Near.Equal(middle, word.Center);
-        Near.Equal(middle, word.Bounds.Center);
+        Near.Equal(3 * middle.Rotated(2), word.Center);
+        Near.Equal(word.Center, word.Bounds.Center);
     }
 
     [Fact]

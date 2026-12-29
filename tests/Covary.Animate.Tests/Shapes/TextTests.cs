@@ -38,7 +38,7 @@ public class TextTests
     [InlineData(Side.Right, -1, 0)]
     [InlineData(Side.Above, 0, -1)]
     [InlineData(Side.Below, 0, 1)]
-    public void Center_WhenHeldAtASide_IsTheMiddleAndOnlyTheSizeGoesByTheSide(Side anchor, int right, int up)
+    public void Center_WhenHeldAtASide_IsTheMiddleAndEverythingElseGoesByTheSide(Side anchor, int right, int up)
     {
         // from the side to the middle, for a size of 2
         var arm = new Point(right * Fox, up);
@@ -48,15 +48,14 @@ public class TextTests
         text.Size = 4;
         Near.Equal((1, 2) + 2 * arm, text.Center);
 
-        // it turns and grows about its middle, as everything does, and that also moves the side
+        // a quarter of a turn about that side, and three times as large
         text.Angle = Math.PI / 2;
         text.Scale = 3;
-        Near.Equal((1, 2) + 2 * arm, text.Center);
-        Near.Equal((1, 2) + 2 * arm, text.Bounds.Center);
+        Near.Equal((1, 2) + 6 * arm.Rotated(Math.PI / 2), text.Center);
+        Near.Equal(text.Center, text.Bounds.Center);
 
-        // back to half the size, so the middle comes closer to that side, by three times an arm that points elsewhere
         text.Size = 2;
-        Near.Equal((1, 2) + 2 * arm - 3 * arm.Rotated(Math.PI / 2), text.Center);
+        Near.Equal((1, 2) + 3 * arm.Rotated(Math.PI / 2), text.Center);
 
         text.Center = (5, 5);
         Near.Equal((5, 5), text.Center);
@@ -82,6 +81,53 @@ public class TextTests
         Assert.Equal(Fox, word.Bounds.Width, 1e-12);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(0)]
+    public void Rotate_ForWordsThatAreHeldAtASide_IsAboutThatOrThePointThatIsGiven(double seconds)
+    {
+        var word = _scene.Text((0, 0), "fox", anchor: Side.Left);
+        _scene.Add(word);
+        var middle = word.Center;
+
+        // about its middle, and then twice as large as well, about its lower right corner
+        for (var quarter = 0; quarter < 2; quarter++)
+            _scene.Play(word.Rotate(Math.PI / 2, about: word.Center).Over(seconds));
+        Near.Equal(middle, _scene.At(seconds / 3, () => word.Center));
+        Near.Equal(new Box(0, -1, 2 * Fox, 1), word.Bounds);
+        _scene.Play(word.ScaleBy(2, about: (2 * Fox, -1)).Over(seconds));
+        Near.Equal(new Box(-2 * Fox, -1, 2 * Fox, 3), word.Bounds);
+
+        // it is held at its right end by now, and grows from there
+        _scene.Play(word.ChangeTo("foxfox"), word.ScaleBy(0.5).Over(seconds));
+        Assert.Equal(2 * Fox, word.Bounds.Right, 1e-12);
+        Near.Equal((2 * Fox - word.Bounds.Width / 2, 1), word.Center);
+    }
+
+    [Fact]
+    public void ChangeTo_ForWordsThatAFunctionTurns_LeavesThemWhereTheyAreHeld()
+    {
+        var x = _scene.Number(0);
+        var word = _scene.Text((1, 1), "hi", anchor: Side.Left).Bind(t => t.Angle = x);
+        _scene.Add(word);
+        _scene.Play(x.To(Math.PI / 2));
+        _scene.Play(word.ChangeTo("hello there"));
+
+        // they stand upright and get longer upwards
+        foreach (var time in new[] { 1, 1.3, 1.6, 2 })
+        {
+            var box = _scene.At(time, () => word.Bounds);
+            Assert.Equal((1, 1), (Math.Round(box.Center.X, 12), Math.Round(box.Bottom, 12)));
+        }
+
+        // a bound middle is where the function says, however they turn
+        var other = _scene.Text((0, 0), "hi", anchor: Side.Left).Bind(t => t.Center = (x, 0));
+        _scene.Add(other);
+        _scene.Play(other.Rotate(2), other.ChangeTo("hello there"), x.To(0));
+        foreach (var time in new[] { 2, 2.3, 2.6, 3 })
+            Assert.Equal(_scene.At(time, () => x.Value), _scene.At(time, () => other.Bounds.Center.X), 1e-12);
+    }
+
     [Fact]
     public void MoveTo_WhileTheSizeOfWordsHeldAtASideChanges_ThrowsAndMoveByDoesNot()
     {
@@ -93,7 +139,10 @@ public class TextTests
 
         var error = Assert.Throws<InvalidOperationException>(
             () => _scene.Play(word.MoveTo((0, 0)), word.Change(w => w.Size = 2)));
-        Assert.Contains("a change of its words, its Size or its plane moves it by (-1.21, 0) meanwhile", error.Message);
+        Assert.Contains(
+            "a change of its words or its plane, or of how large or how far turned it is, moves it by (-1.21, 0)",
+            error.Message);
+        Assert.Throws<InvalidOperationException>(() => _scene.Play(word.MoveTo((0, 0)), word.Rotate(1)));
 
         // without an anchor there is nothing in the way
         var other = _scene.Text((0, 0), "fox");
@@ -117,15 +166,16 @@ public class TextTests
         _scene.Play(word.MoveTo((3, 2)));
         Near.Equal((6, 2), word.Bounds.Center);
 
-        // turned about the middle that one sees, also after the plane has been stretched
-        _scene.Play(word.Rotate(Math.PI / 2), word.ScaleBy(2));
-        Near.Equal((6, 2), _scene.At(2.4, () => word.Bounds.Center));
-        Near.Equal((6, 2), word.Bounds.Center);
-        Near.Equal((3, 2), word.Center);
+        // about that side, which goes up from its middle at (6, 2) by half a width, and then about the middle again
+        _scene.Play(word.Rotate(Math.PI / 2));
+        Near.Equal((6 - Fox, 2 + Fox), word.Bounds.Center);
+        _scene.Play(word.Rotate(-Math.PI / 2, about: word.Center), word.FadeTo(0.5));
+        Near.Equal((6 - Fox, 2 + Fox), _scene.At(3.4, () => word.Bounds.Center));
+        Near.Equal((6 - Fox, 2 + Fox), word.Bounds.Center);
 
         // it is still drawn where nobody can tell which point of the plane is there
         _scene.Play(plane.Apply(Matrix<double>.From([[1, 0], [0, 0]])));
-        Assert.Single(_scene.PictureAt(4).Pieces.OfType<Silhouette>());
+        Assert.Single(_scene.PictureAt(5).Pieces.OfType<Silhouette>());
         Assert.Throws<InvalidOperationException>(() => word.Center);
         var error = Assert.Throws<InvalidOperationException>(() => _scene.Add(word));
         Assert.Contains("Text \"fox\" at (", error.Message);

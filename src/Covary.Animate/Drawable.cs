@@ -205,8 +205,8 @@ public abstract class Drawable
     }
 
     /// <summary>
-    /// Turns it anticlockwise by an angle in radians, about a point or about its middle. Only about its middle can it
-    /// move at the same time.
+    /// Turns it anticlockwise by an angle in radians. Without a point it is about its middle or, for words with an
+    /// anchor, about that side, and only then can it move at the same time.
     /// </summary>
     public Animation Rotate(double angle, Point? about = null)
     {
@@ -219,7 +219,7 @@ public abstract class Drawable
 
     /// <summary>
     /// Makes it larger by a factor above 0, or smaller if that is below 1. The point stays where it is, or else its
-    /// middle does.
+    /// middle or its anchor does.
     /// </summary>
     public Animation ScaleBy(double factor, Point? about = null)
     {
