@@ -180,7 +180,22 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
         Set(_scale, _scale.Now);
     }
 
-    public void MoveTo(Point center, Timing timing) => properties.Change(() => SetCenter(center), timing);
+    /// <summary>
+    /// Takes its middle to a point of the canvas in a straight line, also if the words of a text get longer, larger or
+    /// turned about their side meanwhile.
+    /// </summary>
+    public void MoveTo(Point center, Timing timing)
+    {
+        if (_anchor is not { IsOfWords: true })
+        {
+            properties.Change(() => SetCenter(center), timing);
+            return;
+        }
+
+        Attachment.KeepStillForFixedPlace(timing);
+        var from = HoldCenter(timing);
+        Follow(fraction => Point.Lerp(from, center, fraction), timing);
+    }
 
     /// <summary>
     /// Takes its middle along a path, which gives a point of the canvas for each fraction. Throws if it is not at the
@@ -189,14 +204,8 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     public void MoveAlong(Func<double, Point> path, Timing timing)
     {
         Attachment.KeepStillForFixedPlace(timing);
-        var clock = canvas.Stage.Clock;
-        var from = clock.Hold(timing, () =>
-        {
-            Attachment.CheckIsNotKept();
-
-            return Center;
-        });
-        var start = clock.At(timing.Start, () => path(0));
+        var from = HoldCenter(timing);
+        var start = canvas.Stage.Clock.At(timing.Start, () => path(0));
         if ((start - from).Length * canvas.Unit > LargestJump)
         {
             throw new InvalidOperationException(string.Create(
@@ -205,11 +214,7 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
                 + $"it is at ({from.X:0.##}, {from.Y:0.##}), so it would jump. Put it there first"));
         }
 
-        _center.Change(
-            (_, fraction, time) => clock.At(time, () => MapBack(path(fraction)) - MiddleFromOrigin), timing);
-
-        // the path can go by things that are still told to move before the end
-        canvas.Stage.Expectations.CheckWhenReached(timing.End, _center.Refresh);
+        Follow(path, timing);
     }
 
     public void MoveBy(Point offset, Timing timing)
@@ -244,15 +249,17 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     }
 
     /// <summary>
-    /// For words that are held at a side, and for a Live, which is where its function puts it until something moves it.
-    /// The center then says how far it is from there.
+    /// For words that are held at a side or are part of a text, and for a Live, which is where its function puts it until
+    /// something moves it. The center then says how far it is from there.
     /// </summary>
     /// <param name="find">Where the function puts it now.</param>
     /// <param name="findArm">The arrow from there to its middle, before it was turned or grown.</param>
     /// <param name="name">Of the thing, for messages.</param>
     /// <param name="mover">What moves its middle, for messages.</param>
-    public void HoldAt(Func<Point> find, Func<Point> findArm, Func<string> name, string mover) =>
-        _anchor = new Anchor(canvas.Stage, find, findArm, name, mover);
+    /// <param name="isOfWords">Whether it is for words, and not for what a function gives.</param>
+    public void HoldAt(
+        Func<Point> find, Func<Point> findArm, Func<string> name, string mover, bool isOfWords = false) =>
+        _anchor = new Anchor(canvas.Stage, find, findArm, name, mover) { IsOfWords = isOfWords };
 
     /// <summary>Puts it beside something from now on. It can move away from there, and keeps that distance.</summary>
     public void KeepBeside(Beside place)
@@ -367,6 +374,25 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     {
         if (properties.Draft?.Change is { } timing) Attachment.KeepStillForFixedPlace(timing);
         track.Now = value;
+    }
+
+    /// <summary>Where its middle is on the canvas when a change to a fixed place starts.</summary>
+    private Point HoldCenter(Timing timing) => canvas.Stage.Clock.Hold(timing, () =>
+    {
+        Attachment.CheckIsNotKept();
+
+        return Center;
+    });
+
+    /// <summary>Keeps its middle on a path over the canvas, whatever else moves that in the thing itself.</summary>
+    private void Follow(Func<double, Point> path, Timing timing)
+    {
+        _center.Change(
+            (_, fraction, time) => canvas.Stage.Clock.At(time, () => MapBack(path(fraction)) - MiddleFromOrigin),
+            timing);
+
+        // that and the path can go by things that are still told to change before the end
+        canvas.Stage.Expectations.CheckWhenReached(timing.End, _center.Refresh);
     }
 
     /// <summary>

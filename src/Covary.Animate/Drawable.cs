@@ -209,7 +209,8 @@ public abstract class Drawable
 
     /// <summary>
     /// Takes its middle to a point in a straight line. Throws if its group changes at the same time, as it would end
-    /// somewhere else.
+    /// somewhere else. It can turn and grow meanwhile. Words with an anchor do so about their side, so if that goes on
+    /// for longer than the way, their middle moves on.
     /// </summary>
     public Animation MoveTo(Point center)
     {
@@ -317,7 +318,10 @@ public abstract class Drawable
     /// with it, and always reads from left to right. Without a side it is beyond the tip of an arrow, at the right end
     /// of a curve, and above anything else.
     /// </summary>
-    /// <remarks>If the thing is on the scene already, the label shows at once.</remarks>
+    /// <remarks>
+    /// If the thing is on the scene already, the label shows at once. To bring it in, say so before any time passes:
+    /// <c>scene.Play(dot.Label("P").FadeIn())</c>.
+    /// </remarks>
     public Text Label(string text, Side? side = null, SceneColor? color = null, double? size = null)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -404,6 +408,7 @@ public abstract class Drawable
     private Animation Enter(string name, Func<Appearance, double, Appearance> partly) =>
         Stage.Animator.Make($"{Name}.{name}", timing =>
         {
+            Stage.Cast.TakeBackLabel(this);
             Stage.Cast.Enter(Contents.WithLabels, partly, timing);
             Stage.Animator.AfterPlay(() => Stage.Cast.CheckCarriersStay(Contents.WithLabels, timing.Start));
         });

@@ -129,7 +129,7 @@ public class TextTests
     }
 
     [Fact]
-    public void MoveTo_WhileTheSizeOfWordsHeldAtASideChanges_ThrowsAndMoveByDoesNot()
+    public void MoveTo_WhileWordsHeldAtASideChange_GoesStraightToThePoint()
     {
         var word = _scene.Text((0, 0), "fox", anchor: Side.Left);
         _scene.Add(word);
@@ -137,12 +137,16 @@ public class TextTests
         _scene.Play(word.MoveBy((1, 0)), word.Change(w => w.Size = 4));
         Assert.Equal(1, word.Bounds.Left, 1e-12);
 
-        var error = Assert.Throws<InvalidOperationException>(
-            () => _scene.Play(word.MoveTo((0, 0)), word.Change(w => w.Size = 2)));
-        Assert.Contains(
-            "a change of its words or its plane, or of how large or how far turned it is, moves it by (-1.21, 0)",
-            error.Message);
-        Assert.Throws<InvalidOperationException>(() => _scene.Play(word.MoveTo((0, 0)), word.Rotate(1)));
+        var (start, before) = (_scene.Time, word.Center);
+        _scene.Play(
+            word.ScaleBy(0.2), word.Rotate(1), word.Change(w => w.Size = 2), word.ChangeTo("fo"), word.MoveTo((3, 4)));
+        Near.Equal((before + (3, 4)) / 2, _scene.At(start + 0.5, () => word.Center));
+        Near.Equal((3, 4), word.Bounds.Center);
+
+        // and from there on it is held at its side again
+        var side = word.Center - Point.Polar(word.Scale * _scene.Text((0, 0), "fo").Bounds.Width / 2, 1);
+        _scene.Play(word.ScaleBy(5));
+        Near.Equal(side, word.Center - Point.Polar(word.Scale * _scene.Text((0, 0), "fo").Bounds.Width / 2, 1));
 
         // without an anchor there is nothing in the way
         var other = _scene.Text((0, 0), "fox");

@@ -36,7 +36,8 @@ public sealed class Part : Shape
             find: () => text.Growth.Map(excerpt.Box.Center),
             findArm: () => (0, 0),
             () => Description,
-            mover: "a change of the size of its text, or of its plane,");
+            mover: "a change of the size of its text, or of its plane,",
+            isOfWords: true);
         Surroundings.Join(text, new Carrier(text.Placement.Free, (0, 0), keepsShape: true));
     }
 

@@ -50,7 +50,8 @@ public sealed class Text : Shape
                 find: () => (0, 0),
                 findArm: () => Growth.Map(_wording.Now.Box.Center),
                 () => Description,
-                mover: "a change of its words or its plane, or of how large or how far turned it is,");
+                mover: "a change of its words or its plane, or of how large or how far turned it is,",
+                isOfWords: true);
         }
     }
 

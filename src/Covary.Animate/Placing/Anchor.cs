@@ -15,6 +15,12 @@ namespace Covary.Animate.Placing;
 internal sealed class Anchor(
     Stage stage, Func<Point> find, Func<Point> findArm, Func<string> name, string mover)
 {
+    /// <summary>
+    /// Whether it is for words. What moves the middle of those is known, so that a way to a fixed place can allow for
+    /// it. A function can give anything.
+    /// </summary>
+    public bool IsOfWords { get; init; }
+
     /// <summary>Where it is now, if the thing has not been moved.</summary>
     public Point Now => Read(find);
 

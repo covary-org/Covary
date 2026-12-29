@@ -119,14 +119,13 @@ public class PartTests
     }
 
     [Fact]
-    public void MoveTo_WhileTheSizeOfTheTextChanges_ThrowsInPlaceOfEndingElsewhere()
+    public void MoveTo_WhileTheSizeOfTheTextChanges_EndsAtThePoint()
     {
         var quick = _sentence["quick"];
 
-        var error = Assert.Throws<InvalidOperationException>(
-            () => _scene.Play(quick.MoveTo((3, 3)), _sentence.Change(t => t.Size = 2)));
+        _scene.Play(quick.MoveTo((3, 3)), _sentence.Change(t => t.Size = 2));
 
-        Assert.Contains("the size of its text", error.Message);
+        Near.Equal((3, 3), quick.Bounds.Center);
     }
 
     [Fact]
@@ -151,14 +150,15 @@ public class PartTests
     }
 
     [Fact]
-    public void MoveTo_WhileThePlaneIsStretched_Throws()
+    public void MoveTo_WhileThePlaneIsStretched_EndsAtThePointOfThePlane()
     {
         var plane = _scene.Plane((-5, 5), (-5, 5));
         var text = plane.Text((1, 1), "two words");
         _scene.Add(plane, text);
 
-        Assert.Throws<InvalidOperationException>(() => _scene.Play(
-            text["words"].MoveTo((2, 2)), plane.Apply(Matrix<double>.From([[2, 1], [0, 1]]))));
+        _scene.Play(text["words"].MoveTo((2, 2)), plane.Apply(Matrix<double>.From([[2, 1], [0, 1]])));
+
+        Near.Equal(plane.ToScene((2, 2)), text["words"].Bounds.Center);
     }
 
     [Fact]

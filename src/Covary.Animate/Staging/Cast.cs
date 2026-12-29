@@ -14,6 +14,9 @@ internal sealed class Cast(Clock clock)
     private readonly HashSet<Drawable> _everyone = [];
     private int _arrivals;
 
+    // when each label came in that was made for something on the scene
+    private readonly Dictionary<Drawable, Moment> _shownWithOwner = [];
+
     private readonly Departures _departures = new();
 
     // what was set on each thing that had turned into another one by then, for a message
@@ -123,7 +126,19 @@ internal sealed class Cast(Clock clock)
         }
 
         owner.Surroundings.Add(label);
-        if (IsThere(owner, clock.Reached)) Show([label]);
+        if (!IsThere(owner, clock.Reached)) return;
+
+        Show([label]);
+        _shownWithOwner[label] = clock.Reached;
+    }
+
+    /// <summary>
+    /// Takes back that a label has come in because its owner was there, if no time has passed since. It is told to come
+    /// in by itself now, and nobody has seen it yet.
+    /// </summary>
+    public void TakeBackLabel(Drawable label)
+    {
+        if (_shownWithOwner.Remove(label, out var time) && time == clock.Reached) label.Presence.TakeBack(time);
     }
 
     /// <summary>

@@ -57,6 +57,13 @@ internal sealed class Presence(Drawable drawable, Properties properties)
         _latest = timing;
     }
 
+    /// <summary>For something that has come in at once at this moment, and is to come in another way instead.</summary>
+    public void TakeBack(Moment time)
+    {
+        _appearance.ChangeTo(Appearance.Gone, Timing.Jump(time));
+        _latest = null;
+    }
+
     /// <summary>Lets it go, if it is there. The same function as for coming in is used backwards.</summary>
     public void Leave(Func<Appearance, double, Appearance> partly, Timing timing)
     {
