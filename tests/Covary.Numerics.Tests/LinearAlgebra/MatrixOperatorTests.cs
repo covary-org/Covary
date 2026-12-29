@@ -42,6 +42,9 @@ public class MatrixOperatorTests
     [InlineData(5, 1, 9)]
     [InlineData(7, 4, 3)]
     [InlineData(4, 19, 33)]
+    [InlineData(7, 8, 8)]
+    [InlineData(8, 8, 8)]
+    [InlineData(21, 300, 31)]
     public void Multiply_WhenComparedWithPlainTripleLoop_ReturnsSameEntries(int rows, int inner, int columns)
     {
         var random = new Random(1);
@@ -61,6 +64,30 @@ public class MatrixOperatorTests
                 }
 
                 Assert.Equal(expected, product[i, j], precision: 12);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(9)]
+    public void Multiply_WhenZeroMeetsNaNOrInfinity_ReturnsNaN(int size)
+    {
+        // 0 * NaN and 0 * infinity are NaN, so one such entry spoils its whole column on the right, or row on the left
+        var zero = new Matrix<double>(size, size);
+        var spoilt = new Matrix<double>(size, size);
+        spoilt[1, 0] = double.NaN;
+        spoilt[size - 1, 2] = double.PositiveInfinity;
+
+        var onTheRight = zero * spoilt;
+        var onTheLeft = spoilt * zero;
+
+        for (var i = 0; i < size; i++)
+        {
+            for (var j = 0; j < size; j++)
+            {
+                Assert.Equal(j is 0 or 2 ? double.NaN : 0, onTheRight[i, j]);
+                Assert.Equal(i == 1 || i == size - 1 ? double.NaN : 0, onTheLeft[i, j]);
             }
         }
     }
