@@ -138,3 +138,77 @@ operations	a \pm b \mp c \times d \div e \cdot f \ast g \star h \circ i \bullet 
 arrows-up	x \uparrow \downarrow \left\uparrow \frac{a}{b} \right\downarrow
 therefore	\therefore x = 1 \because y = 2	\mathrel{\therefore} x = 1 \mathrel{\because} y = 2
 dotless	\hat{\imath} + \hat{\jmath}
+
+# odd ones: braces that matter, scripts on everything, tables in tables
+group-number-power	{16}^2 + {ab}^2 + {f}^2_1
+op-in-braces	{\sum}_{i=1}^n x_i + {+} b
+rel-in-braces	a {=} b {,} c
+scripts-on-everything	\sqrt{x}_1^2 + \hat{x}_i^{\hat{2}} + \left(\frac{a}{b}\right)_{n}^{-1} + \overline{z}^2 + \binom{n}{k}^2
+scripts-on-ops	\int_a^b{}_c + \log_2^3 x + \sin^{-1} x + \max_{x}^{y}
+nested-tables	\begin{pmatrix} \begin{matrix} a & b \\ c & d \end{matrix} & 0 \\ 0 & \begin{bmatrix} 1 \\ 2 \\ 3 \end{bmatrix} \end{pmatrix}
+primes-superscripts	f'^{(2)} + f''_{n+1} + {f'}^2 + x'^{2^n}_{i'} + (f \circ g)''
+minus-after	(-a) + [-b] + |-c| + a \cdot (-b) , -c ; - d \to -e
+not-exists	\not\exists x + \nexists y + \not\equiv z \not\subset w
+overset-ord	a \overset{b}{c} d \underset{n}{\oplus} e \overset{\text{def}}{=} f
+overset-in-script	x^{a \overset{!}{=} b} + \textstyle a \overset{x}{\to} b
+accent-nested	\hat{\hat{x}} + \bar{\hat{x}}^2 + \vec{x_1} + \dot{\vec{r}} + \hat{12}^2 + \hat{f}_1^2
+accent-script-size	e^{\hat{x}} + x_{\bar{y}_1} + \hat{x}^{\hat{y}^{\hat{z}}} + \widehat{f(x)}_1
+accent-tall	\hat{\frac{a}{b}} + \tilde{f} + \bar{i} + \bar{j} + \hat{\beta}' + \bar{x}'
+wide-over-tall	\widehat{\frac{a}{b}} + \overline{\overline{x}} + \overline{x^2} + \underline{\underline{y}} + \widetilde{x}
+braces-nested	\overbrace{a + \underbrace{b + c}_{2}}^{3} + x^{\underbrace{a + b}_{c}}
+arrows-over	\overrightarrow{A} + \overrightarrow{PQRSTU}_1 + x^{\overrightarrow{AB}} + \overleftarrow{x}
+integral-in-fraction	\frac{\int_0^1 f(x) \, dx}{\sum_{i=0}^n x_i} + \frac{d}{dx} \int_a^x f(t) \, dt
+roots-matrix	\sqrt{\begin{matrix} a \\ b \\ c \\ d \\ e \end{matrix}} + \sqrt{y} + \sqrt{g}
+fences-middle	\left\langle \phi \middle| \hat{H} \middle| \psi \right\rangle + \left( a \middle/ b \right)
+fences-updown	\left\Uparrow \frac{a}{b} \right\Downarrow + \left/ \frac{a}{b} \right. + \left\lceil x \right\rfloor
+sized-script	x^{\big( y \big)} + \Big| \frac{a}{b} \Big|_0^1 + \bigl\{ - a \bigr\} \bigm| - b
+binomial-script	x^{\binom{n}{k}} + \binom{\frac{a}{b}}{c} + \binom{n}{k_1^2} + \frac{\tbinom{n}{k}}{2}
+styles-midrow	a + \textstyle \sum_i x + \frac{a}{b} \displaystyle + \sum_i x + \scriptstyle a + b \frac{c}{d}
+array-short-rows	\begin{array}{lcr} a \\ aaa & bbb & ccc \\ & b & c \end{array}
+aligned-many	\begin{aligned} a &= b + c & d &= e & f &< g \\ x + y &\ge 1 & z &= 2 \\ &+ 3 \end{aligned}
+matrix-gap-end	\begin{pmatrix} a \\ b \\[1em] \end{pmatrix}
+cases-tall	|x| = \begin{cases} \dfrac{x}{2} & x \ge 0 \\ \sum_i x_i & \text{else} \\ 0 \end{cases}
+nested-scripts	x_{y_{z_w}}^{a^{b^c}} + {{x}^{2}}_{3}
+overset-operator	a + \underset{i}{\sum} x_i + \overset{a}{\int} f
+stackrel	d \stackrel{a}{\frac{b}{c}} e + a \overset{!}{:=} b + a \overset{x}{-b} c
+dots-before-a-bracket	f(x, \dots) + \bigl( a, \dots \bigr) + \left( \dots \right) + (a \dots b)
+array-double-rule	\begin{array}{rl} a & b \\ \hline\hline\hline c & d \end{array}
+array-star-and-gap	\begin{array}{c} a \\* b \\ [1em] c \\*[1em] d \end{array}
+bmod-before-a-minus	a \bmod -b	a \mskip1mu \mathbin{\text{mod}} \mskip1mu -b
+fraction-in-text	\text{$\frac{1}{2}$ or $\sum_i x_i$}
+classes	( \left( a \right) ( b \left( c \right) , \left( d \right) = \left( e \right) \sum \left( f \right) \left( g \right) + \left( h \right) x ) ( y ) \sin ( z ) , ( u ) = ( v ) \sum ( w ) \sum \sin a, , b
+classes-in-a-script	x^{( \left( a \right) ( b \left( c \right) , \left( d \right) = \left( e \right) \sum \left( f \right) \left( g \right) + \left( h \right) x ) ( y ) \sin ( z ) , ( u ) = ( v ) \sum ( w ) \sum \sin a, , b}
+binomial-with-tall-parts	\binom{x_{y_z}}{\dfrac{a}{b}} + \tbinom{\frac{a}{b}}{\frac{c}{d}}
+leading-point	.5x + 1.5
+
+# every sign, letter and function that this setup of TeX has too
+all-letters-and-signs-1	\alpha \beta \gamma \delta \epsilon \varepsilon \zeta \eta \theta \vartheta \iota \kappa \varkappa \lambda \mu \nu \xi \omicron \pi \varpi \rho \varrho \sigma \varsigma
+all-letters-and-signs-2	\tau \upsilon \phi \varphi \chi \psi \omega \Alpha \Beta \Gamma \Delta \Epsilon \Zeta \Eta \Theta \Iota \Kappa \Lambda \Mu \Nu \Xi \Omicron \Pi \Rho
+all-letters-and-signs-3	\Sigma \Tau \Upsilon \Phi \Chi \Psi \Omega \backslash \vert \| \Vert \% \# \$ \& \infty \partial \nabla \forall \exists \nexists \emptyset \varnothing \hbar
+all-letters-and-signs-4	\ell \Re \Im \aleph \wp \top \angle \measuredangle \triangle \neg \lnot \prime \spadesuit \heartsuit \diamondsuit \clubsuit \flat \natural \sharp \surd \imath \jmath \bot
+all-operations-1	x \pm x \mp x \times x \div x \cdot x \ast x \star x \circ x \bullet x \oplus x \ominus x \otimes x \oslash x \odot x \cap x \cup x \uplus x \sqcap x \sqcup x \setminus f
+all-operations-2	x \wedge x \land x \vee x \lor x \veebar x \dagger x \ddagger x \diamond x \triangleright x \triangleleft x \ltimes x \rtimes x \wr x \amalg f
+all-relations-1	x \le x \leq x \ge x \geq x \leqslant x \geqslant x \ne x \neq x \equiv x \approx x \sim x \simeq x \cong x \approxeq x \propto x \ll x \gg x \lesssim x \gtrsim x \prec f
+all-relations-2	x \succ x \preceq x \succeq x \asymp x \doteq x \triangleq x \in x \notin x \ni x \subset x \supset x \subseteq x \supseteq x \subsetneq x \supsetneq x \sqsubset x \sqsupset x \sqsubseteq x \sqsupseteq x \mid f
+all-relations-3	x \nmid x \parallel x \nparallel x \perp x \vdash x \dashv x \vDash x \models x \nless x \ngtr x \nleq x \ngeq x \nsim x \ncong x \napprox x \nequiv x \nsubset x \nsupset x \nsubseteq x \nsupseteq f
+all-relations-4	x \bowtie x \to x \rightarrow x \gets x \leftarrow x \leftrightarrow x \Rightarrow x \Leftarrow x \Leftrightarrow x \longrightarrow x \longleftarrow x \longleftrightarrow x \Longrightarrow x \Longleftarrow x \Longleftrightarrow x \mapsto x \longmapsto x \hookrightarrow x \hookleftarrow x \twoheadrightarrow f
+all-relations-5	x \rightarrowtail x \rightharpoonup x \rightharpoondown x \leftharpoonup x \leftharpoondown x \rightleftharpoons x \uparrow x \downarrow x \updownarrow x \Uparrow x \Downarrow x \Updownarrow x \nearrow x \searrow x \nwarrow x \swarrow x \nrightarrow x \nleftarrow x \nRightarrow x \nLeftrightarrow f
+all-relations-6	x \rightsquigarrow x \vdots f
+all-brackets-1	\lbrack \{ \lbrace \langle \lfloor \lceil \lvert \lVert \rbrack \} \rbrace \rangle \rfloor \rceil \rvert \rVert
+all-dots-1	x \ldots x \dotsc x \hdots x \cdots x \dotsb x \dotsm y
+all-large-signs-1	\sum \prod \coprod \bigcup \bigcap \bigoplus \bigotimes \bigodot \bigsqcup \biguplus \int \iint \iiint \oint \oiint
+all-functions-1	\arccos_n \arcsin_n \arctan_n \arg_n \cos_n \cosh_n \cot_n \coth_n \csc_n \deg_n \dim_n \exp_n \hom_n \lg_n \ln_n \log_n
+all-functions-2	\sec_n \sin_n \sinh_n \tan_n \tanh_n \det_n \gcd_n \inf_n \lim_n \liminf_n \limsup_n \max_n \min_n \Pr_n \sup_n
+all-negations-1	x \not= x \not< x \not> x \not\le x \not\ge x \not\in x \not\exists x \not\mid x \not\parallel x \not\equiv x \not\sim x \not\cong x \not\approx x \not\subset x \not\supset x \not\subseteq x \not\supseteq x \not\gets x \not\Rightarrow x \not\Leftrightarrow f
+alphabet-double-struck	\mathbb{ABCDEFGHIJKLMNOPQRSTUVWXYZ}
+alphabet-script	\mathcal{ABCDEFGHIJKLMNOPQRSTUVWXYZ}
+alphabet-fraktur	\mathfrak{ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz}
+alphabet-sans	\mathsf{ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz}	\symsf{ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz}
+alphabet-bold	\mathbf{ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz}	\symbf{ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz}
+alphabet-bold-italic	\boldsymbol{ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz}	\symbfit{ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz}
+alphabet-plain	ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz
+alphabet-bold-greek	\boldsymbol{\alpha \beta \gamma \delta \epsilon \varepsilon \zeta \eta \theta \vartheta \iota \kappa \varkappa \lambda \mu \nu \xi \pi \varpi \rho \varrho \sigma \varsigma \tau \upsilon \phi \varphi \chi \psi \omega \partial}	\symbfit{\alpha \beta \gamma \delta \epsilon \varepsilon \zeta \eta \theta \vartheta \iota \kappa \varkappa \lambda \mu \nu \xi \pi \varpi \rho \varrho \sigma \varsigma \tau \upsilon \phi \varphi \chi \psi \omega \partial}
+digits	0123456789 + \mathbf{0123456789} + \mathbb{0123456789}	0123456789 + \symbf{0123456789} + \mathbb{0123456789}
+units	a\hspace{1em}b\hspace{2ex}c\hspace{3pt}d\hspace{4mm}e\hspace{0.5cm}f\hspace{-3mu}g	a\hspace{1em}b\hspace{2ex}c\hspace{3pt}d\hspace{4mm}e\hspace{0.5cm}f\mspace{-3mu}g
+dashes-and-quotes	\text{1--2 --- ``so'' and `x'}
+spaces-in-scripts	x^{a \, b \: c \; d \! e \quad f, g; h}

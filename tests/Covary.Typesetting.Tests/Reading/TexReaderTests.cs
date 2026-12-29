@@ -35,6 +35,18 @@ public class TexReaderTests
     [InlineData(@"\left< x \right>", @"\left\langle x \right\rangle")]
     [InlineData(@"\text{a  b}", "\\text{a\nb}")]
     [InlineData("x +\t\n y", "x+y")]
+    [InlineData(@"\frac{a}{b}", @"\dfrac{a}{b}", false)] // what looks different is not the same
+    [InlineData(@"\frac{a}{b}", @"\cfrac{a}{b}", false)]
+    [InlineData(@"\binom{a}{b}", @"\tbinom{a}{b}", false)]
+    [InlineData(@"\hat{x}", @"\bar{x}", false)]
+    [InlineData(@"\hat{x}", @"\widehat{x}", false)]
+    [InlineData(@"\overline{x}", @"\underline{x}", false)]
+    [InlineData(@"\sum_i", @"\sum\nolimits_i", false)]
+    [InlineData(@"\left( x \right)", @"\left[ x \right]", false)]
+    [InlineData(@"\big( x", @"\Big( x", false)]
+    [InlineData(@"\begin{matrix} a & b \end{matrix}", @"\begin{matrix} a b \end{matrix}", false)]
+    [InlineData(@"\begin{matrix} a \\ b \end{matrix}", @"\begin{matrix} a & b \end{matrix}", false)]
+    [InlineData(@"\begin{array}{l} a \end{array}", @"\begin{array}{r} a \end{array}", false)]
     public void Read_WhenWrittenInAnotherWay_IsTheSame(string tex, string other, bool same = true) =>
         Assert.Equal(same, Node.Spell(TexReader.Read(tex)) == Node.Spell(TexReader.Read(other)));
 
