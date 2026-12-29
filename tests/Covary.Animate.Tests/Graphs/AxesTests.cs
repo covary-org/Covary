@@ -172,6 +172,25 @@ public class AxesTests
     }
 
     [Fact]
+    public void Numbers_WhileTheirAxesTurnIntoSomething_StayInFrontOfTheGraph()
+    {
+        var axes = _scene.Axes(x: (-2, 2), y: (0, 1));
+        var both = _scene.Group(axes, axes.Function(x => 0.5, Red));
+        _scene.Add(both);
+        _scene.Play(both.TurnInto(_scene.Circle((0, 0), 1)).With(Easing.Linear));
+
+        // the axes fade in the first tenth, as a circle has nothing for a grid
+        foreach (var time in new[] { 0, 0.001, 0.05 })
+        {
+            var pieces = _scene.PictureAt(time).Pieces.ToList();
+            var graph = pieces.FindIndex(piece => piece is Area { Fill: null } or Line { Points.Count: > 2 });
+            var plate = pieces.FindIndex(piece => piece is Area { Fill: { } fill } && fill.Equals(Background));
+
+            Assert.InRange(graph, 0, plate - 1);
+        }
+    }
+
+    [Fact]
     public void ZoomTo_WhenAnAxisGoesToTheEdge_LetsWhatDependsOnThatFade()
     {
         // the x axis is in the middle at first, and at the lower edge in the end. Only there is a 0 beside each axis,

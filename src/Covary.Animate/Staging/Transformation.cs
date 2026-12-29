@@ -179,7 +179,7 @@ internal sealed class Transformation(
             inOrder.Insert(above >= 0 ? above : inOrder.Count, alone with { Place = next.Place ?? alone.Other });
         }
 
-        return [.. inOrder.Select(it => new Layered(it.Place!.Layer, it.Place.Rank, [it.Piece]))];
+        return [.. inOrder.Select(it => new Layered(it.Place!.Layer, it.Place.Rank, it.Place.IsInFront, [it.Piece]))];
     }
 
     private static Drawn[] Draw(Drawable[] leaves) =>
@@ -187,7 +187,11 @@ internal sealed class Transformation(
         .. leaves
             .SelectMany(leaf => leaf.Contents.Parts.Select(part => (Part: part, leaf.Presence.Now.Arrival)))
             .SelectMany(it => SceneDrawing.DrawInFull(it.Part).Select(piece => (it.Part, it.Arrival, Piece: piece)))
-            .Select((it, k) => new Drawn(it.Piece, it.Part.Surroundings.LayerOnScene, it.Arrival, k)),
+            .Select((it, k) => new Drawn(
+                it.Piece,
+                it.Part.Surroundings.LayerOnScene,
+                it.Piece.IsInFront ? SceneDrawing.FindTopOn(it.Part, it.Arrival) : it.Arrival,
+                k)),
     ];
 
     private static Piece[] PiecesOf(Drawn[] all) => [.. all.Select(it => it.Piece)];
@@ -213,18 +217,21 @@ internal sealed class Transformation(
     {
         /// <summary>Its place if the copies of some things are clear of those.</summary>
         public Place PlaceIf(IReadOnlySet<Origin?> clear) => new(
-            Layer, Arrival.Origin?.PlaceOf(Arrival.Rank, clear.Contains(Arrival.Origin)) ?? Arrival.Rank, Number);
+            Layer,
+            Arrival.Origin?.PlaceOf(Arrival.Rank, clear.Contains(Arrival.Origin)) ?? Arrival.Rank,
+            Piece.IsInFront,
+            Number);
     }
 
     /// <summary>A piece on the way, with its place on the side whose order holds now, and on the other.</summary>
     private readonly record struct Between(Place? Place, Place? Other, Piece Piece);
 
     /// <summary>A place from the back to the front.</summary>
-    private sealed record Place(int Layer, Rank Rank, int Number) : IComparable<Place>
+    private sealed record Place(int Layer, Rank Rank, bool IsInFront, int Number) : IComparable<Place>
     {
         public int CompareTo(Place? other) => other is null
             ? 1
-            : Comparer<(int, Rank, int)>.Default.Compare(
-                (Layer, Rank, Number), (other.Layer, other.Rank, other.Number));
+            : Comparer<(int, Rank, bool, int)>.Default.Compare(
+                (Layer, Rank, IsInFront, Number), (other.Layer, other.Rank, other.IsInFront, other.Number));
     }
 }

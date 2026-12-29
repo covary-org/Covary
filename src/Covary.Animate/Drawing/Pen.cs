@@ -26,9 +26,12 @@ internal static class Pen
             Line line => [line with { Points = FirstPart(line.Points, fraction) }],
             Area { Outline: { } outline } area =>
             [
-                // the fill waits until the outline is halfway
-                area with { Outline = null, Opacity = area.Opacity * Math.Max(0, 2 * fraction - 1) },
-                new Line(FirstPart(area.ClosedLine, fraction), outline) { Opacity = area.Opacity },
+                area with { Outline = null, Opacity = area.Opacity * PartOfFill(fraction) },
+                new Line(FirstPart(area.ClosedLine, fraction), outline)
+                {
+                    Opacity = area.Opacity,
+                    IsInFront = area.IsInFront,
+                },
             ],
 
             Silhouette silhouette => FirstPart(silhouette, fraction),
@@ -77,7 +80,7 @@ internal static class Pen
     /// <summary>Goes round it in the first half, and in the second the line turns into the fill.</summary>
     private static IEnumerable<Piece> FirstPartOfOne(Silhouette letter, double fraction)
     {
-        var filled = Math.Max(0, 2 * fraction - 1);
+        var filled = PartOfFill(fraction);
         if (filled > 0) yield return letter with { Opacity = letter.Opacity * filled };
 
         var stroke = new Stroke(letter.Color, LetterLineWidth);
@@ -87,6 +90,9 @@ internal static class Pen
             yield return drawn with { Opacity = letter.Opacity * (1 - filled), IsInFront = letter.IsInFront };
         }
     }
+
+    // a fill waits until the line around it is halfway
+    private static double PartOfFill(double fraction) => Math.Max(0, 2 * fraction - 1);
 
     private static IReadOnlyList<Point> FirstPart(IReadOnlyList<Point> points, double fraction) =>
         Polyline.FirstPart(points, fraction * Polyline.Length(points));

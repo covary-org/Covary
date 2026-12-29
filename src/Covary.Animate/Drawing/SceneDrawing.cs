@@ -19,6 +19,7 @@ internal static class SceneDrawing
             .. FindLayered(stage.Cast.ByArrival)
                 .OrderBy(it => it.Layer)
                 .ThenBy(it => it.Rank)
+                .ThenBy(it => it.IsInFront)
                 .SelectMany(it => it.Pieces)
                 .Select(piece => piece.Map(camera))
                 .Where(IsVisible)
@@ -30,10 +31,19 @@ internal static class SceneDrawing
         Finish(part, part.PutOnScene(part.OwnPieces()), Appearance.InFull(default))
             .Select(piece => piece with { Angle = part.Placement.OnScene.Angle });
 
+    /// <summary>
+    /// The arrival of whatever is furthest to the front among all that is on a thing in its layer, or else its own. A
+    /// Live comes in as one, with all that it draws.
+    /// </summary>
+    public static Arrival FindTopOn(Drawable canvas, Arrival own) => canvas.Stage.Cast.ByArrival
+        .Where(it => it.Surroundings.Carriers.Contains(canvas)
+            && it.Surroundings.LayerOnScene == canvas.Surroundings.LayerOnScene)
+        .Select(it => it.Presence.Now.Arrival)
+        .LastOrDefault(own);
+
     private static IEnumerable<Layered> FindLayered(IEnumerable<Drawable> drawables)
     {
         var changes = new HashSet<Transformation>();
-        var inFront = new List<Layered>();
         foreach (var drawable in drawables)
         {
             // what turns into something else is drawn as that from the start on, even if that cannot be seen yet
@@ -50,21 +60,14 @@ internal static class SceneDrawing
                 {
                     var (layer, rank) = (part.Surroundings.LayerOnScene, appearance.Arrival.Place);
                     var pieces = DrawPart(part, appearance).ToLookup(piece => piece.IsInFront);
-                    yield return new Layered(layer, rank, pieces[false]);
-                    if (pieces.Contains(true))
-                        inFront.Add(new Layered(layer, FindTopOn(part, layer, drawables) ?? rank, pieces[true]));
+                    yield return new Layered(layer, rank, IsInFront: false, pieces[false]);
+                    if (!pieces.Contains(true)) continue;
+                    var top = FindTopOn(part, appearance.Arrival);
+                    yield return new Layered(layer, top.Place, IsInFront: true, pieces[true]);
                 }
             }
         }
-
-        // of two with the same rank, the one that comes later here is in front
-        foreach (var it in inFront) yield return it;
     }
-
-    /// <summary>The place of whatever is furthest to the front among all that is on a thing in its layer.</summary>
-    private static Rank? FindTopOn(Drawable canvas, int layer, IEnumerable<Drawable> drawables) => drawables
-        .Where(it => it.Surroundings.Carriers.Contains(canvas) && it.Surroundings.LayerOnScene == layer)
-        .Max(it => it.Presence.Now.Arrival.Place);
 
     private static IEnumerable<Piece> DrawPart(Drawable part, Appearance appearance) =>
         Finish(part, FindPieces(part, appearance), appearance);
@@ -124,5 +127,8 @@ internal static class SceneDrawing
     };
 }
 
-/// <summary>Pieces with their place from the back to the front: by layer, and within a layer by rank.</summary>
-internal readonly record struct Layered(int Layer, Rank Rank, IEnumerable<Piece> Pieces);
+/// <summary>
+/// Pieces with their place from the back to the front: by layer, then by rank, and last by whether they are in front of
+/// whatever has that rank.
+/// </summary>
+internal readonly record struct Layered(int Layer, Rank Rank, bool IsInFront, IEnumerable<Piece> Pieces);
