@@ -30,7 +30,15 @@ public sealed class Camera
     /// The point of the scene in the middle of the picture. With a Number x, <c>Center = (x, 0)</c> reads x once, and
     /// Bind goes on reading it.
     /// </summary>
-    public Point Center { get => _center.Now; set => _center.Now = value; }
+    public Point Center
+    {
+        get => _center.Now;
+        set
+        {
+            value.CheckIsOn(canvas: null, nameof(Center));
+            _center.Now = value;
+        }
+    }
 
     /// <summary>
     /// How many units fit across the picture. Lines keep their width when it changes, and words and dots do not.
@@ -65,6 +73,7 @@ public sealed class Camera
     public Animation ZoomTo(Point center, double width)
     {
         Point.CheckFlat(center, nameof(center));
+        center.CheckIsOn(canvas: null, nameof(center));
         ValueChecks.CheckPositive(width, nameof(width));
 
         return _stage.Animator.Make("Camera.ZoomTo", timing => GoTo(center, width, timing));

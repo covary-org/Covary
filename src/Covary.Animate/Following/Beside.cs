@@ -1,5 +1,6 @@
 using Covary.Animate.Drawing;
 using Covary.Animate.Geometry;
+using Covary.Animate.Graphs;
 using Covary.Animate.Placing;
 using Covary.Animate.Shapes;
 using Covary.Animate.Staging;
@@ -120,12 +121,12 @@ internal sealed class Beside
     private Point FindMiddle(double width, double height, double gap)
     {
         if (_side is null && Target.Contents.Seen is Arrow) return FindPlaceBeyondTip(width, height, gap);
-        if (_side is null && Target.Contents.Seen is Curve)
+        if (_side is null && Target.Contents.Seen is Curve or Graph)
         {
-            var line = LineOf(Target);
-            var rightEnd = line[0].X > line[^1].X ? line[0] : line[^1];
+            // it can be cut into several lines, or be only a gap
+            var ends = LinesOf(Target).SelectMany(line => new[] { line.Points[^1], line.Points[0] });
 
-            return rightEnd + (gap + width / 2, 0);
+            return ends.DefaultIfEmpty(Target.Placement.CenterOnScene).MaxBy(end => end.X) + (gap + width / 2, 0);
         }
 
         var box = Target.Bounds;
@@ -142,7 +143,7 @@ internal sealed class Beside
 
     private Point FindPlaceBeyondTip(double width, double height, double gap)
     {
-        var line = LineOf(Target);
+        var line = LinesOf(Target).First().Points;
         var arrow = line[^1] - line[^2];
         var direction = arrow.Length > 0 ? arrow / arrow.Length : (0, 1);
 
@@ -152,5 +153,5 @@ internal sealed class Beside
         return line[^1] + (gap + reach) * direction;
     }
 
-    private static IReadOnlyList<Point> LineOf(Drawable target) => target.PiecesOnScene().OfType<Line>().First().Points;
+    private static IEnumerable<Line> LinesOf(Drawable target) => target.PiecesOnScene().OfType<Line>();
 }

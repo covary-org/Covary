@@ -38,6 +38,22 @@ internal static class Pen
         };
     }
 
+    /// <summary>
+    /// The same for lines that belong together, such as those of a graph with a gap in it: one after the other, with
+    /// the same speed.
+    /// </summary>
+    public static IEnumerable<Piece> FirstPartInTurn(IReadOnlyList<Piece> pieces, double fraction)
+    {
+        double[] lengths = [.. pieces.Select(piece => piece is Line line ? Polyline.Length(line.Points) : 0)];
+        var left = fraction * lengths.Sum();
+        foreach (var (piece, length) in pieces.Zip(lengths))
+        {
+            if (left <= 0) yield break;
+            foreach (var part in FirstPart(piece, Math.Min(1, left / length))) yield return part;
+            left -= length;
+        }
+    }
+
     private static IEnumerable<Piece> FirstPart(Silhouette silhouette, double fraction)
     {
         // the first letter starts at 0, and the last one is finished at 1

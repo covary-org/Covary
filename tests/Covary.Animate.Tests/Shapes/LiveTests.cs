@@ -479,7 +479,7 @@ public class LiveTests
         AssertRefused("gives the Dot at (1, 2), which it did not make", () => outside);
         AssertRefused("which it did not make", () => new Scene().Dot((0, 0)));
         AssertRefused("gives a label", () => _scene.Dot((0, 0)).Label("a"));
-        AssertRefused("on a plane that it makes as well", () => _scene.Plane().Dot((0, 0)));
+        AssertRefused("on a Plane that it makes as well", () => _scene.Plane().Dot((0, 0)));
         AssertRefused("is in the Group at (1, 0). Give the group", () =>
         {
             var (a, b) = (_scene.Dot((0, 0)), _scene.Dot((2, 0)));

@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
+using Covary.Animate.Graphs;
 using Covary.Animate.Shapes;
 using Covary.Numerics.LinearAlgebra;
 using static System.FormattableString;
@@ -22,6 +23,9 @@ internal sealed partial record SmallFilm(
     Segment Ray,
     Drawable Spare,
     Curve Bend,
+    Axes Axes,
+    Graph Graph,
+    Bars Bars,
     Drawable[] Things)
 {
     private static readonly Quoted<Func<SmallFilm>> Beginning = new(() =>
@@ -49,14 +53,21 @@ internal sealed partial record SmallFilm(
         var ray = scene.Segment((5, 0), (6, 0)).Bind(it => it.To = tied.Center);
         var spare = scene.Group(scene.Text((5, 2), "words"), scene.Rectangle((5, 0), 2, 1), scene.Dot((6, 1)));
         var bend = scene.Curve([(2, 3), (3, 4), (4, 3)]);
+        var axes = scene.Axes((0, 2), (0, 4), center: (-4, -2), width: 3, height: 2);
+        var graph = axes.Function(t => t * x);
+        var bars = axes.Bars([0.5, 1.5], [1, 3]);
+        var slider = axes.Dot((1, 1), radius: 0.2).Bind(it => it.Center = graph.At(1));
+        var name = graph.Label("graph");
+        scene.Add(axes, bars, graph, slider);
         scene.Add(plane, onPlane, dot, spot, outer, live, below, line, note, count, pair, ray, bend);
         scene.Add(scene.Arrow(dot, spot), scene.Rectangle([word, spot], margin: 0.1));
         scene.Add(scene.Arrow(tied, live));
 
         return new SmallFilm(
-            scene, x, plane, line, box, hidden, note, ray, spare, bend,
+            scene, x, plane, line, box, hidden, note, ray, spare, bend, axes, graph, bars,
             [
-                dot, spot, label, circle, word, box, inner, outer, plane, onPlane, live, below, line, note, count, tied,
+                dot, spot, label, circle, word, box, inner, outer, plane, onPlane, axes, graph, bars, name,
+                live, below, line, note, count, tied,
                 pair, bend, ray,
             ]);
     });
@@ -85,6 +96,9 @@ internal sealed partial record SmallFilm(
         new((film, it, other, to, by) => film.Scene.Camera.Reset()),
         new((film, it, other, to, by) => film.Plane.Apply(Matrix<double>.From([[1, by], [-1, 1]]))),
         new((film, it, other, to, by) => film.Plane.Apply((u, v) => (u * by, v * v))),
+        new((film, it, other, to, by) => film.Axes.ZoomTo((-1, 2 * by), (0, 3))),
+        new((film, it, other, to, by) => film.Graph.ChangeTo(t => t * t)),
+        new((film, it, other, to, by) => film.Bars.ChangeTo(new[] { by, 2 })),
         new((film, it, other, to, by) => film.Line.MoveTo(to, (by, 0))),
         new((film, it, other, to, by) => film.Line.Change(line => line.From = other.Center)),
         new((film, it, other, to, by) => film.Box.Change(box => box.Width = Math.Abs(film.Line.To.X))),

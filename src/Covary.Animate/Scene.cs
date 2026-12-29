@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.Versioning;
 using Covary.Animate.Drawing;
 using Covary.Animate.Geometry;
+using Covary.Animate.Graphs;
 using Covary.Animate.Preview;
 using Covary.Animate.Shapes;
 using Covary.Animate.Staging;
@@ -104,6 +105,27 @@ public sealed partial class Scene : ICanvas
         Point center = default,
         double unit = 1) =>
         new(this, x, y, color ?? SceneColor.Faint, center, unit);
+
+    /// <summary>
+    /// Numbered axes. The center is where the middle of their four edges is on the scene, and the width and the height
+    /// are in units of the scene. What is on them is cut off at the edges. With names, those stand at x = 0, 1, 2 and
+    /// so on in place of numbers, such as below bars.
+    /// </summary>
+    /// <remarks>
+    /// Each axis goes through the 0 of the other, or lies at the edge that is nearest to it. Words on them are never
+    /// cut. Throws if a minimum is not below its maximum.
+    /// </remarks>
+    public Axes Axes(
+        (double Min, double Max) x,
+        (double Min, double Max) y,
+        Point center = default,
+        double width = 13,
+        double height = 7,
+        string? xLabel = null,
+        string? yLabel = null,
+        bool numbered = true,
+        IReadOnlyList<string>? xNames = null) =>
+        new(this, x, y, center, width, height, xLabel, yLabel, numbered, xNames);
 
     /// <summary>Shows things at once. Throws if one is there already.</summary>
     public void Add(params IEnumerable<Drawable> drawables)

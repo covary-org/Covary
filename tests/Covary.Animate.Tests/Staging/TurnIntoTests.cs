@@ -698,6 +698,10 @@ public class TurnIntoTests
             scene.Circle(at, 1, Blue), scene.Text(at, "in", Ink, 0.8), scene.Dot(at + (1, 1), Red, 0.3)),
         ["nothing"] = (scene, _) => scene.Group(),
         ["plane"] = (scene, at) => scene.Plane((-1, 1), (-1, 1), Blue, at, unit: 1.5),
+        ["axes"] = (scene, at) => scene.Axes((-1, 2), (0, 3), at, width: 3, height: 2, xLabel: "x"),
+        ["graph"] = (scene, at) => AxesAt(scene, at).Function(Math.Tan, Blue, lineWidth: 30),
+        ["cut area"] = (scene, at) => AxesAt(scene, at).FillUnder(x => 6 * Math.Sin(x), Blue),
+        ["bars"] = (scene, at) => AxesAt(scene, at).Bars([-1, 0, 2], [1, -2, 4]),
         ["live"] = (scene, at) => scene.Live(() => scene.Circle(at, 1 + scene.Time / 3, Green)),
         ["labelled"] = (scene, at) =>
         {
@@ -707,6 +711,9 @@ public class TurnIntoTests
             return spot;
         },
     };
+
+    private static Covary.Animate.Graphs.Axes AxesAt(Scene scene, Point at) =>
+        scene.Axes((-3, 3), (-3, 3), at, width: 4, height: 3);
 
     private Area AreaAt(double time) => _scene.PictureAt(time).Pieces.OfType<Area>().Single();
 

@@ -1,4 +1,5 @@
 using Covary.Animate.Drawing;
+using Covary.Animate.Graphs;
 
 namespace Covary.Animate.Functions;
 
@@ -31,6 +32,7 @@ internal struct Fingerprint
         {
             case double number: Add(number); break;
             case Point point: Add(point); break;
+            case Limits limits: Add((limits.Min, limits.Max)); break;
             case SceneColor color: Add((SceneColor?)color, theme); break;
             default: _hash.Add(value); break;
         }

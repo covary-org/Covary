@@ -45,16 +45,18 @@ internal static class SceneDrawing
 
     private static IEnumerable<Piece> Draw(Drawable part, Appearance appearance) =>
         appearance.ComesFrom?.Parts[part].Pieces
-            ?? Finish(part, part.PiecesOnPicture(part.Stage.Camera.Zoom), appearance);
+            ?? Finish(part, FindPieces(part, appearance.Drawn), appearance);
+
+    private static IEnumerable<Piece> FindPieces(Drawable part, double drawn) => drawn == 1
+        ? part.PiecesOnPicture(part.Stage.Camera.Zoom)
+        : part.PiecesDrawn(part.Stage.Camera.Zoom, drawn);
 
     private static IEnumerable<Piece> Finish(Drawable part, IEnumerable<Piece> pieces, Appearance appearance)
     {
         var opacity = part.Surroundings.OpacityOnScene * appearance.Opacity;
         var size = FindSizeOfNow(part, appearance);
 
-        return pieces
-            .SelectMany(piece => Pen.FirstPart(piece, appearance.Drawn))
-            .Select(piece => piece.Map(size) with { Opacity = piece.Opacity * opacity });
+        return pieces.Select(piece => piece.Map(size) with { Opacity = piece.Opacity * opacity });
     }
 
     /// <summary>
@@ -74,9 +76,10 @@ internal static class SceneDrawing
     }
 
     // a line of no length would still leave a spot as wide as the pen. It is one between two things that touch, or on a
-    // plane that has been pressed flat
+    // plane that has been pressed flat. What lies outside of its axes has an opacity of 0
     private static bool IsVisible(Piece piece) => piece switch
     {
+        { Opacity: 0 } => false,
         Line line => line.Points.Any(p => p != line.Points[0]),
         Silhouette silhouette => silhouette.Parts.Count > 0,
         _ => true,

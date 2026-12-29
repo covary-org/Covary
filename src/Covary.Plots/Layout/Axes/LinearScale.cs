@@ -3,7 +3,7 @@ namespace Covary.Plots.Layout.Axes;
 /// <summary>The ordinary axis, where the position of a value is the value itself.</summary>
 internal sealed class LinearScale : AxisScale
 {
-    public override string Allowed => $"between {-AxisRange.LargestValue} and {AxisRange.LargestValue}";
+    public override string Allowed => AxisRange.Allowed;
 
     public override bool CanHold(double value) => AxisRange.CanHold(value);
 

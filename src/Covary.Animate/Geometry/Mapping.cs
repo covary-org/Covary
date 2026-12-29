@@ -32,6 +32,9 @@ internal sealed class Mapping(
     public Similarity Map(Similarity place) =>
         new(map(place.Center), angle + place.Angle, scale * place.Scale);
 
+    /// <summary>The same as a map that can be undone, for one that is known to change no shape.</summary>
+    public Similarity ToSimilarity() => new(map((0, 0)), angle, scale);
+
     /// <summary>Another one first, and then this.</summary>
     public Mapping After(Mapping first) => new(
         point => map(first.Map(point)),

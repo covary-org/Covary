@@ -63,11 +63,11 @@ public sealed class Live : Drawable, IScriptFunction
         ArgumentNullException.ThrowIfNull(draw);
 
         var first = stage.Clock.At(stage.Clock.Now, () => Check(draw(), stage, () => "function given to Live"));
-        if (first.Canvas is Plane { IsForOnePicture: true })
+        if (first.Canvas is Drawable { IsForOnePicture: true } canvas)
         {
             throw new InvalidOperationException(
-                $"The function given to Live gives the {first.Description}, which is on a plane that it makes as well. "
-                + "Give a group with both");
+                $"The function given to Live gives the {first.Description}, which is on a {canvas.Kind} that it "
+                + "makes as well. Give a group with both");
         }
 
         return new Live(first.Canvas, draw, first.Kind, first.Placement.Description);
@@ -99,7 +99,7 @@ public sealed class Live : Drawable, IScriptFunction
     internal override Drawable CopyShape(Copier copier) => copier.CopyOrSame(Canvas) == Canvas
         ? new Live(Canvas, _draw, _firstKind, _firstPlace)
         : throw new InvalidOperationException(
-            $"The {Description} draws on a plane that is copied too, and would go on drawing on the old one. Copy "
+            $"The {Description} draws on something that is copied too, and would go on drawing on the old one. Copy "
             + "them without it");
 
     bool IScriptFunction.IsNeededAt(Moment time) => Followers.Any || Presence.IsThereAt(time);

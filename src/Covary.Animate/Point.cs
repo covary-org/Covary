@@ -1,4 +1,5 @@
 using System.Globalization;
+using Covary.Animate.Graphs;
 using Covary.Numerics.LinearAlgebra;
 using Complex = System.Numerics.Complex;
 
@@ -14,6 +15,11 @@ public readonly record struct Point(double X, double Y, double Z = 0)
 {
     // far below anything that can be seen, and far above rounding
     private const double Tolerance = 1e-9;
+
+    // the axes that it was read on, if any
+    private readonly Axes? _axes = null;
+
+    private Point(double x, double y, double z, Axes axes) : this(x, y, z) => _axes = axes;
 
     /// <summary>
     /// The point with these polar coordinates: a distance from (0, 0), and an angle in radians, anticlockwise from the
@@ -78,6 +84,27 @@ public readonly record struct Point(double X, double Y, double Z = 0)
         double.Lerp(from.X, to.X, t),
         double.Lerp(from.Y, to.Y, t),
         double.Lerp(from.Z, to.Z, t));
+
+    /// <summary>
+    /// The same point, which remembers that it is one of these axes. There (2, 1) is another place than on the scene,
+    /// and somebody who mixes them up would only see a dot in the wrong place. What is worked out from it forgets that.
+    /// </summary>
+    internal Point ReadOn(ICanvas canvas) => canvas is Axes axes ? new Point(X, Y, Z, axes) : this;
+
+    /// <summary>Throws if it was read on other axes than this canvas.</summary>
+    internal void CheckIsOn(ICanvas? canvas, string name)
+    {
+        if (_axes is null || _axes == canvas) return;
+
+        throw new ArgumentException(
+            $"{name} is the point {this} of the {_axes.Description}, which is another place on this canvas. Make the "
+            + "thing on the axes, such as axes.Dot(graph.At(2)), or take axes.ToScene of the point", name);
+    }
+
+    /// <summary>Two points are equal if their coordinates are, wherever they were read.</summary>
+    public bool Equals(Point other) => (X, Y, Z) == (other.X, other.Y, other.Z);
+
+    public override int GetHashCode() => HashCode.Combine(X, Y, Z);
 
     /// <summary>Rotated about (0, 0) in the plane of x and y, anticlockwise.</summary>
     internal Point Rotated(double angle)
