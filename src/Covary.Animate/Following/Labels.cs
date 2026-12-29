@@ -7,8 +7,8 @@ internal static class Labels
     private const double Gap = 0.2;
 
     /// <summary>
-    /// The colour of a label if nobody says. Beside its owner it is that of the owner, which would hide it inside. There
-    /// it is Ink or, if that stands out less from the fill, Background.
+    /// The colour of a label if nobody says. Beside its owner it is that of the owner, which would hide it inside.
+    /// There it is Ink or, if that stands out less from the fill, Background.
     /// </summary>
     public static SceneColor ColorOn(Drawable owner, Side? side)
     {

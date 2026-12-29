@@ -26,7 +26,7 @@ public readonly struct SceneColor
     /// <summary>For whatever the scene is about.</summary>
     public static SceneColor Ink { get; } = new(new Role(theme => theme.Ink));
 
-    /// <summary>For what is there to help, such as labels and axes.</summary>
+    /// <summary>For what is there to help, such as axes and notes.</summary>
     public static SceneColor Quiet { get; } = new(new Role(theme => theme.Quiet));
 
     /// <summary>For a grid.</summary>

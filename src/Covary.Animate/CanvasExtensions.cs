@@ -21,7 +21,7 @@ public static class CanvasExtensions
 
     extension(ICanvas canvas)
     {
-        /// <summary>A round spot on a point.</summary>
+        /// <summary>A round spot on a point. The radius is in units of the scene.</summary>
         public Dot Dot(Point center, SceneColor? color = null, double radius = 0.09) =>
             new(canvas, center, color ?? SceneColor.Ink, radius);
 
@@ -123,8 +123,8 @@ public static class CanvasExtensions
         }
 
         /// <summary>
-        /// A rectangle round something without its labels. It follows that, so its place and its size cannot be set. The
-        /// margin on each side is in units of the scene.
+        /// A rectangle round something without its labels. It follows that, so its place and its size cannot be set.
+        /// The margin on each side is in units of the scene.
         /// </summary>
         public Rectangle Rectangle(
             Drawable around,

@@ -204,7 +204,8 @@ public abstract class Drawable
     public Animation FadeIn() => Enter(nameof(FadeIn), Appearance.FadePart);
 
     /// <summary>
-    /// Brings it in from a single point: its middle, or the tail of an arrow. Throws if it is there already.
+    /// Brings it in from a single point: its middle, the tail of an arrow or the foot of a bar. Throws if it is there
+    /// already.
     /// </summary>
     public Animation Grow() => Enter(nameof(Grow), (full, fraction) => Appearance.GrowPart(full, fraction, this));
 
@@ -347,9 +348,9 @@ public abstract class Drawable
     }
 
     /// <summary>
-    /// Writes something beside it, in the colour it has now. Inside it, that is Ink or Background, whichever stands out
-    /// more from its fill. The label comes, goes, moves and grows with it, and always reads from left to right. Without
-    /// a side it is beyond the tip of an arrow, at the right end of a curve, and above anything else.
+    /// Writes something beside it in the colour it has now or, inside a fill, in Ink or Background, whichever stands
+    /// out more. The label comes, goes, moves and grows with it, and always reads from left to right. Without a side it
+    /// is beyond the tip of an arrow, at the right end of a curve, and above anything else.
     /// </summary>
     /// <remarks>
     /// If the thing is on the scene already, the label shows at once. To bring it in, say so before any time passes:

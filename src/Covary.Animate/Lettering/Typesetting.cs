@@ -67,7 +67,7 @@ internal sealed class Typesetting
     public static string Clean(string text) => text.ReplaceLineEndings("\n")
         .Replace("\u200E", "").Replace("\u200F", "").Replace("\u061C", "");
 
-    /// <summary>Where some words begin, each time that they are there. They are cleaned, and written exactly so.</summary>
+    /// <summary>Where some words begin, each time that they are there. They have to be clean already.</summary>
     public IReadOnlyList<int> Find(string words)
     {
         var starts = new List<int>();

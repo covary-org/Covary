@@ -113,8 +113,8 @@ public sealed class Scene : ICanvas
     /// so on in place of numbers, such as below bars.
     /// </summary>
     /// <remarks>
-    /// Each axis goes through the 0 of the other, or lies at the edge that is nearest to it. Words on them are never
-    /// cut. Throws if a minimum is not below its maximum.
+    /// Each axis goes through the 0 of the other, or lies at the edge that is nearest to it. Numbers in the middle of
+    /// the axes are in front of the graphs. Words are never cut. Throws if a minimum is not below its maximum.
     /// </remarks>
     public Axes Axes(
         (double Min, double Max) x,

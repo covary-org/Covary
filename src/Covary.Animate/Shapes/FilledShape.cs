@@ -57,8 +57,8 @@ public abstract class FilledShape : Drawable
     internal override SceneColor? ColorInside => Fill;
 
     /// <summary>
-    /// Goes to another colour. That is the one of its fill or, if it has none, of its outline, and the other stays as
-    /// it is. Say so if one should still see through it: <c>Rust.WithOpacity(0.3)</c>.
+    /// Goes to another colour: that of its fill or, if it has none, that of its outline. The other stays as it is. For
+    /// a fill that one can see through, say so again: <c>Rust.WithOpacity(0.3)</c>.
     /// </summary>
     public Animation Recolor(SceneColor color) => MakeChange(nameof(Recolor), timing =>
     {

@@ -76,8 +76,8 @@ internal sealed class Beside
             () => $"the place {Description}");
 
     /// <summary>
-    /// How far a label is still from its place on the scene while its owner is drawn, if that gets larger meanwhile. The
-    /// label of a bar rises with the bar. Only a picture asks for this, and the place itself stays the same.
+    /// How far a label is still from its place on the scene while its owner is drawn, if that gets larger meanwhile.
+    /// The label of a bar rises with the bar. Only a picture asks for this, and the place itself stays the same.
     /// </summary>
     public Point OffsetWhileDrawn
     {

@@ -41,7 +41,8 @@ public class LabelTests
     [InlineData("#ffffff", "#757575", "#ffffff")] // 4.61 against white and 4.56 against black
     public void Label_InsideAFill_IsInWhicheverStandsOutMore(string background, string fill, string expected)
     {
-        var scene = new Scene(new Theme { Background = PlotColor.FromHex(background), Ink = PlotColor.FromHex("#000000") });
+        var theme = new Theme { Background = PlotColor.FromHex(background), Ink = PlotColor.FromHex("#000000") };
+        var scene = new Scene(theme);
         var label = scene.Circle((0, 0), 1, SceneColor.FromHex(fill)).Label("a", Side.Inside);
 
         Assert.Equal(expected, label.Color.In(scene.Theme).Color.ToString());
