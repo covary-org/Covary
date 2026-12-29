@@ -2,7 +2,7 @@ using static Covary.Numerics.ValueChecks;
 
 namespace Covary.Numerics.Statistics;
 
-/// <summary>How far apart two means are, for the t-tests and for the interval of the difference.</summary>
+/// <summary>How far apart two means are, for the hypothesis tests and for the interval of the difference.</summary>
 internal static class TwoMeans
 {
     public static void CheckGroups(ReadOnlySpan<double> first, ReadOnlySpan<double> second)
