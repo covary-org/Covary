@@ -165,7 +165,7 @@ public class GroupsOfDifferentSizesTests
         scene.Add(word);
         scene.Play(word.TurnInto(Card(scene, (0, 0), "spring")));
 
-        foreach (var time in new[] { 0.7, 0.8, 0.9, 1 })
+        foreach (var time in new[] { 0.85, 0.9, 0.95, 1 })
         {
             Assert.Equal(
                 [typeof(Area), typeof(Silhouette)], scene.PictureAt(time).Pieces.Select(piece => piece.GetType()));

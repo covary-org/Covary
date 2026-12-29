@@ -62,6 +62,11 @@ internal abstract record Piece
 /// </param>
 internal sealed record Line(IReadOnlyList<Point> Points, Stroke Stroke, double HeadSize = 0) : Piece
 {
+    /// <summary>
+    /// Whether it belongs to the inside of a shape that has been cut off at an edge, which is a piece of its own.
+    /// </summary>
+    public bool IsAroundFill { get; init; }
+
     public override IReadOnlyList<Point> Extent => Points;
 
     protected override object Look => (Stroke, HeadSize);

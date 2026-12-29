@@ -15,7 +15,7 @@ namespace Covary.Animate.Morphing;
 internal sealed class Morph
 {
     // the rest is nearly in its place by then, so that what comes alone is not in its way, or in the open for long
-    private const double TimeToFade = 0.3;
+    private const double TimeToFade = 0.1;
 
     private readonly List<Part> _parts = [];
     private readonly object[] _from;
@@ -44,9 +44,14 @@ internal sealed class Morph
             return;
         }
 
+        // what is left of a line around a shape cannot close again, so only the inside turns into something
+        PieceIndex[] cut = [.. mine.Where(index => IsCut(index.In(from)))];
+        PieceIndex[] cutToo = [.. its.Where(index => IsCut(index.In(to)))];
+        if (cut.Length + cutToo.Length > 0) Add(cut, cutToo, new FadeInPlace(TimeToFade));
+
         // the lines of a grid that go up are a family, and so are those that go across
-        var first = mine.ToLookup(index => KeyOf(index.In(from)));
-        var second = its.ToLookup(index => KeyOf(index.In(to)));
+        var first = mine.Except(cut).ToLookup(index => KeyOf(index.In(from)));
+        var second = its.Except(cutToo).ToLookup(index => KeyOf(index.In(to)));
         foreach (var some in first.Where(some => second.Contains(some.Key)))
         {
             PieceIndex[] others = [.. second[some.Key]];
@@ -103,6 +108,8 @@ internal sealed class Morph
         T[] Deal(T[] all, int k) => all[Start(all.Length, k)..Start(all.Length, k + 1)];
         int Start(int length, int k) => (int)(((long)k * length + count - 1) / count);
     }
+
+    private static bool IsCut(Piece piece) => piece is Line { IsAroundFill: true };
 
     private static (Kind Kind, int Family) KeyOf(Piece piece) => (Kinds.KindOf(piece), piece.Family);
 

@@ -74,6 +74,7 @@ internal sealed class Edges(double width, double height, Similarity toScene)
             {
                 Opacity = area.Opacity,
                 Family = area.Family,
+                IsAroundFill = area.Fill is not null,
             }));
         }
 

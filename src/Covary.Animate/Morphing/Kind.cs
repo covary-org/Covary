@@ -27,7 +27,7 @@ internal static class Kinds
     {
         { Family: not 0 } => Kind.Grid,
         Silhouette => Kind.Words,
-        Line => Kind.Line,
+        Line { IsAroundFill: false } => Kind.Line,
         _ => Kind.Closed,
     };
 }

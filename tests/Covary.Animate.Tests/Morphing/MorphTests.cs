@@ -252,6 +252,20 @@ public class MorphTests
             all.Only(numbers) with { InWhole = new LettersInWhole(text, numbers, Count: 8) };
     }
 
+    [Fact]
+    public void At_ForAShapeThatIsCutOff_FadesTheRestOfItsLineWhereItIs()
+    {
+        var bar = new Area([(0, 0), (1, 0), (1, 5), (0, 5)], SceneColor.Blue, Thin);
+        Piece[] cut = [.. new Edges(4, 6, Similarity.Identity).Cut(bar)];
+        Piece[] card = [new Area([(5, 0), (6, 0), (6, 1), (5, 1)], SceneColor.Blue, Thin), Words("ab", (5, 0))];
+        Assert.Equal(["Area", "Line"], cut.Select(it => it.GetType().Name));
+
+        // it is not taken for a line, which would turn into the word
+        var morph = new Morph(cut, card);
+        Assert.Equal((0, 0, "Area"), Assert.Single(
+            morph.At(cut, card, 0.5).Where(IsSeen).Select(it => (it.From, it.To, KindOf(it)))));
+    }
+
     [Theory]
     [InlineData(false, 0.6)] // "no" is 1 below "yes", which has gone that far to the right, and 1 to the left of that
     [InlineData(true, 0.0)]
