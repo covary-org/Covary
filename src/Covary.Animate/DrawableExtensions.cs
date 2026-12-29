@@ -69,13 +69,27 @@ public static class DrawableExtensions
     }
 
     /// <summary>
+    /// Sets its Layer in the line that makes it: <c>scene.Rectangle(word, fill: Blue).OnLayer(-1)</c> is behind whatever
+    /// is on layer 0, where all things are at first.
+    /// </summary>
+    public static T OnLayer<T>(this T drawable, int layer) where T : Drawable
+    {
+        ArgumentNullException.ThrowIfNull(drawable);
+
+        drawable.Layer = layer;
+
+        return drawable;
+    }
+
+    /// <summary>
     /// A copy as it is now, in the same place. If this is on the scene, so is the copy. Throws while this comes or
     /// goes.
     /// </summary>
     /// <remarks>
     /// That of a group has copies of the members, one of something with labels has copies of those, and that of a plane
     /// is only the grid. What the original has been told to do goes on without the copy, and so does a Pulse. A copy of
-    /// something that is bound has the values of this moment and is not bound.
+    /// something that is bound has the values of this moment and is not bound. A copy of one member of a group is in no
+    /// group, so it has the size, the opacity and the layer that the member has with its group.
     /// </remarks>
     public static T Copy<T>(this T drawable) where T : Drawable
     {

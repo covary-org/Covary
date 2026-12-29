@@ -223,6 +223,28 @@ public class DrawableTests
     }
 
     [Fact]
+    public void OnLayer_InTheLineThatMakesIt_PutsItBehindWhatWasThereBefore()
+    {
+        var word = _scene.Text((0, 0), "word");
+        Rectangle marker = _scene.Rectangle(word, fill: SceneColor.Blue).OnLayer(-1);
+        _scene.Add(word, marker);
+
+        Assert.Equal(-1, marker.Layer);
+        Assert.Equal([marker, _box, word], _scene.Shown);
+    }
+
+    [Fact]
+    public void Layer_OfACopyFromAGroup_IsTheOneItWasDrawnOn()
+    {
+        var group = _scene.Group(_scene.Dot((0, 0)).OnLayer(1), _scene.Dot((1, 0))).OnLayer(4);
+
+        var copies = _scene.Group(group.Members.Select(member => member.Copy()));
+
+        Assert.Equal([1, 0], group.Members.Select(member => member.Layer));
+        Assert.Equal([5, 4], copies.Members.Select(member => member.Layer));
+    }
+
+    [Fact]
     public void Layer_WhenChangedOverTime_ChangesAtOnce()
     {
         _scene.Play(_box.Change(b => b.Layer = 3));
