@@ -30,8 +30,9 @@ internal sealed class Raster
     private readonly byte[] _pixels;
 
     // the crossings of each thin row are a linked list: the number of the last one, and each knows the one before
-    private readonly List<Crossing> _crossings = [];
     private readonly int[] _lastCrossing;
+    private Crossing[] _crossings = new Crossing[1024];
+    private int _crossingCount;
 
     // for one row of pixels, by how much the cover changes from each pixel to the next
     private readonly int[] _coverChanges;
@@ -95,7 +96,7 @@ internal sealed class Raster
             PaintRow(y, left, right, color, opacity);
         }
 
-        _crossings.Clear();
+        _crossingCount = 0;
     }
 
     /// <summary>Lays other pixels over these, with their top left corner at a column and a row.</summary>
@@ -128,16 +129,19 @@ internal sealed class Raster
         var (upper, lower) = goesDown ? (from, to) : (to, from);
         var (first, end) = (FirstRowBelow(upper.Y), FirstRowBelow(lower.Y));
 
-        // how far to the right for each step down. A level side crosses nothing, so this is not used for one
-        var slope = (lower.X - upper.X) / (lower.Y - upper.Y);
+        if (first >= end) return (first, end);
+        while (_crossings.Length < _crossingCount + end - first) Array.Resize(ref _crossings, 2 * _crossings.Length);
+
+        // how far to the right for each thin row, and where the first one is crossed. A picture has millions of
+        // crossings, so little is done for each
+        var slope = StepsPerPixel * (lower.X - upper.X) / (lower.Y - upper.Y);
+        var start = StepsPerPixel * upper.X + slope * ((first + 0.5) / ThinRows - upper.Y) + 0.5;
         for (var row = first; row < end; row++)
         {
-            var x = upper.X + slope * ((row + 0.5) / ThinRows - upper.Y);
-
             // one on the left of the picture still says that all of the row is inside, and on the right it says nothing
-            var steps = (int)Math.Round(Math.Clamp(x, 0, Width) * StepsPerPixel);
-            _crossings.Add(new Crossing(steps, goesDown, _lastCrossing[row]));
-            _lastCrossing[row] = _crossings.Count - 1;
+            var steps = (int)Math.Clamp(start + slope / ThinRows * (row - first), 0, Width * StepsPerPixel);
+            _crossings[_crossingCount] = new Crossing(steps, goesDown, _lastCrossing[row]);
+            _lastCrossing[row] = _crossingCount++;
         }
 
         return (first, end);
@@ -187,7 +191,16 @@ internal sealed class Raster
 
         _lastCrossing[row] = Crossing.None;
         var sorted = _sorted.AsSpan(0, count);
-        sorted.Sort();
+
+        // nearly always there are two, the left and the right side of a line, and Sort takes longer than all the rest
+        if (count == 2)
+        {
+            if (sorted[0] > sorted[1]) (sorted[0], sorted[1]) = (sorted[1], sorted[0]);
+        }
+        else
+        {
+            sorted.Sort();
+        }
 
         return sorted;
     }
