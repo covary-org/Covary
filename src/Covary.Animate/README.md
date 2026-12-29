@@ -47,6 +47,27 @@ scene.Preview();
 
 `dot.Center = (x, 0)` reads `x` once, and `Bind` goes on reading it until `dot.Unbind()`. It works for the camera too: `scene.Camera.Bind(c => c.Center = dot.Center)`. For a shape that has to be drawn again each time, such as the area under a curve up to `x`, there is `scene.Live(() => ...)`.
 
+One thing can turn into another. Shapes bend, words keep the letters that both have, and groups go member by member:
+
+```csharp
+using Covary.Animate;
+using static Covary.Animate.SceneColor;
+
+var scene = new Scene();
+var square = scene.Rectangle((-4, 0), 3, 3, Blue);
+var circle = scene.Circle((0, 0), radius: 2, Rust);
+var dots = scene.Group(Enumerable.Range(0, 5).Select(k => scene.Dot((2 * k - 4, 0), Green, radius: 0.4)));
+var words = scene.Text((0, 3), "one square");
+
+scene.Add(square, words);
+scene.Play(square.TurnInto(circle), words.ChangeTo("one circle"));
+scene.Play(circle.TurnInto(dots).Over(2), words.ChangeTo("five dots").Over(2));
+
+scene.Preview();
+```
+
+After `square.TurnInto(circle)` the circle is on the scene and the square isn't. To keep the square, turn a copy: `square.Copy().TurnInto(circle)`. A `Text`, a `Curve` or a `Polygon` can also go on as the same object with `ChangeTo`, and an arrow to it stays with it.
+
 A matrix applied to a plane, which takes along everything on it:
 
 ```csharp
@@ -78,6 +99,7 @@ A `Mark` gives a moment a name, and shows up on the bar. For something longer, s
 | Put things together | `Group`, `NextTo`, `Plane`, and `Rectangle` round one or several things |
 | Bring them in, and take them away | `Draw`, `Grow`, `FadeIn`, `FadeOut`, `Erase`, or `Add` and `Remove` at once |
 | Move and change them | `MoveTo`, `MoveBy`, `Rotate`, `ScaleBy`, `FadeTo`, `Recolor`, `Pulse`, `Change` |
+| Turn one into another | `TurnInto`, and `ChangeTo` for a `Text`, a `Curve` or a `Polygon` |
 | Follow a value | `Number`, `Bind`, `Unbind`, `Live` |
 | Say when | `Play`, `Start`, `Wait`, `WaitFor`, and `Over(2)`, `After(1)` and `With(Easing.Linear)` on an animation |
 | Choose colours | `Blue`, `Red`, `Ink` and the others of `SceneColor`, `WithOpacity`, and `new Scene(Theme.Paper)` for a light page |
