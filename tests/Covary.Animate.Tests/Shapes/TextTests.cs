@@ -234,6 +234,33 @@ public class TextTests
     }
 
     [Fact]
+    public void Text_InTheFontForCode_KeepsItsColumns()
+    {
+        var code = _scene.Text((0, 0), "if (i) {\n    iiii\n    WWWW", anchor: Side.Left, font: Font.Code);
+
+        Near.Equal(code["iiii"].Bounds.Center - (0, code.Size), code["WWWW"].Bounds.Center);
+        Assert.Equal(code["iiii"].Bounds.Left, code["i", 1].Bounds.Left, 1e-12);
+    }
+
+    [Fact]
+    public void Text_InAnotherFont_KeepsItWhenItChangesAndIsCopied()
+    {
+        var text = _scene.Text((0, 0), "abc", font: Font.Bold);
+        var bold = _scene.Text((0, 0), "abcd", font: Font.Bold).Bounds.Width;
+        _scene.Add(text);
+
+        _scene.Play(text.ChangeTo("abcd"));
+
+        Assert.Equal(bold, text.Bounds.Width, 1e-12);
+        var copy = text.Copy();
+        _scene.Play(copy.ChangeTo("abc"));
+        _scene.Play(copy.ChangeTo("abcd"));
+        Assert.Equal(bold, copy.Bounds.Width, 1e-12);
+        Assert.True(bold > _scene.Text((0, 0), "abcd").Bounds.Width);
+        Assert.Throws<ArgumentOutOfRangeException>(() => _scene.Text((0, 0), "a", font: (Font)7));
+    }
+
+    [Fact]
     public void Text_WhenItCannotBeWritten_Throws()
     {
         Assert.Contains(

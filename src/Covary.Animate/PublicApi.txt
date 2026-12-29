@@ -48,8 +48,8 @@ namespace Covary.Animate
             public Covary.Animate.Shapes.Polygon Polygon(System.Collections.Generic.IEnumerable<Covary.Animate.Point> corners, Covary.Animate.SceneColor? fill = default, Covary.Animate.SceneColor? outline = default, double? lineWidth = default, bool dashed = false) { }
             public Covary.Animate.Shapes.Curve Curve(System.Collections.Generic.IEnumerable<Covary.Animate.Point> points, Covary.Animate.SceneColor? color = default, double? lineWidth = default, bool dashed = false, bool arrow = false) { }
             public Covary.Animate.Shapes.Curve Curve(System.Func<double, Covary.Animate.Point> f, double from, double to, Covary.Animate.SceneColor? color = default, double? lineWidth = default, int samples = 257, bool dashed = false, bool arrow = false) { }
-            public Covary.Animate.Shapes.Text Text(Covary.Animate.Point at, string text, Covary.Animate.SceneColor? color = default, double? size = default, Covary.Animate.Side? anchor = default) { }
-            public Covary.Animate.Shapes.Live Text(Covary.Animate.Point at, System.Func<string> text, Covary.Animate.SceneColor? color = default, double? size = default, Covary.Animate.Side? anchor = default) { }
+            public Covary.Animate.Shapes.Text Text(Covary.Animate.Point at, string text, Covary.Animate.SceneColor? color = default, double? size = default, Covary.Animate.Side? anchor = default, Covary.Animate.Font font = 0) { }
+            public Covary.Animate.Shapes.Live Text(Covary.Animate.Point at, System.Func<string> text, Covary.Animate.SceneColor? color = default, double? size = default, Covary.Animate.Side? anchor = default, Covary.Animate.Font font = 0) { }
             public Covary.Animate.Shapes.Group Group([System.Runtime.CompilerServices.ParamCollection] System.Collections.Generic.IEnumerable<Covary.Animate.Drawable> members) { }
             public Covary.Animate.Shapes.Group<T> Group<T>([System.Runtime.CompilerServices.ParamCollection] System.Collections.Generic.IEnumerable<T> members)
                 where T : Covary.Animate.Drawable { }
@@ -101,6 +101,12 @@ namespace Covary.Animate
         public static double Smooth(double t) { }
         public static double SpeedUp(double t) { }
         public static double ThereAndBack(double t) { }
+    }
+    public enum Font
+    {
+        Regular = 0,
+        Bold = 1,
+        Code = 2,
     }
     public interface ICanvas { }
     public static class LayoutExtensions

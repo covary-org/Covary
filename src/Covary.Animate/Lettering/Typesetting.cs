@@ -37,21 +37,23 @@ internal sealed class Typesetting
     /// Sets a text. Held at the left or the right, its lines are flush with that side, and otherwise they are centered.
     /// Throws if a letter has no outline, or if the anchor is Inside.
     /// </summary>
-    public static Typesetting Set(string text, Side? anchor)
+    public static Typesetting Set(string text, Side? anchor, Font font = Font.Regular)
     {
+        var letters = Lettering.Letters.Of(font);
+
         // a text over several lines of code has the line ends of the file, which are others on Windows
         text = text.ReplaceLineEndings("\n");
         var lines = text.Split('\n');
-        foreach (var line in lines) Lettering.Letters.Check(line, nameof(text));
+        foreach (var line in lines) letters.Check(line, nameof(text));
 
-        var letters = lines.Select(PutSideBySide).ToArray();
-        var box = PlaceBox(letters.Max(line => line.Width), lines.Length, anchor);
+        var set = lines.Select(line => PutSideBySide(line, letters)).ToArray();
+        var box = PlaceBox(set.Max(line => line.Width), lines.Length, anchor);
         var toLeft = anchor switch { Side.Left => 0, Side.Right => 1, _ => 0.5 };
 
         return new Typesetting(
             text,
             [
-                .. letters.Select((line, i) => line.MoveBy((
+                .. set.Select((line, i) => line.MoveBy((
                     box.Left + toLeft * (box.Width - line.Width),
                     box.Top - i - 0.5))),
             ],
@@ -113,15 +115,15 @@ internal sealed class Typesetting
         }
     }
 
-    private static Line PutSideBySide(string line)
+    private static Line PutSideBySide(string line, Letters font)
     {
         var letters = new List<LetterInLine>();
         var x = 0.0;
         Rune? before = null;
         foreach (var rune in line.EnumerateRunes())
         {
-            if (before is { } first) x += Lettering.Letters.KerningOf(first, rune);
-            var letter = Lettering.Letters.Find(rune);
+            if (before is { } first) x += font.KerningOf(first, rune);
+            var letter = font.Find(rune);
             letters.Add(new LetterInLine(letter.Outline.MoveBy((x, 0)), letter.Width, rune.Utf16SequenceLength));
             x += letter.Width;
             before = rune;

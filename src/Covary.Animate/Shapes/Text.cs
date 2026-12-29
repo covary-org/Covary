@@ -19,6 +19,7 @@ public sealed class Text : Shape
     private const int LongestName = 30;
 
     private readonly Side? _anchor;
+    private readonly Font _font;
     private readonly Track<Wording> _wording;
     private readonly LastResult<(Wording From, Wording To), Morph> _morph =
         new(it => new Morph(it.From.Pieces, it.To.Pieces));
@@ -28,11 +29,18 @@ public sealed class Text : Shape
     // when it stops changing what it says, if it ever does
     private Moment _knownFrom;
 
-    internal Text(ICanvas canvas, Point at, string words, SceneColor color, double? size, Side? anchor = null)
+    internal Text(
+        ICanvas canvas,
+        Point at,
+        string words,
+        SceneColor color,
+        double? size,
+        Side? anchor = null,
+        Font font = Font.Regular)
         : base(canvas, at, color)
     {
-        _anchor = anchor;
-        _wording = Properties.Add(nameof(ChangeTo), Wording.Of(words, anchor), Mix);
+        (_anchor, _font) = (anchor, font);
+        _wording = Properties.Add(nameof(ChangeTo), Wording.Of(words, anchor, font), Mix);
         _size = Properties.Add(
             nameof(Size), size ?? canvas.Stage.Theme.TextSize, double.Lerp, ValueChecks.CheckPositive);
 
@@ -121,7 +129,7 @@ public sealed class Text : Shape
     public Animation ChangeTo(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
-        var wording = Wording.Of(text, _anchor);
+        var wording = Wording.Of(text, _anchor, _font);
 
         return MakeChange(nameof(ChangeTo), timing =>
         {
@@ -165,7 +173,7 @@ public sealed class Text : Shape
 
     internal override Drawable CopyShape(Copier copier)
     {
-        var copy = new Text(copier.CopyOrSame(Canvas), (0, 0), "", Color, Size, _anchor);
+        var copy = new Text(copier.CopyOrSame(Canvas), (0, 0), "", Color, Size, _anchor, _font);
         copy._wording.StartAt(_wording.Now);
 
         return copy;
@@ -174,7 +182,7 @@ public sealed class Text : Shape
     private IReadOnlyList<int> Find(string words)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(words);
-        var starts = Typesetting.Set(_wording.Now.Words, _anchor).Find(words.ReplaceLineEndings("\n"));
+        var starts = Typesetting.Set(_wording.Now.Words, _anchor, _font).Find(words.ReplaceLineEndings("\n"));
 
         return starts.Count > 0 ? starts : throw new ArgumentException(
             $"There is no \"{Shorten(words)}\" in the {Description}", nameof(words));
@@ -183,7 +191,7 @@ public sealed class Text : Shape
     private Part Take(string words, int start)
     {
         var length = words.ReplaceLineEndings("\n").Length;
-        var excerpt = Typesetting.Set(_wording.Now.Words, _anchor).Take(start, length);
+        var excerpt = Typesetting.Set(_wording.Now.Words, _anchor, _font).Take(start, length);
         if (_parts.Find(part => part.Excerpt.Numbers.Intersect(excerpt.Numbers).Any()) is { } other)
         {
             return other.Excerpt.Numbers.SequenceEqual(excerpt.Numbers) ? other : throw new InvalidOperationException(
