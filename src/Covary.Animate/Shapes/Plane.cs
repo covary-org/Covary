@@ -122,7 +122,10 @@ public sealed class Plane : Drawable, ICanvas
         return Bend(point => f(point.X, point.Y));
     }
 
-    /// <summary>The same for a function of a complex number x + iy, such as z => z * z.</summary>
+    /// <summary>
+    /// Takes every point z = x + iy to f(z) in a straight line, such as z => z * z for complex numbers. The plane needs
+    /// limits, and f has to give a finite point everywhere on the grid.
+    /// </summary>
     public Animation Apply(Func<Complex, Complex> f)
     {
         ArgumentNullException.ThrowIfNull(f);

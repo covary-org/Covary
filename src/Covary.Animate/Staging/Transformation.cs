@@ -66,10 +66,10 @@ internal sealed class Transformation
             stage.Animator.AfterPlay(() =>
             {
                 stage.Cast.CheckCarriersStay(other.Contents.WithLabels, timing.Start);
-                stage.Expectations.CheckOnceReached(timing.End, CheckIsFollowedByNobody);
+                stage.Expectations.CheckOnceReached(timing.End, CheckHasNoFollowers);
             });
 
-            void CheckIsFollowedByNobody()
+            void CheckHasNoFollowers()
             {
                 if (first.Followers.Any) stage.Cast.CheckNothingFollowsWhatHasTurned(timing.End);
             }

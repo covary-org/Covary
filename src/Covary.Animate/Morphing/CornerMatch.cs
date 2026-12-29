@@ -4,7 +4,8 @@ namespace Covary.Animate.Morphing;
 internal static class CornerMatch
 {
     /// <summary>
-    /// With more corners than this nobody can follow each, and the search grows with the third power of their number.
+    /// With more corners than this a viewer cannot follow each, and the search grows with the third power of their
+    /// number.
     /// </summary>
     public const int MostCorners = 48;
 
@@ -51,8 +52,8 @@ internal static class CornerMatch
     }
 
     /// <summary>
-    /// The same if the first point has to go to a certain candidate. Each of the rest goes to one that comes after that
-    /// of the point before, which dynamic programming finds point by point.
+    /// The partners if the first point has to go to a certain candidate. Each of the rest goes to one that comes after
+    /// that of the point before, which dynamic programming finds point by point.
     /// </summary>
     private static (int[] Partners, double Cost) FindFrom(int start, Point[] points, Point[] candidates)
     {

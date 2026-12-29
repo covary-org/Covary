@@ -135,7 +135,8 @@ public static class CanvasExtensions
         }
 
         /// <summary>
-        /// The same round several things, which stay as they are and need not be in a group. Throws if there are none.
+        /// A rectangle round several things, which goes along with them. They stay as they are and need not be in a
+        /// group. Throws if there are none.
         /// </summary>
         public Rectangle Rectangle(
             IEnumerable<Drawable> around,
@@ -236,7 +237,7 @@ public static class CanvasExtensions
         public Group Group(params IEnumerable<Drawable> members) =>
             new(canvas, Animate.Shapes.Group.Check(canvas, members));
 
-        /// <summary>The same for things of one kind, which its Members then have.</summary>
+        /// <summary>A group of things of one kind, so that its Members still have everything of that kind.</summary>
         public Group<T> Group<T>(params IEnumerable<T> members) where T : Drawable =>
             new(canvas, Animate.Shapes.Group.Check(canvas, members));
     }

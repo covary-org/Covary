@@ -9,7 +9,7 @@ namespace Covary.Animate.Morphing;
 /// </summary>
 internal sealed class LetterMorph : PartialMorph
 {
-    // in lines of text. Nobody sees a letter cross others on such a short way
+    // in lines of text. A letter does not cross others on such a short way
     private const double Nearby = 0.1;
 
     private readonly (Letter From, Letter To)[] _traveling;

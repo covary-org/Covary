@@ -25,7 +25,7 @@ internal sealed class Expectations(Clock clock, Animator animator)
         if (time > clock.Reached) _later.Add((time, check));
     }
 
-    /// <summary>The same, but at once if the script is there already.</summary>
+    /// <summary>Checks something once the script has got to a time, or at once if it is there already.</summary>
     public void CheckOnceReached(Moment time, Action check)
     {
         if (time > clock.Reached) CheckWhenReached(time, check);

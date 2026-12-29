@@ -29,10 +29,14 @@ internal sealed class Cast(Clock clock)
         .OrderBy(it => it.Appearance.Arrival.Rank)
         .Select(it => it.Drawable);
 
-    /// <summary>The same from the back to the front: by layer, and within a layer by when each came in.</summary>
+    /// <summary>
+    /// Who is there now, from the back to the front: by layer, and within a layer by when each came in.
+    /// </summary>
     public IReadOnlyList<Drawable> Everyone => [.. ByArrival.OrderBy(drawable => drawable.Surroundings.LayerOnScene)];
 
-    /// <summary>The same without what goes away with a plane that is there, and with groups for members.</summary>
+    /// <summary>
+    /// What a script would say is there: groups and not their members, and nothing that goes away with a plane.
+    /// </summary>
     public IReadOnlyList<Drawable> Shown =>
     [
         .. Everyone
@@ -203,8 +207,8 @@ internal sealed class Cast(Clock clock)
     }
 
     /// <summary>
-    /// Notes that the script sets something on a thing. If that has turned into another one, nobody would see it unless
-    /// it comes back.
+    /// Notes that the script sets something on a thing. If that has turned into another one, it is not seen unless it
+    /// comes back.
     /// </summary>
     public void NoteSet(Drawable drawable, string property)
     {

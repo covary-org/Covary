@@ -64,7 +64,7 @@ internal sealed class Attachment(Properties properties, Clock clock)
     /// <summary>Puts it beside something from now on. Check that it can be with CheckIsFree.</summary>
     public void KeepBeside(Beside place) => _beside.Now = place;
 
-    /// <summary>The same for something that has just been made.</summary>
+    /// <summary>Lets something that has just been made be beside another from the start.</summary>
     public void StartBeside(Beside place) => _beside.StartAt(place);
 
     /// <summary>
@@ -77,7 +77,7 @@ internal sealed class Attachment(Properties properties, Clock clock)
         else _group?.Placement.KeepStill(timing);
     }
 
-    /// <summary>The same if it only must not grow.</summary>
+    /// <summary>Throws if it grows in that time, or if it is told to later on.</summary>
     public void KeepScaleStill(Timing timing)
     {
         if (Beside is { } place) place.KeepGrowthStill(timing);

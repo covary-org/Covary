@@ -18,8 +18,8 @@ internal abstract record Piece
     public int Family { get; init; }
 
     /// <summary>
-    /// How far its points have been turned already, in radians. Only somebody who turns it into something else has to
-    /// know, as nobody can see that a whole turn is not none.
+    /// How far its points have been turned already, in radians. Only what turns it into something else has to
+    /// know, as a whole turn looks like none.
     /// </summary>
     public double Angle { get; init; }
 

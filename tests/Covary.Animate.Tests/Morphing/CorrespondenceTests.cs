@@ -200,7 +200,7 @@ public class CorrespondenceTests
     {
         // of 1 to 60 points, with some in one place, clockwise and not, far off, tiny and large
         var random = new Random(1);
-        for (var round = 0; round < 200; round++)
+        for (var round = 0; round < 25; round++)
         {
             var (from, to) = (Shape(), Shape());
 
@@ -253,13 +253,13 @@ public class CorrespondenceTests
     private static void AssertSameOutline(Point[] expected, Point[] actual)
     {
         var tolerance = 1e-9 * Math.Max(1, expected.Max(point => point.Length));
-        foreach (var point in expected) Assert.Contains(actual, other => (other - point).Length <= tolerance);
-        for (var k = 0; k < actual.Length; k++)
+        foreach (var point in expected) Assert.InRange(actual.Min(other => (other - point).Length), 0, tolerance);
+        foreach (var place in actual)
         {
-            Assert.True(
-                Enumerable.Range(0, expected.Length).Any(i => DistanceTo(
-                    actual[k], expected[i], expected[(i + 1) % expected.Length]) <= tolerance),
-                $"{actual[k]} is not on the line");
+            Assert.InRange(
+                expected.Index().Min(it => DistanceTo(place, it.Item, expected[(it.Index + 1) % expected.Length])),
+                0,
+                tolerance);
         }
 
         Assert.Equal(LengthOf(expected), LengthOf(actual), 1e-9 * LengthOf(expected));

@@ -87,7 +87,9 @@ public readonly struct SceneColor
     /// </summary>
     internal static SceneColor Lerp(SceneColor from, SceneColor to, double t) => from.Mix(to, Math.Clamp(t, 0, 1));
 
-    /// <summary>The same where there may be no colour. One that comes from nothing fades in.</summary>
+    /// <summary>
+    /// Part of the way to another colour, where there may be none. One that comes from nothing fades in.
+    /// </summary>
     internal static SceneColor? Lerp(SceneColor? from, SceneColor? to, double t)
     {
         t = Math.Clamp(t, 0, 1);

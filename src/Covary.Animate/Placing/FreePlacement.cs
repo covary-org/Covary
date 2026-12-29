@@ -52,12 +52,14 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
         (Attachment.Beside is null && (Pinned || canvas.IsPinned)) || Attachment.IsPinned;
 
     /// <summary>
-    /// The same as OnCanvas, which can be undone. For a thing that is kept beside another, only the angle and the scale
+    /// OnCanvas as a map that can be undone. For a thing that is kept beside another, only the angle and the scale
     /// count.
     /// </summary>
     public Similarity ToCanvas => Attachment.ToCanvas.After(Own);
 
-    /// <summary>The same as OnScene if the thing is kept beside something, and otherwise null.</summary>
+    /// <summary>
+    /// OnScene as a map that can be undone, if the thing is kept beside something, and otherwise null.
+    /// </summary>
     public Similarity? ToScene => Attachment.ToScene?.After(Own);
 
     public override Mapping OnCanvas => ToScene is { } toScene
@@ -190,7 +192,7 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
         _angle.Change((from, fraction) => from + fraction * angle, timing);
     }
 
-    /// <summary>The same for scaling.</summary>
+    /// <summary>Scales about a point of the canvas, or about the one that it is held at.</summary>
     public void ScaleBy(double factor, Point? about, Timing timing)
     {
         if (about is { } point)
@@ -219,7 +221,7 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
         Attachment.KeepBeside(place);
     }
 
-    /// <summary>The same for something that has just been made.</summary>
+    /// <summary>Lets something that has just been made be beside another from the start.</summary>
     public void StartBeside(Beside place)
     {
         canvas.Stage.Memory.Forget(); // in a function that draws, somebody may have asked where it was before
@@ -236,7 +238,7 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
         Attachment.KeepStill(timing);
     }
 
-    /// <summary>The same if it only must not grow.</summary>
+    /// <summary>Throws if it grows in that time, or if it is told to later on.</summary>
     public void KeepScaleStill(Timing timing)
     {
         _scale.KeepStill(timing);

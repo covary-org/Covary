@@ -99,7 +99,7 @@ internal sealed class Correspondence
     }
 
     /// <summary>
-    /// The same with a rotation on the way. In a straight line, all points would come closer to each other meanwhile,
+    /// The line on the way if it also turns. In a straight line, all points would come closer to each other meanwhile,
     /// and for half a turn they would meet in one.
     /// </summary>
     private Point[] TurnAndMove(

@@ -12,7 +12,7 @@ internal abstract class Placement
     /// <summary>Its middle as one sees it, in the coordinates of its canvas.</summary>
     public virtual Point Center => OnCanvas.Map((0, 0));
 
-    /// <summary>The same in units of the scene.</summary>
+    /// <summary>Its middle as one sees it, in units of the scene.</summary>
     public virtual Point CenterOnScene => OnScene.Map((0, 0));
 
     public abstract double Angle { get; }

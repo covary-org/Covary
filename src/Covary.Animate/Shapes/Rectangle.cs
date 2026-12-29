@@ -39,7 +39,7 @@ public sealed class Rectangle : FilledShape
     /// </summary>
     public double Width { get => _frame?.Width ?? _width.Now; set => SetSize(_width, value); }
 
-    /// <summary>The same as for the width.</summary>
+    /// <summary>How high it is, in the units of its canvas and before Scale, with the rules of the width.</summary>
     public double Height { get => _frame?.Height ?? _height.Now; set => SetSize(_height, value); }
 
     private protected override IReadOnlyList<Point> OwnCorners()

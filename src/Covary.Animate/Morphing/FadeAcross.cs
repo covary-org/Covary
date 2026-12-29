@@ -37,12 +37,9 @@ internal sealed class FadeAcross : PartialMorph
     }
 
     /// <summary>
-    /// A piece a fraction of the way to where another is, and to its size. A shape is stretched to it, and a word is
-    /// only made as large as fits.
+    /// A piece on the way from one box to another, a fraction of which it has gone. A shape is stretched to the size of
+    /// that, and a word is only made as large as fits.
     /// </summary>
-    public static Piece Bring(Piece piece, Piece other, double fraction) =>
-        Bring(piece, Box.Around(piece.Extent), Box.Around(other.Extent), fraction);
-
     private static Piece Bring(Piece piece, Box box, Box target, double fraction)
     {
         var (x, y) = (Ratio(box.Width, target.Width), Ratio(box.Height, target.Height));

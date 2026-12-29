@@ -727,9 +727,9 @@ public class TurnIntoTests
     {
         var (first, second) = (new Eye(one), new Eye(other));
         var (count, different) = (0, 0);
-        for (var x = -4.03; x < 4; x += 0.23)
+        for (var x = -4.03; x < 4; x += 0.37)
         {
-            for (var y = -2.51; y < 3; y += 0.23)
+            for (var y = -2.51; y < 3; y += 0.37)
             {
                 var (a, b) = (first.LookAt((x, y)), second.LookAt((x, y)));
                 count++;

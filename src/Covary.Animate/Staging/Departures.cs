@@ -16,7 +16,7 @@ internal sealed class Departures
     public void Note(Drawable drawable, Timing timing, Drawable? successor) =>
         _latest[drawable] = (timing, successor?.Description);
 
-    /// <summary>When it goes or went, or null if nobody has said so.</summary>
+    /// <summary>When it goes or went, or null if the script has not said so.</summary>
     public Timing? Of(Drawable drawable) => _latest.TryGetValue(drawable, out var latest) ? latest.Timing : null;
 
     /// <summary>

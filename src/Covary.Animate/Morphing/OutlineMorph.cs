@@ -44,14 +44,9 @@ internal sealed class OutlineMorph : PartialMorph
 
         // a head and dashes cannot be pressed out of an area, so such a line fades beside it
         if (!a.IsClosed) yield break;
-        if (first is Line && IsOrdered(first))
+        foreach (var (it, original) in new FadeAcross().At(from, to, fraction).Zip([first, second]))
         {
-            yield return (0, FadeAcross.Bring(first, second, fraction).Faded(FadeAcross.Leaving(fraction)));
-        }
-
-        if (second is Line && IsOrdered(second))
-        {
-            yield return (0, FadeAcross.Bring(second, first, 1 - fraction).Faded(FadeAcross.Coming(fraction)));
+            if (IsOrdered(original)) yield return it;
         }
     }
 

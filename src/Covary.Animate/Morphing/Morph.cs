@@ -8,7 +8,7 @@ namespace Covary.Animate.Morphing;
 /// </summary>
 /// <remarks>
 /// Outlines bend into each other. Letters that two texts have in common go to their new places, and the others fade, as
-/// nobody can read a letter that is half another. For the same reason words fade over to a shape, and so does a grid,
+/// a letter that is half another cannot be read. For the same reason words fade over to a shape, and so does a grid,
 /// whose lines are one thing.
 /// </remarks>
 internal sealed class Morph
@@ -91,7 +91,7 @@ internal sealed class Morph
     }
 
     /// <summary>
-    /// The same for pieces, within each family if both sides have the same ones. The pieces of a formula stay together,
+    /// Deals out pieces, within each family if both sides have the same ones. The pieces of a formula stay together,
     /// as any of them can go to any place.
     /// </summary>
     private static IEnumerable<(PieceIndex[] From, PieceIndex[] To)> ShareByFamily(
@@ -130,7 +130,7 @@ internal sealed class Morph
 
     /// <summary>
     /// A line in as many parts as several shapes turn into it, or come out of it, so that each has its own. Several
-    /// lines keep it whole, as one sees the way of each.
+    /// lines keep it whole, as a viewer follows each of them.
     /// </summary>
     private static PieceIndex[] CutLine(
         PieceIndex[] one, IReadOnlyList<Piece> pieces, PieceIndex[] several, IReadOnlyList<Piece> others)

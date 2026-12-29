@@ -50,13 +50,13 @@ internal sealed class Clock
         Execute(new Run(time, function: null, Run, Run?.Change, IsHolding), static read => read(), read);
 
     /// <summary>
-    /// The same at the start of a change, which is worked out from what is read here. So none of those properties can
-    /// be told to change before that any more.
+    /// What a function gives at the start of a change, which is worked out from what is read here. So none of those
+    /// properties can be told to change before that any more.
     /// </summary>
     public T Hold<T>(Timing change, Func<T> read) =>
         Execute(new Run(change.Start, function: null, Run, change, holds: true), static read => read(), read);
 
-    /// <summary>The same for the function that says what the change sets, which goes into the draft.</summary>
+    /// <summary>Runs the function that says what a change sets, which goes into the draft.</summary>
     public void Write(Draft draft, Timing change, Action set) => Execute(
         new Run(change.Start, function: null, Run, change, holds: true, draft),
         static it => { it.draft.Write(it.set); return true; },

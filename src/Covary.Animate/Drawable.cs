@@ -122,8 +122,8 @@ public abstract class Drawable
     internal Placement Placement { get; }
 
     /// <summary>
-    /// The same for a script that reads it. Throws in a function that is asked again for each picture if the thing has
-    /// turned into another one, as whatever goes by its place would stay behind.
+    /// Where it is, for a script that reads that. Throws in a function that is asked again for each picture if the
+    /// thing has turned into another one, as whatever goes by its place would stay behind.
     /// </summary>
     internal Placement PlaceToGoBy
     {
@@ -299,8 +299,8 @@ public abstract class Drawable
     }
 
     /// <summary>
-    /// The same with words that are worked out again for each picture, such as a number that counts. The rules of
-    /// <see cref="Scene.Live"/> hold for the function.
+    /// Writes words from a function beside it or inside it, which are worked out again for each picture, such as a
+    /// number that counts. The rules of <see cref="Scene.Live"/> hold for the function, and the side is as for a text.
     /// </summary>
     public Live Label(Func<string> text, Side? side = null, SceneColor? color = null, double? size = null) =>
         Labels.Add(this, side, Live.Write(Canvas, (0, 0), text, color ?? Labels.ColorOn(this, side), size));
@@ -317,7 +317,7 @@ public abstract class Drawable
     /// <summary>What it looks like when it has fully come in, in units of the scene.</summary>
     internal IEnumerable<Piece> PiecesOnScene() => FindPieces(it => it.OwnPieces(), it => it.OnScene);
 
-    /// <summary>The same as finely as a picture needs it.</summary>
+    /// <summary>What it looks like when it has fully come in, as finely as a picture needs it.</summary>
     internal IEnumerable<Piece> PiecesOnPicture(double zoom) =>
         FindPieces(it => it.PiecesUpClose(zoom), it => it.OnScene);
 

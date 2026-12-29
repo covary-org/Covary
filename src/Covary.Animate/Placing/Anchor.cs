@@ -23,7 +23,7 @@ internal sealed class Anchor(
 
     /// <summary>
     /// For a change that takes a point of the thing to a fixed place. That is right only if nothing else moves the
-    /// point meanwhile, and nobody knows beforehand what a function will give. So it is checked once it is over.
+    /// point meanwhile, and what a function will give is not known beforehand. So it is checked once it is over.
     /// </summary>
     /// <param name="timing">Of the change.</param>
     /// <param name="findPoint">Where the point is now, if the thing has not been moved.</param>

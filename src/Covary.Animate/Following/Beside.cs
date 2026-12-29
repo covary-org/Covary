@@ -91,7 +91,7 @@ internal sealed class Beside
         }
     }
 
-    /// <summary>The same for the copy of the thing.</summary>
+    /// <summary>The place of a copy of the thing, beside the copy of the target if there is one.</summary>
     public Beside Copy(Drawable thing, Copier copier) =>
         new(thing, copier.CopyOrSame(Target), _side, _gap, _isLabel);
 

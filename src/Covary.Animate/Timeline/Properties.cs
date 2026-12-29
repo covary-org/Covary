@@ -32,7 +32,7 @@ internal sealed class Properties(string owner, Clock clock, ShortMemory memory, 
         return track;
     }
 
-    /// <summary>The same for one that has nothing between two values, so that it changes at once.</summary>
+    /// <summary>A new property that has nothing between two values, so that it changes at once.</summary>
     public Track<T> AddSwitch<T>(string name, T initial) => Add(name, initial, (from, to, t) => t > 0 ? to : from);
 
     /// <summary>
