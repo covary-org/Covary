@@ -60,6 +60,7 @@ public sealed class Draws
     /// </remarks>
     /// <exception cref="CalculationException">
     /// The chains have not settled, or the draws are worth fewer than 400 independent ones, or a step of Nuts diverged.
+    /// Or the value is NaN or infinity for a draw.
     /// </exception>
     public double Mean(Func<Vector<double>, double> value) => ValuesForMean(value).Mean();
 
@@ -73,7 +74,8 @@ public sealed class Draws
     /// </summary>
     /// <exception cref="CalculationException">
     /// The chains have not settled, or the draws are worth fewer than 400 independent ones, or fewer than 50 of those
-    /// lie beyond it, or a step of Nuts diverged. So 0.025 needs 2000 independent draws.
+    /// lie beyond it, or a step of Nuts diverged. So 0.025 needs 2000 independent draws. Or the value is NaN or
+    /// infinity for a draw.
     /// </exception>
     public double Quantile(Func<Vector<double>, double> value, double probability)
     {
@@ -81,7 +83,7 @@ public sealed class Draws
         CheckInsideZeroToOne(probability, nameof(probability));
         CheckUnknowns();
 
-        var quantile = Values(value).Quantile(probability);
+        var quantile = FiniteInChains(value).SelectMany(chain => chain).ToArray().Quantile(probability);
         Check($"Quantile {probability}", EffectiveDrawsBelow(value, quantile), DrawsForQuantile(probability));
 
         return quantile;
@@ -175,7 +177,7 @@ public sealed class Draws
         ArgumentNullException.ThrowIfNull(value);
         CheckUnknowns();
 
-        var values = InChains(value);
+        var values = FiniteInChains(value);
         var effective = Math.Min(Convergence.Of(values).EffectiveDraws, Convergence.EffectiveDrawsForMean(values));
         Check("This value", effective, DrawsForMean);
 
@@ -238,6 +240,22 @@ public sealed class Draws
         throw new CalculationException(
             $"{name} has not settled: {Count} draws are worth only {effective:F0} independent ones, and {needed:F0} " +
             $"are needed. Try drawsPerChain: {times * _chains[0].Rows}, and then a longer warmUpPerChain");
+    }
+
+    private double[][] FiniteInChains(Func<Vector<double>, double> value)
+    {
+        var values = InChains(value);
+        for (var c = 0; c < values.Length; c++)
+        {
+            var i = Array.FindIndex(values[c], x => !double.IsFinite(x));
+            if (i >= 0)
+            {
+                var draw = Vector<double>.From(_chains[c].Row(i));
+                throw new CalculationException($"value is {values[c][i]} for the draw {draw}, but must be finite");
+            }
+        }
+
+        return values;
     }
 
     // each call gets a copy of the draw, so it can change it

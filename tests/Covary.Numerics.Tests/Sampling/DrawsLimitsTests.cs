@@ -117,6 +117,30 @@ public class DrawsLimitsTests
     }
 
     [Fact]
+    public void Answers_WhenAValueIsNotFinite_NameTheDraw()
+    {
+        // one draw of 2,000 is 0, and all others are above it
+        var z = StandardNormals(500);
+        foreach (var unit in Units)
+        {
+            var draws = Made(500, (chain, i) => chain == 2 && i == 7 ? 0 : unit * Math.Exp(z[chain][i]));
+            foreach (var (value, bad) in new (Func<Vector<double>, double>, double)[]
+                { (p => Math.Log(p[0]), double.NegativeInfinity), (p => 1 / p[0], double.PositiveInfinity),
+                    (p => p[0] / p[0], double.NaN) })
+            {
+                foreach (var ask in new Action[]
+                    { () => draws.Mean(value), () => draws.StandardDeviation(value), () => draws.Quantile(value, 0.5) })
+                {
+                    var error = Assert.Throws<CalculationException>(ask);
+                    Assert.Equal($"value is {bad} for the draw [0], but must be finite", error.Message);
+                }
+            }
+
+            Assert.Equal(1, draws.Mean(p => p[0] == 0 ? 1 : p[0] / p[0]));
+        }
+    }
+
+    [Fact]
     public void Answers_WhenAnArgumentIsNotValid_NameIt()
     {
         var draws = Made(100, (_, _) => 1);
