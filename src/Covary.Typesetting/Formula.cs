@@ -18,8 +18,8 @@ public sealed class Formula
 
     /// <param name="tex">The formula, without dollars around it, such as <c>\frac{a}{b}</c>.</param>
     /// <exception cref="FormatException">
-    /// There is a command or a character that Covary does not know, an argument or a brace is missing, or more than 50
-    /// things are nested. The message has the place.
+    /// There is a command or a character that Covary does not know, an argument or a brace is missing, more than 50
+    /// things are nested, or a bracket would be longer than 1000 em. The message has the place.
     /// </exception>
     public Formula(string tex)
     {

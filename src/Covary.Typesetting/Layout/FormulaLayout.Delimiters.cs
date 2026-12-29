@@ -50,7 +50,7 @@ internal static partial class FormulaLayout
         var glyph = Font.Heights(character).FirstOrDefault(glyph => (glyph.Height + glyph.Depth) * size >= height);
         if (glyph is null && Font.TallParts(character) is { } parts)
         {
-            var pieces = Assemble(parts, height / size);
+            var pieces = Assemble(parts, height / size, source);
             var width = parts.Max(part => part.Glyph.Width);
 
             return new Box(width * size, height, 0,
@@ -69,7 +69,8 @@ internal static partial class FormulaLayout
     /// Puts pieces in a line that has exactly this length. Those that repeat are there as often as it needs. Neighbours
     /// overlap as much as they can, and then all of them are pulled apart alike until the length is right.
     /// </summary>
-    private static List<(Glyph Glyph, double Start)> Assemble(IReadOnlyList<GlyphPart> parts, double length)
+    private static List<(Glyph Glyph, double Start)> Assemble(
+        IReadOnlyList<GlyphPart> parts, double length, Node source)
     {
         // each piece adds its length without the least overlap, except that the first has nothing to overlap
         var leastOverlap = Font[MinConnectorOverlap];
@@ -82,6 +83,15 @@ internal static partial class FormulaLayout
             [.. pieces.Zip(pieces.Skip(1), (one, next) => Math.Min(one.EndConnector, next.StartConnector))];
         var shortest = pieces.Sum(part => part.Length) - most.Sum();
         var slack = most.Sum(overlap => overlap - leastOverlap);
+        // the height of \left( \frac{1}{ \left( \frac{1}{... nearly doubles at each level, and 50 of them would need
+        // billions of pieces
+        const double Longest = 1000;
+        if (length > Longest)
+        {
+            throw new FormatException(
+                $"A bracket or an arrow would be longer than {Longest} em, at index {source.Start} of the formula");
+        }
+
         var pull = slack > 0 ? Math.Clamp((length - shortest) / slack, 0, 1) : 0;
 
         var (start, placed) = (0.0, new List<(Glyph, double)>());

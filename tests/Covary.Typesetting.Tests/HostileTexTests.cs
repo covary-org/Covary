@@ -84,12 +84,27 @@ public class HostileTexTests
     }
 
     [Theory]
+    [InlineData(@"\left( \frac{1}{", @"} \right)", 25)] // the bracket has as much room above the axis as below it
+    [InlineData(@"\overrightarrow{\hspace{99em}", "}", 11)]
+    public void Formula_WhenABracketOrAnArrowWouldBeHuge_IsRefused(string open, string close, int depth)
+    {
+        string Nest(int levels) => string.Concat(Enumerable.Repeat(open, levels)) + "x"
+            + string.Concat(Enumerable.Repeat(close, levels));
+
+        Assert.NotEmpty(new Formula(Nest(5)).Marks);
+
+        // 25 levels need a bracket of about a million em, which would be put together from millions of pieces
+        var error = Assert.Throws<FormatException>(() => new Formula(Nest(depth)));
+        Assert.Contains("longer than 1000 em, at index", error.Message);
+    }
+
+    [Theory]
     [InlineData("x+", 20_000)]
     [InlineData("x_1^2", 10_000)]
     [InlineData("&", 5_000, @"\begin{matrix}", @"\end{matrix}")]
-    [InlineData(@"\\", 5_000, @"\begin{pmatrix}", @"\end{pmatrix}")]
-    [InlineData(@"\\[99em]", 200, @"\begin{pmatrix}", @"\end{pmatrix}")]
-    [InlineData("a", 20_000, @"\overrightarrow{", "}")]
+    [InlineData(@"\\", 5_000, @"\begin{matrix}", @"\end{matrix}")]
+    [InlineData(@"\\[99em]", 9, @"\begin{pmatrix}", @"\end{pmatrix}")]
+    [InlineData("a", 1_800, @"\overrightarrow{", "}")]
     [InlineData("a", 20_000, @"\text{", "}")]
     public void Formula_WhenLong_TakesTimeInStepWithItsLength(
         string piece, int times, string start = "", string end = "")

@@ -42,7 +42,7 @@ internal static partial class FormulaLayout
         Glyph[] glyphs = [.. Font.Widths(accent.Character)];
         if (glyphs[^1].InkWidth * size <= width && Font.WideParts(accent.Character) is { } parts)
         {
-            var pieces = Assemble(parts, width / size).Select(piece => (piece.Start * size, 0.0,
+            var pieces = Assemble(parts, width / size, accent).Select(piece => (piece.Start * size, 0.0,
                 SetGlyph(piece.Glyph, accent.Character, style, accent)));
 
             return Box.Combine(width, [.. pieces]) with { AccentPosition = width / 2 };
