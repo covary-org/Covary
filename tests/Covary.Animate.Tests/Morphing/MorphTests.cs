@@ -380,6 +380,33 @@ public class MorphTests
         Assert.All(letters, it => Assert.Single(((Silhouette)it.Piece).Parts));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void At_FromSeveralWordsToOneShape_HasItOnceAroundAllOfThem(bool isBackwards)
+    {
+        // a name at the left and a number at the right, as in the row of a table
+        var words = new[] { "tea", "7" }.Select((word, k) => (Piece)(Wording.Of(word, anchor: null).Pieces[0] with
+        {
+            Place = Similarity.MoveBy((4 * k, 0)),
+        })).ToArray();
+        var bar = new Area([(8, 0), (9, 0), (9, 5), (8, 5)], SceneColor.Blue, null);
+        var box = Box.Around([.. words.SelectMany(word => word.Extent)]);
+
+        var pieces = isBackwards
+            ? new Morph([bar], words).At([bar], words, 0.2)
+            : new Morph(words, [bar]).At(words, [bar], 0.8);
+
+        // the words are gone by then, and the bar has a fifth of the way to go
+        var shape = Assert.Single(pieces.Select(it => it.Piece), piece => piece.Opacity > 0);
+        var expected = new Box(
+            double.Lerp(box.Left, 8, 0.8),
+            double.Lerp(box.Bottom, 0, 0.8),
+            double.Lerp(box.Right, 9, 0.8),
+            double.Lerp(box.Top, 5, 0.8));
+        Near.Equal(expected, Box.Around(shape.Extent));
+    }
+
     [Fact]
     public void At_FromWordsToAShape_MakesThemAsLargeAsFit()
     {

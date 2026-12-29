@@ -39,8 +39,7 @@ internal sealed class Morph
 
         if (onlyFades)
         {
-            var areWords = from.Concat(to).All(piece => piece is Silhouette);
-            Add(mine, its, areWords ? new LetterMorph(from, to, onlyFades: true) : new FadeAcross());
+            Add(mine, its, AreWords(from.Concat(to)) ? new LetterMorph(from, to, onlyFades: true) : new FadeAcross());
             return;
         }
 
@@ -111,6 +110,8 @@ internal sealed class Morph
 
     private static bool IsCut(Piece piece) => piece is Line { IsAroundFill: true };
 
+    private static bool AreWords(IEnumerable<Piece> pieces) => pieces.All(piece => piece is Silhouette);
+
     private static (Kind Kind, int Family) KeyOf(Piece piece) => (Kinds.KindOf(piece), piece.Family);
 
     private static Piece[] In(IEnumerable<PieceIndex> indices, IReadOnlyList<Piece> pieces) =>
@@ -132,7 +133,11 @@ internal sealed class Morph
     private void AddOtherKind(
         PieceIndex[] some, PieceIndex[] others, IReadOnlyList<Piece> from, IReadOnlyList<Piece> to)
     {
-        if (In(some, from).Concat(In(others, to)).Any(piece => Kinds.KindOf(piece) == Kind.Grid))
+        // to a single shape, several words are one thing. If it came once for each of them, the copies would slide over
+        // each other until they meet
+        var (mine, its) = (In(some, from), In(others, to));
+        var isOneForWords = (AreWords(mine) && its.Length == 1) || (mine.Length == 1 && AreWords(its));
+        if (isOneForWords || mine.Concat(its).Any(piece => Kinds.KindOf(piece) == Kind.Grid))
         {
             Add(some, others, new FadeAcross());
             return;
