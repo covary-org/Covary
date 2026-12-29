@@ -176,7 +176,6 @@ public class ShapesTests
         [
             () => _scene.Dot(bad),
             () => _scene.Dot((0, 0), radius: -1),
-            () => _scene.Dot((0, 0, 1)),
             () => _scene.Segment((0, 0), bad),
             () => _scene.Segment((0, 0), (1, 1), lineWidth: 0),
             () => _scene.Arrow(bad),

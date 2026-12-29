@@ -68,7 +68,7 @@ public abstract class FlatCoordinates : Drawable, ICanvas
     /// <summary>Where a point of these coordinates is on the scene now.</summary>
     public Point ToScene(Point point)
     {
-        Point.CheckFlat(point, nameof(point));
+        Point.CheckFinite(point, nameof(point));
         point.CheckIsOn(this, nameof(point));
 
         _ = PlaceToGoBy; // throws if it has turned into something else
@@ -273,7 +273,7 @@ public abstract class FlatCoordinates : Drawable, ICanvas
             .Select(row => new Point(x.Min + (column + 0.5) * cell.X, y.Min + (row + 0.5) * cell.Y)));
         (Point Middle, Point Arrow)[] all = Ask(() => middles
             .Select(middle => (middle, (Point)f(middle.X, middle.Y)))
-            .Where(it => it.Item2.IsFlat)
+            .Where(it => it.Item2.IsFinite)
             .ToArray());
 
         // compared on the scene, as a unit of x and one of y can differ there

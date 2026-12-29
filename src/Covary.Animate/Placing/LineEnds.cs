@@ -33,7 +33,7 @@ internal sealed class LineEnds
         get => _properties.BeforeBinding(() => End(-1), nameof(From));
         set
         {
-            Point.CheckFlat(value, nameof(From));
+            Point.CheckFinite(value, nameof(From));
             value.CheckIsOn(_line.Canvas, nameof(From));
             _properties.BeforeBinding(() => Put(value, End(1)));
             _properties.Draft?.Note(nameof(From));
@@ -45,7 +45,7 @@ internal sealed class LineEnds
         get => _properties.BeforeBinding(() => End(1), nameof(To));
         set
         {
-            Point.CheckFlat(value, nameof(To));
+            Point.CheckFinite(value, nameof(To));
             value.CheckIsOn(_line.Canvas, nameof(To));
             _properties.BeforeBinding(() => Put(End(-1), value));
             _properties.Draft?.Note(nameof(To));
@@ -60,8 +60,8 @@ internal sealed class LineEnds
     /// <summary>The point halfway. Throws if an end cannot be put on a flat canvas.</summary>
     public static Point Middle(Point from, Point to)
     {
-        Point.CheckFlat(from, nameof(from));
-        Point.CheckFlat(to, nameof(to));
+        Point.CheckFinite(from, nameof(from));
+        Point.CheckFinite(to, nameof(to));
 
         return (from + to) / 2;
     }
@@ -69,8 +69,8 @@ internal sealed class LineEnds
     /// <summary>The change that takes both ends somewhere else. Throws if they follow two things.</summary>
     public Action<Timing> MoveTo(Point from, Point to)
     {
-        Point.CheckFlat(from, nameof(from));
-        Point.CheckFlat(to, nameof(to));
+        Point.CheckFinite(from, nameof(from));
+        Point.CheckFinite(to, nameof(to));
         _ = _line.Placement.Free; // throws if they do
 
         return timing => _properties.Change(() => (From, To) = (from, to), timing);

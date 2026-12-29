@@ -74,7 +74,7 @@ internal static class WideLine
     /// <summary>Fills the gap between two pieces, which is on the outer side of the corner.</summary>
     private static IEnumerable<IReadOnlyList<Point>> Corner(Point corner, Point before, Point after)
     {
-        var turn = before.Cross(after).Z;
+        var turn = before.Cross(after);
         if (turn == 0 && before.Dot(after) > 0) yield break;
 
         var angle = Math.Atan2(Math.Abs(turn), before.Dot(after));

@@ -17,7 +17,7 @@ internal readonly record struct RotationFit(double Angle, double Plain, double T
         for (var k = 0; k < from.Length; k++)
         {
             cos += from[k].Dot(to[k]);
-            sin += from[k].Cross(to[k]).Z;
+            sin += from[k].Cross(to[k]);
         }
 
         return new RotationFit(Math.Atan2(sin, cos), cos, Math.Sqrt(cos * cos + sin * sin));

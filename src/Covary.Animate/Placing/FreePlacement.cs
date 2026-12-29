@@ -16,7 +16,7 @@ internal sealed class FreePlacement(ICanvas canvas, Properties properties, Point
     private const double LargestJump = 0.01;
 
     private readonly Track<Point> _center =
-        properties.Add(nameof(Center), center, Point.Lerp, Point.CheckFlat);
+        properties.Add(nameof(Center), center, Point.Lerp, Point.CheckFinite);
 
     private readonly Track<double> _angle =
         properties.Add(nameof(Angle), 0.0, double.Lerp, ValueChecks.CheckFinite);

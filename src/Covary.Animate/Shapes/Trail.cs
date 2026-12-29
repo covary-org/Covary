@@ -135,7 +135,7 @@ public sealed class Trail : Shape, IScriptFunction
     private Point FindPoint()
     {
         var point = Stage.Clock.Ask(this, static f => f(), _point);
-        if (!point.IsFlat)
+        if (!point.IsFinite)
         {
             throw new InvalidOperationException(
                 $"The function given to Trail gives {point} at {Stage.Clock.Now}, which is no point of a flat canvas");

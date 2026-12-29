@@ -11,7 +11,7 @@ internal readonly record struct LinearMap(Point First, Point Second)
     public static LinearMap Identity { get; } = new((1, 0), (0, 1));
 
     /// <summary>By how much it stretches an area. At 0 it puts the plane on a line.</summary>
-    public double Determinant => First.Cross(Second).Z;
+    public double Determinant => First.Cross(Second);
 
     /// <summary>Throws unless it is 2 by 2 and finite.</summary>
     public static LinearMap From(Matrix<double> matrix, string name)
@@ -21,8 +21,8 @@ internal readonly record struct LinearMap(Point First, Point Second)
             throw new ArgumentException($"{name} is {matrix.Rows} by {matrix.Columns}, but must be 2 by 2", name);
 
         var map = new LinearMap((matrix[0, 0], matrix[1, 0]), (matrix[0, 1], matrix[1, 1]));
-        Point.CheckFlat(map.First, $"{name}, column 0,");
-        Point.CheckFlat(map.Second, $"{name}, column 1,");
+        Point.CheckFinite(map.First, $"{name}, column 0,");
+        Point.CheckFinite(map.Second, $"{name}, column 1,");
 
         return map;
     }
@@ -33,7 +33,7 @@ internal readonly record struct LinearMap(Point First, Point Second)
 
     /// <summary>The point that is mapped to this one, by Cramer's rule. The determinant must not be 0.</summary>
     public Point MapBack(Point point) =>
-        new Point(point.Cross(Second).Z, First.Cross(point).Z) / Determinant;
+        new Point(point.Cross(Second), First.Cross(point)) / Determinant;
 
     /// <summary>Another one first, and then this: the matrix product.</summary>
     public LinearMap After(LinearMap first) => new(Map(first.First), Map(first.Second));

@@ -126,5 +126,5 @@ public class LettersTests
 
     /// <summary>By the shoelace formula, and below 0 if the line goes clockwise.</summary>
     private static double SignedArea(IReadOnlyList<Bezier> line) =>
-        line.Sum(curve => curve.From.Cross(curve.To).Z) / 2;
+        line.Sum(curve => curve.From.Cross(curve.To)) / 2;
 }

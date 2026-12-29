@@ -20,7 +20,7 @@ internal sealed class Grid(ICanvas canvas, IReadOnlyList<Drawable[]> cells, doub
     /// <param name="sideOfRow">Above, Below, or null for the middle, for things of another height than the row.</param>
     public void PlaceAround(Point center, Func<int, Side?> sideOfColumn, Side? sideOfRow)
     {
-        Point.CheckFlat(center, nameof(center));
+        Point.CheckFinite(center, nameof(center));
         ValueChecks.CheckNotNegative(columnGap, nameof(columnGap));
         ValueChecks.CheckNotNegative(rowGap, nameof(rowGap));
 

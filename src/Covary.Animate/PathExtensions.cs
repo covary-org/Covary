@@ -31,7 +31,7 @@ public static class PathExtensions
             bool dashed = false,
             bool arrow = false)
         {
-            Point.CheckFlat(center, nameof(center));
+            Point.CheckFinite(center, nameof(center));
             ValueChecks.CheckNotNegative(radius, nameof(radius));
             ValueChecks.CheckFinite(from, nameof(from));
             ValueChecks.CheckFinite(to, nameof(to));

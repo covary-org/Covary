@@ -105,7 +105,7 @@ internal sealed class Eye(Picture picture)
             for (var k = 1; k < line.Count; k++)
             {
                 var (a, b) = (line[k - 1] - point, line[k] - point);
-                if (a.Y <= 0 != b.Y <= 0 && a.Cross(b).Z > 0 == b.Y > a.Y) count += b.Y > a.Y ? 1 : -1;
+                if (a.Y <= 0 != b.Y <= 0 && a.Cross(b) > 0 == b.Y > a.Y) count += b.Y > a.Y ? 1 : -1;
             }
 
             return count;

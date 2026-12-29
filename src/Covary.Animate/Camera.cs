@@ -22,7 +22,7 @@ public sealed class Camera
         _stage = stage;
         _fullWidth = width;
         _heightPerWidth = height / width;
-        _center = _properties.Add(nameof(Center), new Point(0, 0), Point.Lerp, Point.CheckFlat);
+        _center = _properties.Add(nameof(Center), new Point(0, 0), Point.Lerp, Point.CheckFinite);
         _width = _properties.Add(nameof(Width), width, double.Lerp, ValueChecks.CheckPositive);
     }
 
@@ -72,7 +72,7 @@ public sealed class Camera
     /// <summary>Goes to a point of the scene, and to a width above 0 in units of the scene.</summary>
     public Animation ZoomTo(Point center, double width)
     {
-        Point.CheckFlat(center, nameof(center));
+        Point.CheckFinite(center, nameof(center));
         center.CheckIsOn(canvas: null, nameof(center));
         ValueChecks.CheckPositive(width, nameof(width));
 

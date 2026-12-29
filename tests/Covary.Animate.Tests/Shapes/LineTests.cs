@@ -94,10 +94,10 @@ public class LineTests
     }
 
     [Fact]
-    public void FromAndTo_WhenNotOnAFlatCanvas_Throw()
+    public void FromAndTo_WhenNotFinite_Throw()
     {
         Assert.Contains("To", Assert.Throws<ArgumentException>(() => _arrow.To = (double.NaN, 0)).Message);
-        Assert.Throws<ArgumentException>(() => _arrow.From = (0, 0, 1));
+        Assert.Throws<ArgumentException>(() => _arrow.From = (0, double.NegativeInfinity));
         Assert.Throws<ArgumentException>(() => _arrow.MoveTo((0, 0), (0, double.NaN)));
     }
 }

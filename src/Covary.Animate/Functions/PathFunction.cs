@@ -18,7 +18,7 @@ internal sealed class PathFunction(Func<double, Point> path, Drawable thing, Tim
     {
         var clock = thing.Stage.Clock;
         var point = clock.Ask(this, path, fraction);
-        if (!point.IsFlat)
+        if (!point.IsFinite)
         {
             throw new InvalidOperationException(
                 $"The {Description} gives {point} at {fraction}, which is no point of a flat canvas");

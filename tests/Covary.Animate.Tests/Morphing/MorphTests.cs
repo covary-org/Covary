@@ -514,7 +514,7 @@ public class MorphTests
                 foreach (var (_, _, piece) in new Morph([from], [to]).At([from], [to], fraction))
                 {
                     Assert.InRange(piece.Opacity, 0, 1);
-                    Assert.All(piece.Extent, point => Assert.True(point.IsFlat));
+                    Assert.All(piece.Extent, point => Assert.True(point.IsFinite));
                     var (width, gaps, size) = piece switch
                     {
                         Line line => (line.Stroke.Width, line.Stroke.Gaps, line.HeadSize),

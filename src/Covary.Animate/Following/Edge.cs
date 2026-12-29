@@ -44,13 +44,13 @@ internal static class Edge
         return last;
 
         (double Along, double Side) Measure(Point point) =>
-            (direction.Dot(point - start), direction.Cross(point - start).Z);
+            (direction.Dot(point - start), direction.Cross(point - start));
     }
 
     private static double Distance(Disc disc, Point start, Point direction)
     {
         var along = direction.Dot(disc.Center - start);
-        var side = direction.Cross(disc.Center - start).Z;
+        var side = direction.Cross(disc.Center - start);
 
         return Math.Abs(side) > disc.Radius ? 0 : along + Math.Sqrt(disc.Radius * disc.Radius - side * side);
     }

@@ -36,11 +36,11 @@ internal sealed class PlaneMap
         {
             var from = _map(point);
             var to = next(from);
-            if (!double.IsFinite(to.X) || !double.IsFinite(to.Y))
+            if (!to.IsFinite)
             {
                 throw new InvalidOperationException(
-                    $"The function given to Apply takes ({from.X}, {from.Y}) to ({to.X}, {to.Y}), which is not a "
-                    + "place. Give the plane limits that leave such points out");
+                    $"The function given to Apply takes {from} to {to}, which is not a place. "
+                    + "Give the plane limits that leave such points out");
             }
 
             return Point.Lerp(from, to, fraction);

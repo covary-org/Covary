@@ -43,7 +43,7 @@ internal sealed class MeasuredLine
         {
             var area = 0.0;
             for (var i = 1; i < _points.Count - 1; i++)
-                area += (_points[i] - _points[0]).Cross(_points[i + 1] - _points[0]).Z;
+                area += (_points[i] - _points[0]).Cross(_points[i + 1] - _points[0]);
 
             return area;
         }
@@ -115,7 +115,7 @@ internal sealed class MeasuredLine
             {
                 var (arriving, leaving) = (SideFrom(sides[k == 0 ? ^1 : k - 1]), SideFrom(point));
 
-                return Math.Abs(Math.Atan2(arriving.Cross(leaving).Z, arriving.Dot(leaving))) >= smallestTurn;
+                return Math.Abs(Math.Atan2(arriving.Cross(leaving), arriving.Dot(leaving))) >= smallestTurn;
             }),
         ];
     }

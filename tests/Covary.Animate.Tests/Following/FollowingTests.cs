@@ -46,7 +46,7 @@ public class FollowingTests
         // halfway the circle is at (-3, 2) and the box at (0, 0)
         var from = _scene.At(0.5, () => arrow.From) - (-3, 2);
         Assert.Equal(1, from.Length, 1e-4); // a circle is drawn with corners
-        Assert.Equal(0, from.Cross((3, -2)).Z, 1e-12);
+        Assert.Equal(0, from.Cross((3, -2)), 1e-12);
     }
 
     [Fact]

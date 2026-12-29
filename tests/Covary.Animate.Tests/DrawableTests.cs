@@ -142,9 +142,9 @@ public class DrawableTests
     }
 
     [Fact]
-    public void MoveTo_WhenThePointIsNotOnAFlatCanvas_Throws()
+    public void MoveTo_WhenThePointIsNotFinite_Throws()
     {
-        foreach (var point in new Point[] { (double.NaN, 0), (0, double.PositiveInfinity), (0, 0, 1) })
+        foreach (var point in new Point[] { (double.NaN, 0), (0, double.PositiveInfinity) })
         {
             Assert.Throws<ArgumentException>(() => _box.MoveTo(point));
             Assert.Throws<ArgumentException>(() => _box.MoveBy(point));

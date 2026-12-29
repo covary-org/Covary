@@ -231,7 +231,7 @@ public abstract class Drawable
     /// </summary>
     public Animation MoveTo(Point center)
     {
-        Point.CheckFlat(center, nameof(center));
+        Point.CheckFinite(center, nameof(center));
         center.CheckIsOn(Canvas, nameof(center));
         var placement = Placement.Free;
 
@@ -244,7 +244,7 @@ public abstract class Drawable
     /// </summary>
     public Animation MoveBy(Point offset)
     {
-        Point.CheckFlat(offset, nameof(offset));
+        Point.CheckFinite(offset, nameof(offset));
         var placement = Placement.Free;
 
         return MakeChange(nameof(MoveBy), timing => placement.MoveBy(offset, timing));
@@ -278,7 +278,7 @@ public abstract class Drawable
     public Animation Rotate(double angle, Point? about = null)
     {
         ValueChecks.CheckFinite(angle, nameof(angle));
-        if (about is { } pivot) Point.CheckFlat(pivot, nameof(about));
+        if (about is { } pivot) Point.CheckFinite(pivot, nameof(about));
         var placement = Placement.Free;
 
         return MakeChange(nameof(Rotate), timing => placement.Rotate(angle, about, timing));
@@ -291,7 +291,7 @@ public abstract class Drawable
     public Animation ScaleBy(double factor, Point? about = null)
     {
         ValueChecks.CheckPositive(factor, nameof(factor));
-        if (about is { } pivot) Point.CheckFlat(pivot, nameof(about));
+        if (about is { } pivot) Point.CheckFinite(pivot, nameof(about));
         var placement = Placement.Free;
 
         return MakeChange(nameof(ScaleBy), timing => placement.ScaleBy(factor, about, timing));

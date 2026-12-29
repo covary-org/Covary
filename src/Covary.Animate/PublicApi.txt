@@ -155,12 +155,10 @@ namespace Covary.Animate
     }
     public readonly struct Point : System.IEquatable<Covary.Animate.Point>
     {
-        public Point(double X, double Y, double Z = 0) { }
+        public Point(double X, double Y) { }
         public double Length { get; }
         public double X { get; init; }
         public double Y { get; init; }
-        public double Z { get; init; }
-        public Covary.Animate.Point Cross(Covary.Animate.Point other) { }
         public double Dot(Covary.Animate.Point other) { }
         public bool Equals(Covary.Animate.Point other) { }
         public override int GetHashCode() { }
@@ -171,10 +169,6 @@ namespace Covary.Animate
         public static Covary.Animate.Point op_Implicit([System.Runtime.CompilerServices.TupleElementNames(new string[] {
                 "X",
                 "Y"})] System.ValueTuple<double, double> point) { }
-        public static Covary.Animate.Point op_Implicit([System.Runtime.CompilerServices.TupleElementNames(new string[] {
-                "X",
-                "Y",
-                "Z"})] System.ValueTuple<double, double, double> point) { }
         public static Covary.Animate.Point operator *(Covary.Animate.Point a, double scalar) { }
         public static Covary.Animate.Point operator *(double scalar, Covary.Animate.Point a) { }
         public static Covary.Animate.Point operator +(Covary.Animate.Point a, Covary.Animate.Point b) { }

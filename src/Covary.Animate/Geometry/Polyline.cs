@@ -49,8 +49,8 @@ internal static class Polyline
             throw new ArgumentException($"{name} has {all.Length} points, but needs at least {atLeast}", name);
 
         // the name of a point is only put together if something is wrong with it, as a curve has hundreds
-        var wrong = Array.FindIndex(all, point => !point.IsFlat);
-        if (wrong >= 0) Point.CheckFlat(all[wrong], $"{name}[{wrong}]");
+        var wrong = Array.FindIndex(all, point => !point.IsFinite);
+        if (wrong >= 0) Point.CheckFinite(all[wrong], $"{name}[{wrong}]");
 
         return all;
     }
