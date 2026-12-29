@@ -9,7 +9,8 @@ namespace Covary.Animate.Staging;
 /// </summary>
 internal sealed class Cast(Clock clock)
 {
-    // whatever has come in at least once. Groups are not in it, only their members
+    // whatever has come in at least once. Of a group, its members are in it, and the
+    // group itself only if it has none
     private readonly HashSet<Drawable> _everyone = [];
     private int _arrivals;
 
@@ -39,8 +40,8 @@ internal sealed class Cast(Clock clock)
     ];
 
     /// <summary>
-    /// Lets things come in, of which none is a group. See <see cref="Contents.WithLabels"/> for all that comes with
-    /// one.
+    /// Lets things come in, of which none is a group with members. See <see cref="Contents.WithLabels"/> for all that
+    /// comes with one.
     /// </summary>
     public void Enter(IEnumerable<Drawable> drawables, Func<Appearance, double, Appearance> partly, Timing timing)
     {

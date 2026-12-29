@@ -33,6 +33,29 @@ public class LiveTests
     }
 
     [Fact]
+    public void Live_WhenItsFunctionGivesAnEmptyGroup_DrawsNothingThenAndHasNoBox()
+    {
+        // as many dots as x says, which is none at first
+        var dots = _scene.Live(() => _scene.Group(Enumerable.Range(1, (int)_x).Select(k => _scene.Dot((k, 0)))));
+        _scene.Play(dots.FadeIn());
+        Assert.Contains("is empty at 1 s", Assert.Throws<InvalidOperationException>(() => dots.Bounds).Message);
+        Assert.Throws<InvalidOperationException>(() => _scene.Arrow(dots, _scene.Dot((9, 9))));
+
+        _x.Value = 3;
+        _scene.Add(_scene.Segment(dots, _scene.Dot((2, 4))));
+        _scene.Play(dots.MoveBy((1, 0)));
+
+        Assert.Empty(_scene.PictureAt(0.5).Pieces);
+        Assert.Equal(3 + 1, _scene.PictureAt(1.5).Pieces.Count);
+
+        // the line would have to go somewhere when they are gone again
+        _x.Value = 0;
+        _scene.Wait();
+        Assert.Contains(
+            "is empty at 3 s", Assert.Throws<InvalidOperationException>(() => _scene.PictureAt(3)).Message);
+    }
+
+    [Fact]
     public void Text_FromAFunction_CountsAsTheNumberDoes()
     {
         var text = _scene.Text((3, 2), () => Write(_x), SceneColor.Rust, size: 0.5, anchor: Side.Left);

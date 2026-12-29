@@ -18,8 +18,10 @@ namespace Covary.Animate.Staging;
 /// </remarks>
 internal sealed class Contents(Drawable drawable)
 {
-    /// <summary>What comes and goes by itself. A group does not: it is there if one of its members is.</summary>
-    public IEnumerable<Drawable> Leaves => drawable is Group group
+    /// <summary>
+    /// What comes and goes by itself. A group does not, as it is there if one of its members is, unless it has none.
+    /// </summary>
+    public IEnumerable<Drawable> Leaves => drawable is Group { Members.Count: > 0 } group
         ? group.Members.SelectMany(member => member.Contents.Leaves)
         : [drawable];
 

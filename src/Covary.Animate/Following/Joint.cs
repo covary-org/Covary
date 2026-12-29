@@ -46,6 +46,10 @@ internal sealed class Joint : IFollowedPlace
 
     private (Point From, Point To) FindEnds()
     {
+        // a Live can have nothing to show at some time, and then has no edge
+        _from.CheckLimits();
+        _to.CheckLimits();
+
         var (from, to) = (_from.Placement.CenterOnScene, _to.Placement.CenterOnScene);
         var distance = (to - from).Length;
         if (distance == 0) return (from, to);

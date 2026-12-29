@@ -447,7 +447,6 @@ public class GroupTests
         var plane = _scene.Plane();
         var stranger = new Scene().Dot((7, 7));
 
-        AssertRefused("at least one member", []);
         AssertRefused("members[1] is null", [_scene.Dot((0, 0)), null!]);
         AssertRefused("The Dot at (1, 1) is in a group already, and stays in that", [_left]);
         AssertRefused("The Dot at (7, 7) is on another canvas", [stranger]);
@@ -461,6 +460,71 @@ public class GroupTests
 
         void AssertRefused(string message, Drawable[] members) =>
             Assert.Contains(message, Assert.Throws<ArgumentException>(() => _scene.Group(members)).Message);
+    }
+
+    [Fact]
+    public void Group_WhenItIsEmpty_ComesMovesAndGoesAndDrawsNothing()
+    {
+        // such as the packets on their way before there are any
+        var empty = _scene.Group();
+        var dots = _scene.Group<Dot>([]);
+        Assert.Equal((0, 0), empty.Center);
+
+        _scene.Play(empty.FadeIn(), dots.Grow());
+        Assert.Equal([empty, dots], _scene.Shown);
+        _scene.Play(empty.MoveTo((3, 1)), dots.Pulse(), empty.Rotate(1), dots.FadeTo(0.5));
+        Assert.Equal((3, 1), empty.Copy().Center);
+        Assert.Equal(3, _scene.Shown.Count);
+        _scene.Play(empty.FadeOut(), dots.Erase());
+
+        Assert.Equal((3, 1), empty.Center);
+        Assert.Single(_scene.Shown);
+        foreach (var time in new[] { 0, 0.5, 1.5, 2.5, 3 }) Assert.Empty(_scene.PictureAt(time).Pieces);
+
+        // it still has to be there, as everything else does
+        Assert.Throws<InvalidOperationException>(() => _scene.Play(dots.MoveBy((1, 0))));
+        Assert.Throws<InvalidOperationException>(() => _scene.Remove(empty));
+        _scene.Add(empty);
+        Assert.Throws<InvalidOperationException>(() => _scene.Add(empty));
+    }
+
+    [Fact]
+    public void Group_WhenOnlyAPartOfItIsEmpty_IsTheSameAsWithoutThat()
+    {
+        var group = _scene.Group(_scene.Group(), _scene.Rectangle((5, 5), 2, 2));
+        _scene.Add(group);
+
+        _scene.Play(group.MoveBy((1, 0)), _scene.Camera.ZoomTo(group));
+
+        Near.Equal(new Box(5, 4, 7, 6), group.Bounds);
+        Near.Equal((6, 5), _scene.Camera.Center);
+        Assert.Equal([group], _scene.Shown);
+        _scene.Play(group.FadeOut());
+        Assert.Empty(_scene.Shown);
+    }
+
+    [Fact]
+    public void Group_WhenItIsEmpty_RefusesWhateverNeedsABox()
+    {
+        var empty = _scene.Group(_scene.Group());
+        var dot = _scene.Dot((1, 0));
+        _scene.Add(empty, dot);
+
+        Assert.All(
+        [
+            () => _ = empty.Bounds,
+            () => _scene.Camera.ZoomTo(empty),
+            () => dot.NextTo(empty, Side.Right),
+            () => empty.NextTo(dot, Side.Right),
+            () => empty.Label("a"),
+            () => _scene.Arrow(dot, empty),
+            () => _scene.Segment(empty, dot),
+            () => _scene.Rectangle(empty),
+            () => _scene.Rectangle([dot, empty]),
+        ],
+        (Action act) => Assert.Contains(
+            "The Group at (0, 0) is empty at 0 s, so there is no box around it",
+            Assert.Throws<InvalidOperationException>(act).Message));
     }
 
     [Fact]

@@ -273,10 +273,18 @@ public abstract class Drawable
     /// <summary>Throws if there is no box around it.</summary>
     internal void CheckLimits()
     {
-        if (HasLimits) return;
+        if (!HasLimits)
+        {
+            throw new InvalidOperationException(
+                $"The {Description} has no limits, so there is no box around it. Give it some, such as x: (-5, 5)");
+        }
 
-        throw new InvalidOperationException(
-            $"The {Description} has no limits, so there is no box around it. Give it some, such as x: (-5, 5)");
+        if (!Contents.Shapes.Any())
+        {
+            throw new InvalidOperationException(
+                $"The {Description} is empty at {Stage.Clock.Now}, so there is no box around it and nothing can go by "
+                + "where it is");
+        }
     }
 
     /// <summary>For a copy that has just been made.</summary>

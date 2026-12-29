@@ -231,7 +231,7 @@ public static class CanvasExtensions
 
         /// <summary>
         /// Several things of this canvas that move, turn, grow, come and go as one. They may be on the scene already,
-        /// and stay as they are. Throws if there are none, or if one is in a group already, as it never leaves that.
+        /// and stay as they are. There may be none. Throws if one is in a group already, as it never leaves that.
         /// </summary>
         public Group Group(params IEnumerable<Drawable> members) =>
             new(canvas, Animate.Shapes.Group.Check(canvas, members));

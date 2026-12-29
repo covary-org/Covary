@@ -6,12 +6,12 @@ namespace Covary.Animate.Shapes;
 
 /// <summary>
 /// Several things of one canvas that move, turn, grow, come and go as one. It is on the scene if one of them is, and
-/// each can still change and go by itself.
+/// each can still change and go by itself. One with nothing in it can do the same, and draws nothing.
 /// </summary>
 /// <remarks>
-/// Its Center is the middle of the box around its members as it was made, and it turns and grows about that. If a
-/// member changes at the same time as the group, both happen: it goes along, and does its own on top of that. Only what
-/// takes a member to a fixed place on the canvas, such as MoveTo, throws then.
+/// Its Center is the middle of the box around its members as it was made, or (0, 0) if there was nothing in it, and it
+/// turns and grows about that. If a member changes at the same time as the group, both happen: it goes along, and does
+/// its own on top of that. Only what takes a member to a fixed place on the canvas, such as MoveTo, throws then.
 /// </remarks>
 public class Group : Drawable
 {
@@ -49,8 +49,6 @@ public class Group : Drawable
     {
         ArgumentNullException.ThrowIfNull(members);
         T[] all = [.. members];
-        if (all.Length == 0) throw new ArgumentException("A group needs at least one member", nameof(members));
-
         var canvases = all.OfType<ICanvas>().Append(canvas).ToHashSet();
         var before = new HashSet<Drawable>();
 
@@ -99,8 +97,12 @@ public class Group : Drawable
         Drawable[] own = [.. members.Where(member => member.Canvas == canvas)];
         if (own.FirstOrDefault(member => !member.HasLimits) is { } endless) return endless.Center;
 
-        return canvas.Stage.Memory.Answer(() => Box.Around(
-            [.. own.SelectMany(member => member.PiecesOnCanvas()).SelectMany(piece => piece.Extent)]).Center);
+        return canvas.Stage.Memory.Answer(() =>
+        {
+            Point[] all = [.. own.SelectMany(member => member.PiecesOnCanvas()).SelectMany(piece => piece.Extent)];
+
+            return all.Length > 0 ? Box.Around(all).Center : (0, 0);
+        });
     }
 }
 

@@ -4,7 +4,7 @@ namespace Covary.Animate.Staging;
 
 /// <summary>
 /// Whether one thing is on the scene, at any time. This alone decides it, and refuses to let it come in twice, or go
-/// when it is not there. A group has no say here: it is there if one of its members is.
+/// when it is not there. A group with members has no say here: it is there if one of those is.
 /// </summary>
 internal sealed class Presence(Drawable drawable, Properties properties)
 {
