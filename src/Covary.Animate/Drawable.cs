@@ -99,8 +99,8 @@ public abstract class Drawable
     }
 
     /// <summary>
-    /// The smallest box around it now, in units of the scene. The width of lines is left out, and so is how much of it
-    /// is there while it comes or goes. Throws for a plane without limits.
+    /// The smallest box around it now, in units of the scene. Its labels and the width of lines are left out, and so is
+    /// how much of it is there while it comes or goes. Throws for a plane without limits.
     /// </summary>
     public Box Bounds => Stage.Expectations.Read(
         () =>

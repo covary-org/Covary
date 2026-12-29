@@ -80,9 +80,9 @@ public sealed class Camera
     }
 
     /// <summary>
-    /// Goes to where a thing fills the picture, with at least this much room on each side, in units of the scene. If
-    /// the thing moves in the same Play, that is where it will be at the end. Throws if it is pinned, or if something
-    /// written later takes it elsewhere before the camera is there.
+    /// Goes to where a thing fills the picture together with its labels, with at least this much room on each side, in
+    /// units of the scene. If the thing moves in the same Play, that is where it will be at the end. Throws if it is
+    /// pinned, or if something written later takes it elsewhere before the camera is there.
     /// </summary>
     public Animation ZoomTo(Drawable drawable, double margin = 0.5)
     {
@@ -145,5 +145,11 @@ public sealed class Camera
         drawable.Contents.Shapes.FirstOrDefault(it => it.Placement.IsPinned) is { } pinned
             ? throw new InvalidOperationException(
                 $"The {pinned.Description} is pinned to the picture, so the camera cannot get any closer to it")
-            : drawable.Bounds;
+            : Box.Around(
+            [
+                .. drawable.Contents.Labels
+                    .Where(label => !label.Presence.HasGoneBy(label.Stage.Clock.Now))
+                    .Prepend(drawable)
+                    .SelectMany(it => it.Bounds.Corners),
+            ]);
 }

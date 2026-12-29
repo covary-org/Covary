@@ -64,8 +64,8 @@ public static class DrawableExtensions
     /// follows it already.
     /// </summary>
     /// <remarks>
-    /// It keeps its shape and its size, and stands upright. Only a group that both are in makes it larger too, and the
-    /// gap. It can still turn, grow and move away with MoveBy, but what goes to a fixed point, such as MoveTo, throws.
+    /// The gap is from the box around the target, which leaves out the labels of that. It keeps its shape and its size,
+    /// and stands upright. Only a group that both are in makes it larger too, and the gap. It can still turn, grow and move away with MoveBy, but what goes to a fixed point, such as MoveTo, throws.
     /// A second NextTo puts it beside something else at once. To put things side by side only once, use Row.
     /// </remarks>
     public static T NextTo<T>(this T drawable, Drawable target, Side side, double gap = 0.2) where T : Drawable

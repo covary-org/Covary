@@ -77,6 +77,27 @@ public class CameraTests
     }
 
     [Fact]
+    public void ZoomTo_AThingWithLabels_HasThemInThePicture()
+    {
+        // the word is 1 high and 0.2 above, so all of it goes from -1 to 2.2
+        var scene = new Scene(Theme.Night with { TextSize = 1 });
+        var circle = scene.Circle((3, 0), 1);
+        var label = circle.Label("a");
+        scene.Add(circle);
+
+        scene.Play(scene.Camera.ZoomTo(circle, margin: 0));
+        Near.Equal((3, 0.6), scene.Camera.Center);
+        Assert.Equal(3.2 * 16 / 9, scene.Camera.Width, 1e-12);
+
+        // one that has gone does not count, and another one is no reason to complain
+        scene.Play(label.FadeOut());
+        scene.Play(scene.Camera.ZoomTo(circle, margin: 0));
+        circle.Label("b");
+        scene.Wait();
+        Near.Equal((3, 0), scene.Camera.Center);
+    }
+
+    [Fact]
     public void ZoomTo_WhenTheThingIsToldToMoveAfterwards_ThrowsOnceTheCameraIsThere()
     {
         var dot = _scene.Dot((0, 0));
