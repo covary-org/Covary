@@ -8,9 +8,9 @@ namespace Covary.Animate;
 public sealed partial class Scene
 {
     /// <summary>
-    /// Writes the film to a file that ends in .mp4 or .webm, in .mov with nothing behind it, or in / for a folder with
-    /// a PNG file for each picture. All but the folder need the program ffmpeg, which you install yourself. Replaces a
-    /// film that is there already, and in a folder all files such as picture-00000.png.
+    /// Writes the film as .mp4, .webm, or .mov with nothing behind it, which needs the program ffmpeg. A path that ends
+    /// in / gets a PNG file for each picture, and needs nothing. Replaces a film that is there already, and in a folder
+    /// all files with names such as picture-00000.png.
     /// </summary>
     /// <param name="path">Where to. The folder of a video has to be there already.</param>
     /// <param name="height">In pixels. For a video it has to be even, and the width is rounded to an even number.</param>

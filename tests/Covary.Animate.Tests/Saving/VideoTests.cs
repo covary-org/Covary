@@ -54,6 +54,23 @@ public sealed class VideoTests : IDisposable
     }
 
     [Fact]
+    public void Save_WhenItIsAVideo_SaysHowItsColorsAreWritten()
+    {
+        SkipWithoutFfmpeg();
+        Second().Save(_folder["film.mp4"], Height, framesPerSecond: 5);
+
+        // told to do nothing with a file, it describes it and complains
+        using var process = Process.Start(new ProcessStartInfo(_ffmpeg!, ["-i", _folder["film.mp4"]])
+        {
+            RedirectStandardError = true,
+        })!;
+        var description = process.StandardError.ReadToEnd();
+
+        Assert.Contains("h264", description);
+        Assert.Contains("yuv420p(tv, bt709", description);
+    }
+
+    [Fact]
     public void Save_WhenTheWidthWouldBeOdd_TakesTheNearestEvenOne()
     {
         SkipWithoutFfmpeg();
@@ -103,7 +120,8 @@ public sealed class VideoTests : IDisposable
     private Film Read(string name, int width, int height, string pixelFormat)
     {
         var start = new ProcessStartInfo(
-            _ffmpeg!, ["-loglevel", "error", "-i", $"file:{_folder[name]}", "-f", "rawvideo", "-pix_fmt", pixelFormat, "-"])
+            _ffmpeg!,
+            ["-loglevel", "error", "-i", $"file:{_folder[name]}", "-f", "rawvideo", "-pix_fmt", pixelFormat, "-"])
         {
             RedirectStandardOutput = true,
         };

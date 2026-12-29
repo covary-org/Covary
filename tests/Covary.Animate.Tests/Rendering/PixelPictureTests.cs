@@ -1,3 +1,4 @@
+using Covary.Animate.Drawing;
 using Covary.Animate.Rendering;
 using Covary.Animate.Tests.Staging;
 using static Covary.Animate.SceneColor;
@@ -74,6 +75,17 @@ public class PixelPictureTests
     }
 
     [Fact]
+    public void Draw_WhenAnArrowIsBent_HasNoHoleWhereLineAndHeadOverlap()
+    {
+        // the last 2.5 units are the head, so it begins at (0.5, 0) and points to (1, 2). It lies over the upper half
+        // of the end of the line, such as at (0.25, 0.2)
+        var line = new Line([(-3, 0), (1, 0), (1, 2)], new Stroke(Rust, Width: 60), HeadSize: 1);
+        var pixels = Draw(new Picture([line], _scene, Height));
+
+        Assert.Equal(Seen(Rust), ColorOf(pixels, 82, 43));
+    }
+
+    [Fact]
     public void Draw_WhenALetterHasAHole_OneSeesWhatIsBehindIt()
     {
         _scene.Add(_scene.Text((0, 0), "O", Rust, size: 6));
@@ -146,9 +158,10 @@ public class PixelPictureTests
         Assert.InRange(checks, 1000, 1620);
     }
 
-    private Raster Draw()
+    private Raster Draw() => Draw(_scene.PictureAt(0, Height));
+
+    private static Raster Draw(Picture picture)
     {
-        var picture = _scene.PictureAt(0, Height);
         var pixels = new Raster(picture.Width, picture.Height);
         PixelPicture.Draw(picture, pixels);
 
