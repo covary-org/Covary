@@ -91,4 +91,4 @@ Website code lives in [content](content) and [site](site).
 
 Found a mistake? [Open an issue](https://github.com/covary-org/Covary/issues). For a security problem, please [report it privately](https://github.com/covary-org/Covary/security/advisories/new).
 
-[MIT licence](LICENSE)
+[MIT licence](LICENSE). The letters in `Covary.Animate` are those of Inter and JetBrains Mono, which have [licences of their own](src/Covary.Animate/Lettering/Fonts).
