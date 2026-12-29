@@ -118,6 +118,21 @@ public class CopyTests
     }
 
     [Fact]
+    public void TurnInto_OfACopy_GoesOverWhatItPasses()
+    {
+        var tile = _scene.Rectangle((0, 3), 2, 1, SceneColor.Blue);
+        var bar = _scene.Rectangle((0, 0), 8, 1, SceneColor.Red);
+        _scene.Add(tile, bar);
+        var row = _scene.Group(Enumerable.Range(0, 3).Select(k => _scene.Dot((k - 1, -3), SceneColor.Green)));
+        _scene.Play(tile.Copy().TurnInto(row).With(Easing.Linear));
+
+        // halfway all three are over the bar
+        var pieces = _scene.PictureAt(0.5).Pieces;
+        Assert.Equal(5, pieces.Count);
+        Assert.Equal(new Box(-4, -0.5, 4, 0.5), Box.Around(pieces[1].Extent));
+    }
+
+    [Fact]
     public void Copy_UntilItIsClearOfTheOriginal_StaysUnderWhatIsOnTopOfThat()
     {
         // the word of the first chip is over the copy of its tile, and the second chip is not

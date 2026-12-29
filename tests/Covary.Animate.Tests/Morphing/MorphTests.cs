@@ -226,6 +226,17 @@ public class MorphTests
     }
 
     [Fact]
+    public void At_ForALetterInTheSamePlaceOfAnotherText_CarriesItOnlyBetweenTwo()
+    {
+        // the b is in the middle of both, but of several texts nobody knows which it belongs to
+        Piece[] one = [Words("abc", (0, 0))];
+        Piece[] two = [Words("xbz", (3, 0)), Words("no", (0, 3))];
+
+        Assert.Equal([1, 0], new[] { two[..1], two }.Select(to =>
+            new Morph(one, to).At(one, to, 0.5).Where(IsSeen).Count(it => it.Piece.Opacity == 1)));
+    }
+
+    [Fact]
     public void At_WhenOnlyAPartOfATextIsAlsoInAnother_TakesTheLettersOnlyOnce()
     {
         // "0.1" goes to "0.10", and "0.2" has only the "0." of that

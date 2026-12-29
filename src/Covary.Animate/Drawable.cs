@@ -268,7 +268,7 @@ public abstract class Drawable
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Members of groups that are alike go to each other in order. Otherwise words, closed shapes, and lines with arrows
+    /// Members of groups that are alike go to each other in order. Otherwise words, closed shapes, and lines and arrows
     /// each go to their own kind, several into one if need be. What has none goes to something else that has none, or
     /// fades where it is. A label counts as a member.
     /// </para>
