@@ -16,7 +16,7 @@ namespace Covary.Animate;
 /// A film as it is being written. Each call adds to it at the time reached so far, and nothing is drawn yet. The middle
 /// is (0, 0), and y goes up. Times are in seconds.
 /// </summary>
-public sealed class Scene : ICanvas
+public sealed partial class Scene : ICanvas
 {
     private readonly Stage _stage;
     private readonly List<Mark> _marks = [];
@@ -188,15 +188,7 @@ public sealed class Scene : ICanvas
     /// only a part of a step is not found, and neither is one that goes wrong after the last Wait or Play, if anything
     /// is set or added after the last Start.
     /// </remarks>
-    public Picture PictureAt(double time, int height = 1080)
-    {
-        _stage.Clock.RefuseWhileDrawing(nameof(PictureAt));
-        var moment = Check(time);
-        _stage.CheckAllIsUsed();
-        _stage.CheckBeforeLooking(moment);
-
-        return new Picture(_stage.Clock.At(moment, () => SceneDrawing.Draw(_stage)), this, height);
-    }
+    public Picture PictureAt(double time, int height = 1080) => PictureAt(time, height, isForVideo: false);
 
     /// <summary>
     /// What a function gives at a time of the film, from 0 to the end. For tests, and for measuring:
@@ -250,6 +242,16 @@ public sealed class Scene : ICanvas
         _stage.Clock.RefuseWhileDrawing(nameof(Preview));
 
         PictureAt(0);
+    }
+
+    internal Picture PictureAt(double time, int height, bool isForVideo)
+    {
+        _stage.Clock.RefuseWhileDrawing(nameof(PictureAt));
+        var moment = Check(time);
+        _stage.CheckAllIsUsed();
+        _stage.CheckBeforeLooking(moment);
+
+        return new Picture(_stage.Clock.At(moment, () => SceneDrawing.Draw(_stage)), this, height, isForVideo);
     }
 
     private Moment Check(double time)
