@@ -24,7 +24,7 @@ public class ShapesTests
         var line = PieceOf<Line>(_scene.Segment((1, 1), (4, 3)));
 
         Near.Equal([(1, 1), (4, 3)], line.Points);
-        Assert.Equal((new Stroke(SceneColor.Ink, 6), false), (line.Stroke, line.HasHead));
+        Assert.Equal((new Stroke(SceneColor.Ink, 6), 0), (line.Stroke, line.HeadSize));
     }
 
     [Fact]
@@ -33,7 +33,7 @@ public class ShapesTests
         var segment = _scene.Segment((0, 0), (1, 0), SceneColor.Blue, lineWidth: 2, dashed: true);
         segment.Scale = 5;
 
-        Assert.Equal(new Stroke(SceneColor.Blue, 2, IsDashed: true), PieceOf<Line>(segment).Stroke);
+        Assert.Equal(new Stroke(SceneColor.Blue, 2, Gaps: 1), PieceOf<Line>(segment).Stroke);
     }
 
     [Fact]
@@ -42,7 +42,7 @@ public class ShapesTests
         var line = PieceOf<Line>(_scene.Arrow((2, 1), SceneColor.Green));
 
         Near.Equal([(0, 0), (2, 1)], line.Points);
-        Assert.Equal((new Stroke(SceneColor.Green, 9), true), (line.Stroke, line.HasHead));
+        Assert.Equal((new Stroke(SceneColor.Green, 9), 1), (line.Stroke, line.HeadSize));
     }
 
     [Fact]
@@ -87,7 +87,7 @@ public class ShapesTests
         ];
         foreach (var shape in shapes)
         {
-            Assert.Equal(new Stroke(SceneColor.Ink, 2, IsDashed: true), ((Area)shape.OwnPieces()[0]).Outline);
+            Assert.Equal(new Stroke(SceneColor.Ink, 2, Gaps: 1), ((Area)shape.OwnPieces()[0]).Outline);
             shape.LineWidth = 3;
             Assert.Equal(3, shape.LineWidth);
         }
@@ -150,7 +150,7 @@ public class ShapesTests
         var line = PieceOf<Line>(parabola);
 
         Near.Equal([(-1, 1), (0, 0), (1, 1), (2, 4)], line.Points);
-        Assert.True(line.HasHead);
+        Assert.Equal(1, line.HeadSize);
     }
 
     [Fact]

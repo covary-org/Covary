@@ -47,7 +47,7 @@ public sealed class Segment : Shape
     public Animation MoveTo(Point from, Point to) => MakeChange(nameof(MoveTo), _ends.MoveTo(from, to));
 
     internal override IReadOnlyList<Piece> OwnPieces() =>
-        [new Line(_ends.Own, new Stroke(Color, LineWidth, _isDashed))];
+        [new Line(_ends.Own, new Stroke(Color, LineWidth, _isDashed ? 1 : 0))];
 
     internal override Drawable CopyShape(Copier copier) => new Segment(
         copier.CopyOrSame(Canvas), _ends.Own[0], _ends.Own[1], Color, LineWidth, _isDashed, _ends.Joint?.Copy(copier));

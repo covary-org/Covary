@@ -6,6 +6,9 @@ namespace Covary.Animate.Geometry;
 /// </summary>
 internal readonly struct Similarity(Point center, double angle, double scale)
 {
+    // nobody can see it, and it can still be undone
+    private const double SmallestScale = 1e-6;
+
     // worked out once, as a curve has hundreds of points
     private readonly double _cos = scale * Math.Cos(angle);
     private readonly double _sin = scale * Math.Sin(angle);
@@ -35,6 +38,15 @@ internal readonly struct Similarity(Point center, double angle, double scale)
     /// <summary>Whether it takes everything to the same place as another one, but for rounding.</summary>
     public bool IsNear(Similarity other) =>
         center.IsNear(other.Center) && Map((1, 0)).IsNear(other.Map((1, 0)));
+
+    /// <summary>
+    /// Part of the way to another one. All points go in straight lines if the angles are the same. A t outside of 0 to
+    /// 1 can make it very small, but turns nothing inside out.
+    /// </summary>
+    public static Similarity Lerp(Similarity from, Similarity to, double t) => new(
+        Point.Lerp(from.Center, to.Center, t),
+        double.Lerp(from.Angle, to.Angle, t),
+        Math.Max(SmallestScale, double.Lerp(from.Scale, to.Scale, t)));
 
     /// <summary>Another one first, and then this.</summary>
     public Similarity After(Similarity first) =>

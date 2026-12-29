@@ -50,7 +50,7 @@ public sealed class Curve : Shape
     }
 
     internal override IReadOnlyList<Piece> OwnPieces() =>
-        [new Line(_points, new Stroke(Color, LineWidth, _isDashed), _hasHead)];
+        [new Line(_points, new Stroke(Color, LineWidth, _isDashed ? 1 : 0), _hasHead ? 1 : 0)];
 
     internal override Drawable CopyShape(Copier copier) =>
         new Curve(copier.CopyOrSame(Canvas), _points, Color, LineWidth, _isDashed, _hasHead);

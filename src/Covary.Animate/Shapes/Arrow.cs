@@ -49,7 +49,7 @@ public sealed class Arrow : Shape
     public Animation MoveTo(Point from, Point to) => MakeChange(nameof(MoveTo), _ends.MoveTo(from, to));
 
     internal override IReadOnlyList<Piece> OwnPieces() =>
-        [new Line(_ends.Own, new Stroke(Color, LineWidth), HasHead: true)];
+        [new Line(_ends.Own, new Stroke(Color, LineWidth), HeadSize: 1)];
 
     internal override Drawable CopyShape(Copier copier) => new Arrow(
         copier.CopyOrSame(Canvas), _ends.Own[0], _ends.Own[1], Color, LineWidth, _ends.Joint?.Copy(copier));

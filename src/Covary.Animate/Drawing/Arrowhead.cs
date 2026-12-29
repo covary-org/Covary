@@ -17,10 +17,13 @@ internal sealed record Arrowhead(IReadOnlyList<Point> Shaft, IReadOnlyList<Point
     /// <summary>
     /// Splits a line in two. One shorter than the head is all head, and the width is in the units of the points.
     /// </summary>
-    public static Arrowhead On(IReadOnlyList<Point> line, double lineWidth)
+    /// <param name="line">All of it, up to the tip.</param>
+    /// <param name="lineWidth">The width of the shaft.</param>
+    /// <param name="size">How large the head is, where 1 is a full one.</param>
+    public static Arrowhead On(IReadOnlyList<Point> line, double lineWidth, double size = 1)
     {
         var length = Polyline.Length(line);
-        var headLength = Math.Min(length, LengthPerLineWidth * lineWidth);
+        var headLength = Math.Min(length, size * LengthPerLineWidth * lineWidth);
 
         // on a curve the head points from where the shaft ends, so it follows the last bit of it
         var shaft = Polyline.FirstPart(line, length - headLength);

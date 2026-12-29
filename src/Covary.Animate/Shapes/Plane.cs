@@ -133,7 +133,13 @@ public sealed class Plane : Drawable, ICanvas
     {
         var toOwn = ToOwn;
 
-        return [.. GridLines().Select(line => new Line(line.Points, StrokeOf(line.IsAxis)).Map(toOwn))];
+        return
+        [
+            .. GridLines().Select(line => new Line(line.Points, StrokeOf(line.IsAxis))
+            {
+                Family = line.Points[0].X == line.Points[1].X ? 1 : 2,
+            }.Map(toOwn)),
+        ];
     }
 
     private IEnumerable<(bool IsAxis, Point[] Points)> GridLines()

@@ -11,8 +11,26 @@ internal abstract record Piece
     /// <summary>From 0 to 1, for the piece as a whole and on top of what its colours have.</summary>
     public double Opacity { get; init; } = 1;
 
+    /// <summary>
+    /// For something with several kinds of pieces, such as the lines of a grid that go up and those that go across. One
+    /// kind only turns into the same kind if there is one.
+    /// </summary>
+    public int Family { get; init; }
+
+    /// <summary>
+    /// How far its points have been turned already, in radians. Only somebody who turns it into something else has to
+    /// know, as nobody can see that a whole turn is not none.
+    /// </summary>
+    public double Angle { get; init; }
+
     /// <summary>Points on its outer edge, enough to find the box around it. The width of lines is left out.</summary>
     public abstract IReadOnlyList<Point> Extent { get; }
+
+    /// <summary>The same piece with a part of its opacity. One outside of 0 to 1 counts as the end.</summary>
+    public Piece Faded(double part) => this with { Opacity = Opacity * Math.Clamp(part, 0, 1) };
+
+    /// <summary>The same piece with another opacity for each colour in it, worked out from the one it has.</summary>
+    public abstract Piece WithOpacities(Func<double, double> change);
 
     /// <summary>The same piece somewhere else. Lines keep their width, and are bent if the mapping does that.</summary>
     public Piece Map(Mapping mapping)
@@ -30,9 +48,16 @@ internal abstract record Piece
 }
 
 /// <summary>A line through points, perhaps with an arrowhead at the last one.</summary>
-internal sealed record Line(IReadOnlyList<Point> Points, Stroke Stroke, bool HasHead = false) : Piece
+/// <param name="Points">Joined in order.</param>
+/// <param name="Stroke">How it is drawn.</param>
+/// <param name="HeadSize">1 for an arrow, 0 for a line without a head, and between them while one becomes the other.
+/// </param>
+internal sealed record Line(IReadOnlyList<Point> Points, Stroke Stroke, double HeadSize = 0) : Piece
 {
     public override IReadOnlyList<Point> Extent => Points;
+
+    public override Piece WithOpacities(Func<double, double> change) =>
+        this with { Stroke = Stroke.WithOpacity(change) };
 
     protected override Piece Put(Mapping mapping) =>
         this with { Points = [.. Points.Select(mapping.Map)] };
@@ -49,6 +74,9 @@ internal sealed record Area(IReadOnlyList<Point> Corners, SceneColor? Fill, Stro
     /// <summary>The line around it, which ends where it began.</summary>
     public IReadOnlyList<Point> ClosedLine => [.. Corners, Corners[0]];
 
+    public override Piece WithOpacities(Func<double, double> change) =>
+        this with { Fill = Fill?.WithOpacity(change), Outline = Outline?.WithOpacity(change) };
+
     protected override Piece Put(Mapping mapping) =>
         this with { Corners = [.. Corners.Select(mapping.Map)] };
 
@@ -60,6 +88,9 @@ internal sealed record Area(IReadOnlyList<Point> Corners, SceneColor? Fill, Stro
 internal sealed record Disc(Point Center, double Radius, SceneColor Color) : Piece
 {
     public override IReadOnlyList<Point> Extent => [Center - (Radius, Radius), Center + (Radius, Radius)];
+
+    public override Piece WithOpacities(Func<double, double> change) =>
+        this with { Color = Color.WithOpacity(change) };
 
     protected override Piece Put(Mapping mapping) =>
         this with { Center = mapping.Map(Center), Radius = mapping.Scale * Radius };
@@ -75,13 +106,42 @@ internal sealed record Disc(Point Center, double Radius, SceneColor Color) : Pie
 /// <param name="Color">The colour of all of them.</param>
 internal sealed record Silhouette(IReadOnlyList<Outline> Parts, Box Box, Similarity Place, SceneColor Color) : Piece
 {
+    /// <summary>The number of the word that each part belongs to.</summary>
+    public required IReadOnlyList<int> WordOf { get; init; }
+
     /// <summary>What it says, for somebody who cannot see it, or null if it says nothing.</summary>
     public string? Words { get; init; }
 
     public override IReadOnlyList<Point> Extent => [.. Box.Corners.Select(Place.Map)];
 
+    /// <summary>One of its parts alone, with a box around only that.</summary>
+    public Silhouette OnlyPart(int number) => this with
+    {
+        Parts = [Parts[number]],
+        WordOf = [WordOf[number]],
+        Box = Box.Around([.. Parts[number].ToPolylines(stepsPerCurve: 1).SelectMany(line => line)]),
+        Words = null,
+    };
+
+    /// <summary>The same without some of its parts. The room that it takes stays as it is.</summary>
+    public Silhouette Without(IReadOnlySet<int> numbers) => this with
+    {
+        Parts = [.. Parts.Where((_, k) => !numbers.Contains(k))],
+        WordOf = [.. WordOf.Where((_, k) => !numbers.Contains(k))],
+        Words = null,
+    };
+
+    public override Piece WithOpacities(Func<double, double> change) =>
+        this with { Color = Color.WithOpacity(change) };
+
     protected override Piece Put(Mapping mapping) => this with { Place = mapping.Map(Place) };
 }
 
-/// <summary>How a line is drawn. The width is in 1080ths of the picture's height.</summary>
-internal readonly record struct Stroke(SceneColor Color, double Width, bool IsDashed = false);
+/// <summary>How a line is drawn.</summary>
+/// <param name="Color">The colour.</param>
+/// <param name="Width">In 1080ths of the picture's height.</param>
+/// <param name="Gaps">How far the gaps between dashes are open: 1 for a dashed line, and 0 for a full one.</param>
+internal readonly record struct Stroke(SceneColor Color, double Width, double Gaps = 0)
+{
+    public Stroke WithOpacity(Func<double, double> change) => this with { Color = Color.WithOpacity(change) };
+}

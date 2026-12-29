@@ -104,6 +104,9 @@ public readonly struct SceneColor
     /// <summary>The same colour with only a part of the opacity it has.</summary>
     internal SceneColor Faded(double part) => new(Look, _opacity * part);
 
+    /// <summary>The same colour with another opacity, worked out from the one that it has.</summary>
+    internal SceneColor WithOpacity(Func<double, double> change) => new(Look, change(_opacity));
+
     /// <summary>What it looks like in a theme.</summary>
     internal (PlotColor Color, double Opacity) In(Theme theme)
     {

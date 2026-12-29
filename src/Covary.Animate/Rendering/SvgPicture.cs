@@ -38,7 +38,7 @@ internal sealed class SvgPicture
     {
         switch (piece)
         {
-            case Line { HasHead: true } line: WriteArrow(line); break;
+            case Line { HeadSize: > 0 } line: WriteArrow(line); break;
             case Line line: WriteLine(line); break;
             case Area area: WriteArea(area); break;
             case Disc disc: WriteDisc(disc); break;
@@ -60,7 +60,7 @@ internal sealed class SvgPicture
                 ("stroke", color.ToString()),
                 ("stroke-width", Number(ToPixels(line.Stroke.Width))),
                 ("stroke-linejoin", "round"),
-                line.Stroke.IsDashed ? Dashes(line.Stroke) : ("stroke-linecap", "round"),
+                line.Stroke.Gaps > 0 ? Dashes(line.Stroke) : ("stroke-linecap", "round"),
                 .. Opacity("opacity", opacity * line.Opacity),
             ]);
     }
@@ -68,7 +68,7 @@ internal sealed class SvgPicture
     private void WriteArrow(Line line)
     {
         var width = ToPixels(line.Stroke.Width);
-        var arrow = Arrowhead.On(ToPixels(line.Points), width);
+        var arrow = Arrowhead.On(ToPixels(line.Points), width, line.HeadSize);
         var (color, opacity) = line.Stroke.Color.In(_picture.Theme);
 
         // as a group, so that the line does not shine through its head when both fade. The ends of the line are square,
@@ -82,7 +82,7 @@ internal sealed class SvgPicture
                 ("stroke", color.ToString()),
                 ("stroke-width", Number(width)),
                 ("stroke-linejoin", "round"),
-                .. line.Stroke.IsDashed ? [Dashes(line.Stroke)] : Array.Empty<(string, string)>(),
+                .. line.Stroke.Gaps > 0 ? [Dashes(line.Stroke)] : Array.Empty<(string, string)>(),
             ]);
         _svg.WriteElement("path", ("d", Path(arrow.Head) + "Z"), ("fill", color.ToString()));
         _svg.EndElement();
@@ -98,7 +98,7 @@ internal sealed class SvgPicture
                 .. Paint("stroke", area.Outline?.Color),
                 ("stroke-width", Number(ToPixels(area.Outline?.Width ?? 0))),
                 ("stroke-linejoin", "round"),
-                .. area.Outline is { IsDashed: true } outline ? [Dashes(outline)] : Array.Empty<(string, string)>(),
+                .. area.Outline is { Gaps: > 0 } outline ? [Dashes(outline)] : Array.Empty<(string, string)>(),
                 .. Opacity("opacity", area.Opacity),
             ]);
     }
@@ -157,7 +157,7 @@ internal sealed class SvgPicture
     {
         var width = ToPixels(stroke.Width);
 
-        return ("stroke-dasharray", $"{Number(DashLength * width)} {Number(DashGap * width)}");
+        return ("stroke-dasharray", $"{Number(DashLength * width)} {Number(stroke.Gaps * DashGap * width)}");
     }
 
     private static string Path(IReadOnlyList<Point> pixels) =>

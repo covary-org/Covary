@@ -12,7 +12,6 @@ public abstract class FilledShape : Drawable
     private readonly Track<SceneColor?> _fill;
     private readonly Track<SceneColor?> _outline;
     private readonly Track<double> _lineWidth;
-    private bool _isDashed;
 
     private protected FilledShape(
         ICanvas canvas,
@@ -39,7 +38,7 @@ public abstract class FilledShape : Drawable
         _outline = Properties.Add(nameof(Outline), line, SceneColor.Lerp);
         _lineWidth = Properties.Add(
             nameof(LineWidth), lineWidth ?? Stage.Theme.LineWidth, double.Lerp, ValueChecks.CheckPositive);
-        _isDashed = dashed;
+        IsDashed = dashed;
     }
 
     /// <summary>The colour of its inside, or null if one can see through it.</summary>
@@ -51,6 +50,8 @@ public abstract class FilledShape : Drawable
     /// <summary>Of the outline, in 1080ths of the picture's height. Throws unless it is above 0.</summary>
     public double LineWidth { get => _lineWidth.Now; set => _lineWidth.Now = value; }
 
+    private protected bool IsDashed { get; private set; }
+
     internal override SceneColor ColorOfLabel => Outline ?? Fill ?? SceneColor.Ink;
 
     internal sealed override IReadOnlyList<Piece> OwnPieces() => PiecesAround(OwnCorners());
@@ -60,13 +61,13 @@ public abstract class FilledShape : Drawable
         var copy = CopyOutline(copier);
         copy._outline.StartAt(Outline); // both may have been taken away
         copy._lineWidth.StartAt(LineWidth);
-        copy._isDashed = _isDashed;
+        copy.IsDashed = IsDashed;
 
         return copy;
     }
 
     private protected IReadOnlyList<Piece> PiecesAround(IReadOnlyList<Point> corners) =>
-        [new Area(corners, Fill, Outline is { } color ? new Stroke(color, LineWidth, _isDashed) : null)];
+        [new Area(corners, Fill, Outline is { } color ? new Stroke(color, LineWidth, IsDashed ? 1 : 0) : null)];
 
     /// <summary>Another one with the same points around it and the same colours.</summary>
     private protected abstract FilledShape CopyOutline(Copier copier);

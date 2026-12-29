@@ -46,7 +46,7 @@ internal struct Fingerprint
         {
             case Line line:
                 Add(line.Points);
-                _hash.Add(line.HasHead);
+                _hash.Add(line.HeadSize);
                 Add(line.Stroke, theme);
                 break;
             case Area area:
@@ -73,7 +73,7 @@ internal struct Fingerprint
     private void Add(Stroke? stroke, Theme theme)
     {
         Add(stroke?.Color, theme);
-        _hash.Add((stroke?.Width, stroke?.IsDashed));
+        _hash.Add((stroke?.Width, stroke?.Gaps));
     }
 
     private void Add(SceneColor? color, Theme theme)

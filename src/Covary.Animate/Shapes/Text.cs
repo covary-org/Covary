@@ -61,7 +61,13 @@ public sealed class Text : Shape
     private Similarity Growth => Similarity.ScaleAbout((0, 0), Size / Canvas.Unit);
 
     internal override IReadOnlyList<Piece> OwnPieces() =>
-        [new Silhouette(_typesetting.Letters, _typesetting.Box, Growth, Color) { Words = _words }];
+    [
+        new Silhouette(_typesetting.Letters, _typesetting.Box, Growth, Color)
+        {
+            WordOf = _typesetting.WordOf,
+            Words = _words,
+        },
+    ];
 
     internal override Drawable CopyShape(Copier copier) =>
         new Text(copier.CopyOrSame(Canvas), (0, 0), _words, Color, Size, _anchor);

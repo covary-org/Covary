@@ -9,10 +9,14 @@ namespace Covary.Animate.Lettering;
 /// </summary>
 internal sealed class Typesetting
 {
-    private Typesetting(IReadOnlyList<Outline> letters, Box box) => (Letters, Box) = (letters, box);
+    private Typesetting(IReadOnlyList<Outline> letters, IReadOnlyList<int> wordOf, Box box) =>
+        (Letters, WordOf, Box) = (letters, wordOf, box);
 
     /// <summary>Those that can be seen, in the order in which they are read.</summary>
     public IReadOnlyList<Outline> Letters { get; }
+
+    /// <summary>The number of the word that each of them is in. Words end at a space or at the end of a line.</summary>
+    public IReadOnlyList<int> WordOf { get; }
 
     /// <summary>
     /// As high as its lines and as wide as the longest, whatever the letters. So a and b stand on the same height when
@@ -41,7 +45,24 @@ internal sealed class Typesetting
                     letter.X + box.Left + toLeft * (box.Width - line.Item.Width),
                     box.Top - line.Index - 0.5))))
             ],
+            [.. NumberWords(lines)],
             box);
+    }
+
+    /// <summary>For each letter that can be seen, the number of the word it is in.</summary>
+    private static IEnumerable<int> NumberWords(string[] lines)
+    {
+        var word = 0;
+        foreach (var line in lines)
+        {
+            foreach (var letter in line.EnumerateRunes().Select(Lettering.Letters.Find))
+            {
+                if (letter.Outline.Lines.Count > 0) yield return word;
+                else word++;
+            }
+
+            word++;
+        }
     }
 
     private static (List<(double X, Outline Outline)> Letters, double Width) PutSideBySide(string line)
