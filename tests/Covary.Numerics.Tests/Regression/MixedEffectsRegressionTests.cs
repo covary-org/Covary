@@ -252,6 +252,32 @@ public class MixedEffectsRegressionTests
             slope: -0.16958, standardError: 0.29893, noise: 0.93478);
     }
 
+    [Theory]
+    [InlineData(
+        new double[] { -2, -2, -3, -1, 3, 2, 2, 3, -2, 3, -3, -3, 2, 0, 1, -2, 2 },
+        new double[] { 17, 18, 17, 41, 43, 41, 42, 43, 46, 45, 0, 4, 2, 49, 45, 47, 45 },
+        new double[] { -1, -1, 0, -5, -4, -5, -4, -1, 0, -2, 0, 0, -1, 2, -5, -1, -4 },
+        "aaabbbbcccdddeeee", -0.18702, 0.38770, 0.34976, 0.39843)]
+    [InlineData(
+        new double[] { -3, 2, -1, 2, 2, 3, -2, 3, 1, -1, -3, -2, -3, 2, 3, 2, 2 },
+        new double[] { 7, 7, 6, 54, 51, 55, 65, 64, 65, 56, 59, 59, 59, 0, 3, 1, 2 },
+        new double[] { -4, 0, -4, -2, -1, -1, 0, 1, 0, -8, 4, 2, 2, -2, 0, -2, -1 },
+        "aaabbbcccddddeeee", 0.32957, 0.62348, 0.54549, 0.77085)]
+    public void Fit_WhenAnInputDiffersMostlyBetweenGroups_FindsTheLowerOfTwoLowestPoints(
+        double[] a, double[] b, double[] y, string letters, double slopeA, double slopeB, double errorB, double noise)
+    {
+        // the other lowest point is 19 higher in -2 * log likelihood for the first, and 7.5 for the second. From NumPy,
+        // with the full covariance of the readings, and 40 searches from random places end at one of the two
+        string[] groups = [.. letters.Select(letter => $"{letter}")];
+
+        var fit = MixedEffectsRegression.Fit(Matrix<double>.FromColumns(a, b), y, groups, varyingSlopes: [0, 1]);
+
+        Assert.Equal(slopeA, fit.Slopes[0], 1e-4);
+        Assert.Equal(slopeB, fit.Slopes[1], 1e-4);
+        Assert.Equal(errorB, fit.StandardErrorOfSlope(1), 1e-4);
+        Assert.Equal(noise, fit.ResidualStandardDeviation, 1e-4);
+    }
+
     [Fact]
     public void Fit_WhenAllLinesAreLikelyToMeetInOnePoint_FindsThatPlace()
     {

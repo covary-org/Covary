@@ -12,7 +12,7 @@ internal static class OpenIntegral
 
     public static double Between(Func<double, double> f, double from, double to)
     {
-        // integrate by substitution: the area under f(x) is the area under f(x(t)) * dx/dt
+        // integrate over another variable, by substitution: the height at t is f(x(t)) * dx/dt
         // t from -6 to 6 covers the whole range. At an infinite end dx/dt grows, but f falls faster
         // where f is infinite, dx/dt falls faster than f grows
         double HeightAt(double t)
@@ -24,7 +24,7 @@ internal static class OpenIntegral
         var firstT = LastPointWithValue(f, from, to, -LastT);
         var lastT = LastPointWithValue(f, from, to, LastT);
         var (area, size) = Integral.AddUpStrips(
-            HeightAt, firstT, lastT, FirstStrips, t => PointAt(t, from, to).X, xIsExact: false);
+            f, firstT, lastT, FirstStrips, t => PointAt(t, from, to));
 
         if (size == 0)
             throw new CalculationException(
