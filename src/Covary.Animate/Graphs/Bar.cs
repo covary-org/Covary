@@ -46,6 +46,8 @@ public sealed class Bar : FilledShape
     /// </summary>
     public double Height { get => _height.Now; set => _height.Now = value; }
 
+    internal override bool IsDrawnWithLabels => true;
+
     /// <summary>Its foot.</summary>
     internal override Point GrowsFrom => Placement.OnScene.Map((0, -_middle));
 

@@ -75,6 +75,22 @@ internal sealed class Beside
             (before, after) => before.IsNear(after),
             () => $"the place {Description}");
 
+    /// <summary>
+    /// How far a label is still from its place on the scene while its owner is drawn, if that gets larger meanwhile. The
+    /// label of a bar rises with the bar. Only a picture asks for this, and the place itself stays the same.
+    /// </summary>
+    public Point OffsetWhileDrawn
+    {
+        get
+        {
+            var drawn = Target.Presence.Now.Drawn;
+            if (!IsLabel || !Target.IsDrawnWithLabels || drawn == 1) return (0, 0);
+            Point[] part = [.. Target.PiecesDrawn(zoom: 1, drawn).SelectMany(piece => piece.Extent)];
+
+            return part.Length > 0 ? MiddleOfSide(Box.Around(part)) - MiddleOfSide(Target.Bounds) : (0, 0);
+        }
+    }
+
     private Drawable? GrowsWith => IsLabel ? Target : _thing.Surroundings.FindGroupWith(Target);
 
     private ShortMemory Memory => _thing.Stage.Memory;
@@ -131,17 +147,25 @@ internal sealed class Beside
             return ends.DefaultIfEmpty(Target.Placement.CenterOnScene).MaxBy(end => end.X) + (gap + width / 2, 0);
         }
 
-        var box = Target.Bounds;
-
-        return box.Center + _side switch
+        return MiddleOfSide(Target.Bounds) + _side switch
         {
             Side.Inside => (0, 0),
-            Side.Below => (0, -(box.Height + height) / 2 - gap),
-            Side.Left => (-(box.Width + width) / 2 - gap, 0),
-            Side.Right => ((box.Width + width) / 2 + gap, 0),
-            _ => (0, (box.Height + height) / 2 + gap),
+            Side.Below => (0, -height / 2 - gap),
+            Side.Left => (-width / 2 - gap, 0),
+            Side.Right => (width / 2 + gap, 0),
+            _ => (0, height / 2 + gap),
         };
     }
+
+    /// <summary>The point of the box around the target that the thing is next to.</summary>
+    private Point MiddleOfSide(Box box) => _side switch
+    {
+        Side.Inside => box.Center,
+        Side.Below => (box.Center.X, box.Bottom),
+        Side.Left => (box.Left, box.Center.Y),
+        Side.Right => (box.Right, box.Center.Y),
+        _ => (box.Center.X, box.Top),
+    };
 
     private Point FindPlaceBeyondTip(double width, double height, double gap)
     {

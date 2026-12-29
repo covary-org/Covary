@@ -1,4 +1,5 @@
 using Covary.Animate.Geometry;
+using Covary.Animate.Placing;
 using Covary.Animate.Shapes;
 using Covary.Animate.Staging;
 
@@ -79,7 +80,8 @@ internal static class SceneDrawing
 
     /// <summary>
     /// How much larger or smaller it looks for a while: it swells with its groups and its plane, and when it comes in
-    /// it may grow, alone or with a group. Nobody else sees this, so an arrow to it does not follow.
+    /// it may grow, alone or with a group. The label of a bar that is being drawn is on its way up. Nobody else sees
+    /// this, so an arrow to it does not follow.
     /// </summary>
     private static Similarity FindSizeOfNow(Drawable drawable, Appearance appearance)
     {
@@ -99,6 +101,12 @@ internal static class SceneDrawing
     {
         { Opacity: 0 } => false,
         Line line => line.Points.Any(p => p != line.Points[0]),
+        foreach (var it in drawable.Surroundings.Carriers)
+        {
+            if (it.Placement is FreePlacement { Attachment.Beside: { IsLabel: true } place })
+                size = Similarity.MoveBy(place.OffsetWhileDrawn).After(size);
+        }
+
         Silhouette silhouette => silhouette.Parts.Count > 0,
         _ => true,
     };

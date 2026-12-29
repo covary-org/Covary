@@ -49,6 +49,29 @@ public class BarsTests
         Assert.Equal([(0, 1), (0, 2), (-0.5, 0)], BoxesAt(0.5).Select(box => (box.Bottom, box.Top)));
     }
 
+    [Theory]
+    [InlineData(Side.Above, 1, 0)]
+    [InlineData(Side.Below, 0, 0.25)]
+    [InlineData(Side.Right, 0.5, 0.125)]
+    [InlineData(Side.Inside, 0.5, 0.125)]
+    public void Draw_TakesTheirLabelsAlong(Side side, double isLower, double isHigher)
+    {
+        // one bar goes up to 4, and the other down to -1
+        var labels = new[] { _bars.Members[1], _bars.Members[2] }.Select(bar => bar.Label("a", side)).ToArray();
+        _scene.Play(_bars.Draw().With(Easing.Linear));
+        _scene.Play(_bars.Erase().With(Easing.Linear));
+
+        var atTheEnd = labels.Select(label => label.Center.Y).ToArray();
+        foreach (var time in new[] { 0.75, 1.25 })
+        {
+            // three quarters of each bar are there. One goes up to 3 then, and its middle is at 1.5
+            double[] heights = [.. _scene.PictureAt(time).Pieces
+                .OfType<Silhouette>().Select(word => Box.Around(word.Extent).Center.Y)];
+            Assert.Equal(atTheEnd[0] - isLower, heights[0], 1e-9);
+            Assert.Equal(atTheEnd[1] + isHigher, heights[1], 1e-9);
+        }
+    }
+
     [Fact]
     public void Grow_ForOne_IsFromItsFoot()
     {
