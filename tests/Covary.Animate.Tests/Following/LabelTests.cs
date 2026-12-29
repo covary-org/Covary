@@ -54,6 +54,11 @@ public class LabelTests
         Assert.Equal(SceneColor.Background, _scene.Dot((0, 0), SceneColor.Blue, 1).Label("a", Side.Inside).Color);
         Assert.Equal(SceneColor.Background, _box.Label(() => "a", Side.Inside).Given.ColorOfLabel);
 
+        // these are far larger than the spot and the box, and the rest of them is on the background
+        Assert.Equal(SceneColor.Ink, _scene.Dot((0, 0), SceneColor.Blue).Label("a", Side.Inside).Color);
+        Assert.Equal(SceneColor.Ink, _box.Label("four words and more", Side.Inside).Color);
+        Assert.Equal(SceneColor.Ink, _box.Label(() => "four words and more", Side.Inside).Given.ColorOfLabel);
+
         // an outline has nothing in it, and a faint fill is nearly the background
         Assert.Equal(SceneColor.Ink, _scene.Circle((0, 0), 1).Label("a", Side.Inside).Color);
         Assert.Equal(

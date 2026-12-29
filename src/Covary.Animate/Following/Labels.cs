@@ -1,3 +1,5 @@
+using Covary.Animate.Lettering;
+
 namespace Covary.Animate.Following;
 
 /// <summary>Puts words beside the thing that they belong to, for both forms of Label.</summary>
@@ -6,20 +8,24 @@ internal static class Labels
     // between a label and its owner, in units of the scene
     private const double Gap = 0.2;
 
+    // a capital letter is 0.6 of a line
+    private const double FreePerLine = 0.4;
+
     /// <summary>
     /// The colour of a label if nobody says. Beside its owner it is that of the owner, which would hide it inside.
     /// There it is Ink or, if that stands out less from the fill, Background.
     /// </summary>
-    public static SceneColor ColorOn(Drawable owner, Side? side)
+    public static SceneColor ColorOn(Drawable owner, Side? side, string words, double? size)
     {
         if (side != Side.Inside) return owner.ColorOfLabel;
         if (owner.ColorInside is not { } fill) return SceneColor.Ink;
 
+        // around a spot that is smaller than the words, one would not see any that have the colour of the background
         var theme = owner.Stage.Theme;
+        var isReadable = Fits(owner, words, size ?? theme.TextSize)
+            && SceneColor.Background.ContrastWith(fill, theme) > SceneColor.Ink.ContrastWith(fill, theme);
 
-        return SceneColor.Ink.ContrastWith(fill, theme) >= SceneColor.Background.ContrastWith(fill, theme)
-            ? SceneColor.Ink
-            : SceneColor.Background;
+        return isReadable ? SceneColor.Background : SceneColor.Ink;
     }
 
     /// <summary>Makes something that has just been made a label of its owner.</summary>
@@ -31,5 +37,14 @@ internal static class Labels
         owner.Stage.Cast.AddLabel(owner, label);
 
         return label;
+    }
+
+    private static bool Fits(Drawable owner, string words, double size)
+    {
+        var (room, box) = (owner.Bounds, Wording.Of(words, anchor: null).Box);
+        var scale = size * owner.Placement.Scale * owner.Canvas.OnScene.Scale / owner.Canvas.Unit;
+
+        // a line has room above and below its letters, and that may stick out
+        return scale * box.Width <= room.Width && scale * (box.Height - FreePerLine) <= room.Height;
     }
 }
