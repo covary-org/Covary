@@ -280,8 +280,8 @@ public abstract class Drawable
     }
 
     /// <summary>
-    /// Turns it anticlockwise by an angle in radians. Without a point it is about its middle or, for words with an
-    /// anchor, about that side, and only then can it move at the same time.
+    /// Turns it anticlockwise by an angle in radians, so a quarter turn is Math.PI / 2. Without a point it is about its
+    /// middle or, for words with an anchor, about that side, and only then can it move at the same time.
     /// </summary>
     public Animation Rotate(double angle, Point? about = null)
     {

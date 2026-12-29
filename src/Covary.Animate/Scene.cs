@@ -109,8 +109,9 @@ public sealed class Scene : ICanvas
 
     /// <summary>
     /// Numbered axes. The center is where the middle of their four edges is on the scene, and the width and the height
-    /// are in units of the scene. What is on them is cut off at the edges. With names, those stand at x = 0, 1, 2 and
-    /// so on in place of numbers, such as below bars.
+    /// are in units of the scene. The numbers and the labels are outside of that, and need about 1 unit of room. What
+    /// is on the axes is cut off at the edges. With names, those stand at x = 0, 1, 2 and so on in place of numbers,
+    /// such as below bars.
     /// </summary>
     /// <remarks>
     /// Each axis goes through the 0 of the other, or lies at the edge that is nearest to it. Numbers in the middle of
@@ -145,8 +146,9 @@ public sealed class Scene : ICanvas
     }
 
     /// <summary>
-    /// Plays animations side by side, and goes on when the longest is over. Throws if one changes something that is not
-    /// on the scene or is already changing, or if it has been played before.
+    /// Plays animations side by side, and goes on when the longest is over. Each takes 1 second, unless Over says
+    /// otherwise. Throws if one changes something that is not on the scene or is already changing, or if it has been
+    /// played before.
     /// </summary>
     public void Play(params IEnumerable<Animation> animations)
     {

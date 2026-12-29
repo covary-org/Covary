@@ -131,8 +131,9 @@ public static class CanvasExtensions
         }
 
         /// <summary>
-        /// A rectangle round something without its labels. It follows that, so its place and its size cannot be set.
-        /// The margin on each side is in units of the scene.
+        /// A rectangle round something without its labels. It follows that, so its place and its size cannot be set. To
+        /// take it to something else, let it turn into another: <c>frame.TurnInto(scene.Rectangle(other))</c>. The
+        /// margin on each side is in units of the scene.
         /// </summary>
         public Rectangle Rectangle(
             Drawable around,
@@ -246,9 +247,9 @@ public static class CanvasExtensions
         }
 
         /// <summary>
-        /// The line that something leaves behind with its middle, from when the trail comes in on. With a number of
-        /// seconds it is only where that was during the last of them, and if it is fading, its end can no longer be
-        /// seen.
+        /// The line that something leaves behind with its middle, from the moment that the trail comes in. With a
+        /// number of seconds it is only where that was during the last of them, and if it is fading, its end can no
+        /// longer be seen.
         /// </summary>
         /// <remarks>
         /// It belongs to this canvas: on a plane that moves, the whole trail goes with that. It can move, fade and be
@@ -286,9 +287,10 @@ public static class CanvasExtensions
             fading);
 
         /// <summary>
-        /// Words with their middle at a point or, with an anchor, the middle of that side of them. A new line starts at
-        /// each line break. The size is the height of a line in units of the scene, and Theme.TextSize if nobody says.
-        /// Throws if a letter has no outline, such as an emoji. For a program, take <c>font: Font.Code</c>.
+        /// Words with their middle at a point or, with an anchor, the middle of that side of them. So with Side.Left
+        /// they begin at the point. A new line starts at each line break. The size is the height of a line in units of
+        /// the scene, and Theme.TextSize if nobody says. Throws if a letter has no outline, such as an emoji. For a
+        /// program, take <c>font: Font.Code</c>.
         /// </summary>
         public Text Text(
             Point at,
