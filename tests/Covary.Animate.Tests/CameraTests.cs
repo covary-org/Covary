@@ -111,6 +111,20 @@ public class CameraTests
     }
 
     [Fact]
+    public void ZoomTo_WhenALabelIsToldToChangeAfterwards_ThrowsOnceTheCameraIsThere()
+    {
+        var dot = _scene.Dot((0, 0));
+        var label = dot.Label("a");
+        _scene.Add(dot);
+        _scene.Start(_scene.Camera.ZoomTo(dot).After(1));
+        _scene.Play(label.ScaleBy(2));
+
+        var error = Assert.Throws<InvalidOperationException>(() => _scene.Wait(2));
+
+        Assert.Contains("The Dot at (0, 0), with its labels, is not where the camera goes", error.Message);
+    }
+
+    [Fact]
     public void ZoomTo_WhenTheThingMovesBeforeTheZoomStarts_ThrowsBeforeAPictureToo()
     {
         var dot = _scene.Dot((0, 0));

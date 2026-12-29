@@ -92,10 +92,12 @@ public sealed class Camera
 
         return _stage.Animator.Make("Camera.ZoomTo", timing => _stage.Animator.AfterPlay(() =>
         {
-            var box = _stage.Clock.At(timing.End, () => FindBox(drawable));
+            CheckIsNotPinned(drawable);
+            Drawable[] labels = [.. drawable.Contents.Labels];
+            var box = _stage.Clock.At(timing.End, () => FindBox(drawable, labels));
             var (width, height) = (box.Width + 2 * margin, box.Height + 2 * margin);
             GoTo(box.Center, Math.Max(width, height / _heightPerWidth), timing);
-            KeepInPlace(drawable, timing.End);
+            KeepInPlace(drawable, labels, timing.End);
         }));
     }
 
@@ -131,25 +133,33 @@ public sealed class Camera
         _width.ChangeTo(width, timing);
     }
 
-    /// <summary>Throws, once the script is there, if a thing is not where the camera goes any more.</summary>
-    private void KeepInPlace(Drawable drawable, Moment time) => _stage.Expectations.Expect(
+    /// <summary>
+    /// Throws, once the script is there, if a thing or its labels are not where the camera goes any more. A label that
+    /// it gets after the zoom does not count.
+    /// </summary>
+    private void KeepInPlace(Drawable drawable, Drawable[] labels, Moment time) => _stage.Expectations.Expect(
         time,
-        _stage.Clock.At(time, () => drawable.Bounds),
-        () => drawable.Bounds,
+        _stage.Clock.At(time, () => FindBox(drawable, labels)),
+        () => FindBox(drawable, labels),
         (before, after) => before.IsNear(after),
         () => new InvalidOperationException(
-            $"The {drawable.Description} is not where the camera goes, which was worked out for {time} when the zoom "
-            + "was played. Write what moves it in the same Play or before"));
+            $"The {drawable.Description}{(labels.Length > 0 ? ", with its labels," : "")} is not where the camera "
+            + $"goes, which was worked out for {time} when the zoom was played. Write what moves it in the same Play "
+            + "or before"));
 
-    private static Box FindBox(Drawable drawable) =>
-        drawable.Contents.Shapes.FirstOrDefault(it => it.Placement.IsPinned) is { } pinned
-            ? throw new InvalidOperationException(
-                $"The {pinned.Description} is pinned to the picture, so the camera cannot get any closer to it")
-            : Box.Around(
-            [
-                .. drawable.Contents.Labels
-                    .Where(label => !label.Presence.HasGoneBy(label.Stage.Clock.Now))
-                    .Prepend(drawable)
-                    .SelectMany(it => it.Bounds.Corners),
-            ]);
+    private static void CheckIsNotPinned(Drawable drawable)
+    {
+        if (drawable.Contents.Shapes.FirstOrDefault(it => it.Placement.IsPinned) is not { } pinned) return;
+
+        throw new InvalidOperationException(
+            $"The {pinned.Description} is pinned to the picture, so the camera cannot get any closer to it");
+    }
+
+    /// <summary>Around a thing and those of its labels that are still there.</summary>
+    private static Box FindBox(Drawable drawable, Drawable[] labels) => Box.Around(
+    [
+        .. labels.Where(label => !label.Presence.HasGoneBy(label.Stage.Clock.Now))
+            .Prepend(drawable)
+            .SelectMany(it => it.Bounds.Corners),
+    ]);
 }
