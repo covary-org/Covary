@@ -87,6 +87,7 @@ internal static class Repeats
 
         return picked;
     }
+
     /// <summary>The mean and the sample standard deviation of the points, which is 0 for a single one.</summary>
     public static (double Mean, double Deviation) MeanAndDeviation(Vector<double> values, int[] repeats)
     {
