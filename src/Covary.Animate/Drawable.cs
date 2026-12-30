@@ -357,8 +357,8 @@ public abstract class Drawable
     /// <remarks>
     /// <para>
     /// Without a colour it takes the one that the outline has now or, without an outline, the fill, with an opacity
-    /// of 1. It is in Ink if that would be hard to read on the background. Inside a fill that has room for the words it is in Ink or
-    /// Background, whichever stands out more.
+    /// of 1. It is in Ink if that would be hard to read on the background. Inside a fill that has room for the words it
+    /// is in Ink or Background, whichever stands out more.
     /// </para>
     /// <para>
     /// If the thing is on the scene already, the label shows at once. To bring it in, say so before any time passes:

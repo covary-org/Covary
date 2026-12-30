@@ -66,11 +66,12 @@ public class LabelTests
     [Fact]
     public void Label_BesideAShapeThatOneSeesThrough_IsReadable()
     {
-        Assert.Equal(
-            SceneColor.Ink, _scene.Circle((0, 0), 1, SceneColor.Blue.WithOpacity(0.2)).Label("a").Color);
-        Assert.Equal(
-            SceneColor.Blue,
-            _scene.Circle((0, 0), 1, SceneColor.Blue.WithOpacity(0.2), SceneColor.Blue).Label("a").Color);
+        // Blue is easy to read in full, and Faint is not even then
+        var (blue, faint) = (SceneColor.Blue.WithOpacity(0.2), SceneColor.Faint.WithOpacity(0.2));
+
+        Assert.Equal(SceneColor.Blue, _scene.Circle((0, 0), 1, blue).Label("a").Color);
+        Assert.Equal(SceneColor.Ink, _scene.Circle((0, 0), 1, faint).Label("a").Color);
+        Assert.Equal(SceneColor.Red, _scene.Circle((0, 0), 1, blue, SceneColor.Red).Label("a").Color);
     }
 
     [Fact]
