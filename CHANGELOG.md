@@ -19,6 +19,7 @@ The first version, for .NET 10 and 11.
 - Hypothesis tests for means, ranks, variances, shapes and counts, from Welch's t-test to Fisher's exact test.
 - Regression with a line or any curve, for the probability of a yes or no, for counts, and for readings that belong to groups, such as pupils in schools. Also a line with a prior for each slope, whose answers are distributions (Bayesian linear regression).
 - Cross-validation of any model, to see how well it predicts points that it has not seen, also with the points of a group kept together.
+- How good predicted probabilities of a yes or no are, from any model: the ROC curve, the area under it (AUC) and Gini, with confidence intervals, also for the difference between two models. A table of predicted against actual shares (calibration), the Brier score and log loss.
 - Records with missing values skipped before a calculation, on purpose, with those that were left out handed back.
 - Records turned into the inputs of a regression or a Gaussian process, with a column for each category.
 - Fourier, cosine and sine transforms, windows, convolution, filters, smoothing and the delay between two signals.
