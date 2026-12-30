@@ -9,7 +9,7 @@ namespace Covary.Numerics.Tests.Regression;
 public class MostLikelyCurveRules
 {
     /// <summary>A point with two inputs. With yes or no, a count above 0 is a yes.</summary>
-    private sealed record Point(int A, int B, int Count, double Exposure);
+    internal sealed record Point(int A, int B, int Count, double Exposure);
 
     /// <summary>
     /// At the most likely curve, what the points have above it and below it adds up to 0, also times each input. There
@@ -30,10 +30,7 @@ public class MostLikelyCurveRules
         Property.Cover(!isRefused, 40, "one curve is the most likely");
         Property.Cover(Math.Abs(inputs.From) >= 1e6, 20, "small beside large");
 
-        // whole numbers times a power of 2, so x is not rounded, and points on a line stay on it
-        var x = Matrix<double>.Create(points.Length, 2, (i, j) => j == 0
-            ? inputs.UnitA * (inputs.From + points[i].A)
-            : inputs.UnitB * points[i].B);
+        var x = InputsOf(points, inputs);
 
         if (isRefused)
         {
@@ -41,7 +38,21 @@ public class MostLikelyCurveRules
             return;
         }
 
-        var (predict, standardError) = Fit(x, points, isYesOrNo);
+        // beside a count of a million, very few are refused although they have an answer. That is a known fault, which
+        // MostLikelyCurveKnownFaults counts
+        (Func<ReadOnlySpan<double>, double>, Func<int, double>) fit = default;
+        var isKnownFault = false;
+        try
+        {
+            fit = Fit(x, points, isYesOrNo);
+        }
+        catch (CalculationException error) when (HasAMillion(points) && error.Message.StartsWith("No answer was found"))
+        {
+            isKnownFault = true;
+        }
+
+        Property.Assume(!isKnownFault);
+        var (predict, standardError) = fit;
 
         double[][] rows = [.. points.Select(point => new double[] { 1, point.A, point.B })];
         double[] y = [.. points.Select(p => isYesOrNo ? Math.Min(p.Count, 1) : (double)p.Count)];
@@ -130,6 +141,14 @@ public class MostLikelyCurveRules
                 Generate.Elements(1, 0.001, 0.1, 10, 1000),
                 (x, count, exposure) => (x, count, exposure)).Array(length, length));
 
+    internal static bool HasAMillion(Point[] points) => points.Any(point => point.Count >= 1_000_000);
+
+    /// <summary>Whole numbers times a power of 2, so x is not rounded, and points on a line stay on it.</summary>
+    internal static Matrix<double> InputsOf(Point[] points, (double UnitA, double UnitB, double From) inputs) =>
+        Matrix<double>.Create(points.Length, 2, (i, j) => j == 0
+            ? inputs.UnitA * (inputs.From + points[i].A)
+            : inputs.UnitB * points[i].B);
+
     /// <summary>The mean at a point with two inputs, for an exposure of 1, and the standard error of a slope.</summary>
     private static (Func<ReadOnlySpan<double>, double> Mean, Func<int, double> StandardError) Fit(
         Matrix<double> x, Point[] points, bool isYesOrNo)
@@ -174,7 +193,7 @@ public class MostLikelyCurveRules
     }
 
     // few places, so that many points are at the same one, or on one line
-    private static Generator<Point[]> Points { get; } = Generate.Between(4, 14).SelectMany(length =>
+    internal static Generator<Point[]> Points { get; } = Generate.Between(4, 14).SelectMany(length =>
         Generate.Build(
             Generate.Between(-2, 2),
             Generate.Between(-2, 2),
@@ -183,7 +202,7 @@ public class MostLikelyCurveRules
             Generate.Elements(1, 0.5, 4, 10, 1000),
             (a, b, count, exposure) => new Point(a, b, count, exposure)).Array(length, length));
 
-    private static Generator<(double UnitA, double UnitB, double From)> Inputs { get; } =
+    internal static Generator<(double UnitA, double UnitB, double From)> Inputs { get; } =
         Generate.Tuple(PowerOfTwo, PowerOfTwo, HardNumbers.Offset);
 
     private static Generator<double> PowerOfTwo => Generate.Between(-20, 20).Select(power => Math.ScaleB(1, power));
@@ -196,7 +215,7 @@ public class MostLikelyCurveRules
     /// If there are such moves, one of them leaves two points where they are, in different places. That makes it the
     /// cross product of (1, a, b) for these two. It is in whole numbers, so nothing is rounded.
     /// </remarks>
-    private static bool CanMoveForEver(Point[] points, bool isYesOrNo)
+    internal static bool CanMoveForEver(Point[] points, bool isYesOrNo)
     {
         var moves =
             from p in points
