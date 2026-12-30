@@ -801,6 +801,7 @@ namespace Covary.Numerics.HypothesisTests
         public static Covary.Numerics.HypothesisTests.HypothesisTestResult KruskalWallis(System.ReadOnlySpan<double[]> groups, System.Random random, int shuffles = 9999) { }
         public static Covary.Numerics.HypothesisTests.HypothesisTestResult<Covary.Numerics.Distributions.FisherF> Levene(System.ReadOnlySpan<double[]> groups) { }
         public static Covary.Numerics.HypothesisTests.HypothesisTestResult<Covary.Numerics.Distributions.ChiSquared> LjungBox(System.ReadOnlySpan<double> values, int lags) { }
+        public static Covary.Numerics.HypothesisTests.HypothesisTestResult<Covary.Numerics.Distributions.ChiSquared> LogRank(System.ReadOnlySpan<Covary.Numerics.Statistics.SurvivalTime[]> groups) { }
         public static Covary.Numerics.HypothesisTests.NonparametricTestResult MannWhitney(System.ReadOnlySpan<double> first, System.ReadOnlySpan<double> second, Covary.Numerics.HypothesisTests.PValueMethod? method = default) { }
         public static Covary.Numerics.HypothesisTests.HypothesisTestResult<Covary.Numerics.Distributions.Binomial> McNemar(int yesThenNo, int noThenYes) { }
         public static Covary.Numerics.HypothesisTests.HypothesisTestResult<Covary.Numerics.Distributions.StudentT> OneSampleT(System.ReadOnlySpan<double> values, double mean) { }
@@ -1615,6 +1616,27 @@ namespace Covary.Numerics.Statistics
         public Covary.Numerics.Statistics.Inputs<T> Number(string name, System.Func<T, double?> value) { }
         public double[] Row(T record) { }
         public Covary.Numerics.LinearAlgebra.Matrix<double> ToMatrix() { }
+    }
+    public sealed class KaplanMeier
+    {
+        public double LastTime { get; }
+        public System.Collections.Generic.IReadOnlyList<Covary.Numerics.Statistics.KaplanMeierStep> Steps { get; }
+        public int AtRisk(double time) { }
+        public Covary.Numerics.Statistics.ConfidenceInterval ConfidenceIntervalAt(double time, double confidence) { }
+        public Covary.Numerics.Statistics.ConfidenceInterval ConfidenceIntervalForQuantile(double probability, double confidence) { }
+        public double ProbabilityAbove(double time) { }
+        public double Quantile(double probability) { }
+        public double StandardErrorAt(double time) { }
+        public static Covary.Numerics.Statistics.KaplanMeier Fit(System.ReadOnlySpan<Covary.Numerics.Statistics.SurvivalTime> times) { }
+    }
+    public readonly struct KaplanMeierStep : System.IEquatable<Covary.Numerics.Statistics.KaplanMeierStep>
+    {
+        public KaplanMeierStep(double Time, int AtRisk, int Events, double ProbabilityAbove, double StandardError) { }
+        public int AtRisk { get; init; }
+        public int Events { get; init; }
+        public double ProbabilityAbove { get; init; }
+        public double StandardError { get; init; }
+        public double Time { get; init; }
     }
     public static class MissingValues
     {

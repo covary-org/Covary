@@ -17,7 +17,7 @@ namespace Covary.Numerics.HypothesisTests;
 /// <see cref="FisherExact"/> for a small table, and <see cref="McNemar"/> for the same people twice. For variances,
 /// <see cref="Levene"/>, or <see cref="OneSampleVariance"/> for one normal population. For whole distributions, the
 /// Kolmogorov-Smirnov tests, and <see cref="ShapiroWilk"/> for a normal one. For two series that rise together,
-/// <see cref="Kendall"/>.
+/// <see cref="Kendall"/>. For times until an event that has not happened to everybody yet, <see cref="LogRank"/>.
 /// <para>
 /// If you run many tests, adjust their p-values with <see cref="MultipleTesting"/>. The values must be independent. For
 /// readings in time, or the residuals of a fit to them, <see cref="LjungBox"/> looks for autocorrelation.
