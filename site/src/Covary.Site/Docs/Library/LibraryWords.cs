@@ -38,6 +38,7 @@ public static class LibraryWords
         ["Covary.Numerics.Interpolation"] = "Estimate the values between your data points, on a line or a surface.",
         ["Covary.Numerics.LinearAlgebra"] = "Solve systems of equations, factorise matrices and find eigenvalues.",
         ["Covary.Numerics.Optimization"] = "Find the lowest or highest value of a function, with or without limits.",
+        ["Covary.Numerics.Predictions"] = "See how good predicted probabilities were, once you know what happened.",
         ["Covary.Numerics.Regression"] = "Fit a line or a curve to data, or model yes-or-no answers and counts.",
         ["Covary.Numerics.Sampling"] = "Draw from a distribution, and make random or evenly spread points.",
         ["Covary.Numerics.Signals"] = "Filter and smooth a signal, and see which frequencies are in it.",
