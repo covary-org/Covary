@@ -265,7 +265,11 @@ internal sealed class Track<T>(
             ? $"so it cannot also change {added.Timing}"
             : $"so it cannot also be bound {added.Timing}";
 
-        return new($"{name} {happens}, {other}{(existing.Binding is null ? "" : ". Call Unbind first")}");
+        var advice = existing.Binding is null
+            ? "Let one wait for the other, such as in a Play of its own"
+            : "Call Unbind first";
+
+        return new($"{name} {happens}, {other}. {advice}");
     }
 
     private InvalidOperationException NotStill(string time, Timing change) => new(

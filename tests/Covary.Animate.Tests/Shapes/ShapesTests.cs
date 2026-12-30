@@ -46,6 +46,23 @@ public class ShapesTests
     }
 
     [Fact]
+    public void Arrow_WhenDashed_HasDashesAndAFullHead()
+    {
+        Arrow[] arrows =
+        [
+            _scene.Arrow((2, 1), dashed: true),
+            _scene.Arrow((1, 1), (2, 1), dashed: true),
+            _scene.Arrow(_scene.Dot((1, 1)), _scene.Dot((2, 1)), dashed: true),
+        ];
+
+        foreach (var arrow in arrows)
+        {
+            var line = Assert.IsType<Line>(Assert.Single(arrow.OwnPieces()));
+            Assert.Equal((new Stroke(SceneColor.Ink, 9, Gaps: 1), 1), (line.Stroke, line.HeadSize));
+        }
+    }
+
+    [Fact]
     public void Circle_WhenDrawn_HasAllPointsAtItsRadius()
     {
         var area = PieceOf<Area>(_scene.Circle((3, -1), radius: 2, fill: SceneColor.Blue));

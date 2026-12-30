@@ -65,7 +65,8 @@ public class AnimatorTests
             () => _animator.Play(Animation.Staggered(0.5, MoveTo(5), MoveBy(1))));
 
         Assert.Equal(
-            "Dot.X already changes from 0 s to 1 s, so it cannot also change from 0.5 s to 1.5 s",
+            "Dot.X already changes from 0 s to 1 s, so it cannot also change from 0.5 s to 1.5 s. "
+            + "Let one wait for the other, such as in a Play of its own",
             error.Message);
     }
 

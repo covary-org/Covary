@@ -24,5 +24,6 @@ internal sealed class FollowingPlacement(ICanvas canvas, IFollowedPlace place) :
     public override string Description => place.Description;
 
     public override FreePlacement Free => throw new InvalidOperationException(
-        $"This shape lies {Description} and follows, so it has no place or size of its own to change");
+        $"This shape lies {Description} and follows, so it has no place or size of its own to change. To take it "
+        + "elsewhere, make another shape there and use TurnInto");
 }

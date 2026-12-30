@@ -82,7 +82,8 @@ public class TrackTests
         var error = Assert.Throws<InvalidOperationException>(() => _track.ChangeTo(2, Between(start, end)));
 
         Assert.Equal(
-            $"Dot.Opacity already changes from 1 s to 3 s, so it cannot also change {Between(start, end)}",
+            $"Dot.Opacity already changes from 1 s to 3 s, so it cannot also change {Between(start, end)}. "
+            + "Let one wait for the other, such as in a Play of its own",
             error.Message);
         Assert.Equal(1, ValueAt(10));
     }

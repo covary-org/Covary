@@ -14,6 +14,7 @@ public sealed class Arrow : Shape
 {
     private readonly LineEnds _ends;
     private readonly Track<double> _lineWidth;
+    private readonly bool _isDashed;
 
     /// <summary>Between two points or, if there is a joint, between the two things that it joins.</summary>
     internal Arrow(
@@ -22,11 +23,13 @@ public sealed class Arrow : Shape
         Point to,
         SceneColor color,
         double lineWidth,
+        bool dashed,
         Joint? joint = null)
         : base(canvas, LineEnds.Middle(from, to), color, joint)
     {
         _ends = new LineEnds(this, Properties, from, to, joint);
         _lineWidth = Properties.Add(nameof(LineWidth), lineWidth, double.Lerp, ValueChecks.CheckPositive);
+        _isDashed = dashed;
     }
 
     /// <summary>
@@ -49,8 +52,8 @@ public sealed class Arrow : Shape
     public Animation MoveTo(Point from, Point to) => MakeChange(nameof(MoveTo), _ends.MoveTo(from, to));
 
     internal override IReadOnlyList<Piece> OwnPieces() =>
-        [new Line(_ends.Own, new Stroke(Color, LineWidth), HeadSize: 1)];
+        [new Line(_ends.Own, new Stroke(Color, LineWidth, _isDashed ? 1 : 0), HeadSize: 1)];
 
     internal override Drawable CopyShape(Copier copier) => new Arrow(
-        copier.CopyOrSame(Canvas), _ends.Own[0], _ends.Own[1], Color, LineWidth, _ends.Joint?.Copy(copier));
+        copier.CopyOrSame(Canvas), _ends.Own[0], _ends.Own[1], Color, LineWidth, _isDashed, _ends.Joint?.Copy(copier));
 }

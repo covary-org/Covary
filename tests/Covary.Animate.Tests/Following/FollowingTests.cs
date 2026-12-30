@@ -203,12 +203,28 @@ public class FollowingTests
         Assert.Contains(
             "around the Rectangle at (3, 0)",
             Assert.Throws<InvalidOperationException>(() => frame.Width = 3).Message);
+        Assert.Contains(
+            "make another shape there and use TurnInto",
+            Assert.Throws<InvalidOperationException>(frame.Unbind).Message);
 
         // everything else about it is its own
         arrow.Color = SceneColor.Rust;
         frame.LineWidth = 9;
         _scene.Play(arrow.Grow(), frame.Draw());
         _scene.Play(arrow.Pulse(), frame.FadeTo(0.5));
+    }
+
+    [Fact]
+    public void Unbind_OfAFrameWithABoundColour_EndsOnlyThat()
+    {
+        var frame = _scene.Rectangle(_box).Bind(it => it.Outline = SceneColor.Red);
+
+        frame.Unbind();
+        frame.Outline = SceneColor.Blue;
+        _box.Center = (5, 1);
+
+        Near.Equal((5, 1), frame.Center);
+        Assert.Throws<InvalidOperationException>(frame.Unbind);
     }
 
     [Fact]

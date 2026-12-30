@@ -280,8 +280,8 @@ public abstract class Drawable
     }
 
     /// <summary>
-    /// Turns it anticlockwise by an angle in radians. Without a point it is about its middle or, for words with an
-    /// anchor, about that side, and only then can it move at the same time.
+    /// Turns it anticlockwise by an angle in radians, so a quarter turn is Math.PI / 2. Without a point it is about its
+    /// middle or, for words with an anchor, about that side, and only then can it move at the same time.
     /// </summary>
     public Animation Rotate(double angle, Point? about = null)
     {
@@ -335,7 +335,8 @@ public abstract class Drawable
 
     /// <summary>
     /// Lets go of whatever it goes by: ends all that Bind has begun on it, and NextTo. It stays as it is now, where it
-    /// is, and can be set and moved again. Throws if there is neither. A label never leaves its owner.
+    /// is, and can be set and moved again. Throws if there is neither. A label never leaves its owner, and a shape made
+    /// round or between others never leaves those.
     /// </summary>
     public void Unbind()
     {
@@ -343,19 +344,26 @@ public abstract class Drawable
 
         var beside = (Placement as FreePlacement)?.Attachment.Beside;
         var isKept = beside is { IsLabel: false };
+        if (!Properties.AnyBound) _ = Placement.Free; // throws if it was made round or between others
         if (Properties.AnyBound || !isKept) Properties.Unbind(); // throws if there is nothing to end
         if (isKept) Placement.Free.LetGo();
     }
 
     /// <summary>
-    /// Writes something beside it, in the colour it has now, with an opacity of 1. Inside a fill that has room for the
-    /// words, that is Ink or Background, whichever stands out more. The label comes, goes, moves and grows with it, and
-    /// always reads from left to right. Without a side it is beyond the tip of an arrow, at the right end of a curve,
-    /// or above the rest.
+    /// Writes something beside it, or on it with <c>Side.Inside</c>. The label comes, goes, moves and grows with it,
+    /// and always reads from left to right. Without a side it is beyond the tip of an arrow, at the right end of a
+    /// curve, or above the rest.
     /// </summary>
     /// <remarks>
+    /// <para>
+    /// Without a colour it takes the one that the outline has now or, without an outline, the fill, with an opacity
+    /// of 1. It is in Ink if that would be hard to read on the background. Inside a fill that has room for the words it is in Ink or
+    /// Background, whichever stands out more.
+    /// </para>
+    /// <para>
     /// If the thing is on the scene already, the label shows at once. To bring it in, say so before any time passes:
     /// <c>scene.Play(dot.Label("P").FadeIn())</c>.
+    /// </para>
     /// </remarks>
     public Text Label(string text, Side? side = null, SceneColor? color = null, double? size = null)
     {
