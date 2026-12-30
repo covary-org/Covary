@@ -11,7 +11,7 @@ In the tables:
 - **Times until an event:** `times`, and `censored`, which is true where it had not happened yet. `lasted` is the list made from both in the table, and `others` is one more.
 - **With gaps:** `before` and `after` are equally long, with `null` for a missing value in C#, and NaN in NumPy.
 - **For regression:** `answers` is an array of yes or no, `chances` has a predicted probability of a yes for each of them, and `counts` is one of whole numbers. `errors` has the standard error of each `y`, and `weights` has 1 / error^2.
-- **In Python:** `stats`, `special`, `optimize`, `integrate`, `interpolate` and `differentiate` are modules of SciPy, and `LogisticRegression` and `PoissonRegressor` are from `sklearn.linear_model`. `calibration_curve` is from `sklearn.calibration`, and `roc_auc_score`, `roc_curve`, `brier_score_loss` and `log_loss` are from `sklearn.metrics`.
+- **In Python:** `stats`, `special`, `optimize`, `integrate`, `interpolate` and `differentiate` are modules of SciPy, and `LogisticRegression`, `PoissonRegressor` and `Ridge` are from `sklearn.linear_model`. `calibration_curve` is from `sklearn.calibration`, and `roc_auc_score`, `roc_curve`, `brier_score_loss` and `log_loss` are from `sklearn.metrics`.
 
 ## Linear algebra
 
@@ -59,6 +59,7 @@ In the tables:
 | Brier score | None | `brier_score_loss(answers, chances)` | `ScoringRule.Brier(chances, answers)` |
 | log loss, or cross-entropy | None | `log_loss(answers, chances)` | `ScoringRule.LogLoss(chances, answers)` |
 | Poisson regression, for counts | None | `PoissonRegressor(alpha=0).fit(np.c_[x], counts).coef_[0]` | `PoissonRegression.Fit(x, counts).Slopes[0]` |
+| ridge regression | None | `Ridge(alpha=1).fit(np.c_[x], y).coef_[0]` | `LinearRegression.FitRidge(x, y, penalty: 1, standardize: false).Slopes[0]` |
 | fit a curve | `Fit.Curve(x, y, (a, b, x) => a * Math.Exp(-b * x), 5, 0.5).P0` | `optimize.curve_fit(lambda x, a, b: a * np.exp(-b * x), x, y, [5, 0.5])[0][0]` | `NonlinearRegression.Fit(x, y, (x, p) => p[0] * Dual.Exp(-p[1] * x), [5, 0.5]).Parameters[0]` |
 | t-test of two groups | None | `stats.ttest_ind(first, second, equal_var=False).pvalue` | `HypothesisTest.WelchT(first, second).PValue` |
 | 95% interval for the difference between two means | None | `stats.ttest_ind(first, second, equal_var=False).confidence_interval(0.95)` | `ConfidenceInterval.ForDifferenceOfMeans(first, second, 0.95)` |
@@ -217,6 +218,11 @@ int[] counts = [1, 0, 3, 2, 5];
   - How precise a row is, 1 / error^2, goes in as errors: `LinearRegression.Fit(x, y, [.. times.Select(w => 1 / Math.Sqrt(w))])` has 0.138. That is `weights` in `sm.WLS` and in `lm` of R.
   - For yes or no and for counts, `LogisticRegression.Fit(x, answers, times)` and `PoissonRegression.Fit(x, counts, repeats: times)` agree with `freq_weights`, and with `weights` in `glm` of R. After `AsQuasiPoisson` the error of the slope is 0.105, and `quasipoisson` with `weights` has 0.160, because it counts rows and not points.
   - `sample_weight` in scikit-learn gives the same slopes as `repeats`, and no standard errors. Fractions do not fit in `repeats`. statsmodels takes them and adds them up as the number of points.
+- **Ridge.** Libraries scale the penalty in different ways. With the numbers above, `LogisticRegression.FitRidge(x, answers, penalty: 1, standardize: false)` has the slope 0.63, as `LogisticRegression()` has in scikit-learn.
+  - `alpha` of `Ridge` and `LogisticRegression` in scikit-learn is the penalty with `standardize: false`. An older `C` is 1 / penalty.
+  - `alpha` of `PoissonRegressor` is divided by the number of points there, so the penalty is n * alpha: 5 for these 5 points and its default of 1. With exposures, it is their sum times alpha.
+  - `fit_regularized(alpha=[0, 0.2], L1_wt=0)` in statsmodels is also a penalty of n * alpha, so 1 here. The first number is for the intercept, which a single alpha pulls too.
+  - `lm.ridge(lambda = 1)` of MASS in R standardises with the population standard deviation, so it is `standardize: true` with a penalty of lambda * (n - 1) / n. It is for two inputs or more.
 - **Readings in groups.** `MixedEffectsRegression.Fit(x, y, groups, varyingSlopes: [])` is the model of `lmer(y ~ x + (1 | g))` in R, of `MixedLM(y, sm.add_constant(x), g)` in statsmodels, and of `fitlme(t, 'y ~ x + (1 | g)')` in MATLAB. These three calls are from their manuals, and were not run. With `[0]` it is that of `(x | g)`. It uses REML, the default of the first two. For MATLAB, that is `'FitMethod', 'REML'`. The intervals and p-values count groups and not readings, so with few groups they are wider than those of lmerTest, and of statsmodels, which uses a normal curve. lme4 gives none. There is one kind of group, so `(1 | school) + (1 | teacher)` has no counterpart.
 - **Bayesian regression.** `BayesianRidge` in scikit-learn is something else: it takes no prior for a slope, and finds one width for all of them from the data. `BayesianLinearRegression` takes yours. In R, `stan_glm(y ~ x, prior = normal(2, 1))` of rstanarm has the same prior for the slope, and others for the noise and the intercept, so with few points the numbers differ a little.
 - **Cox's model.** `CoxRegression.Fit(x, lasted)` has the slopes and errors of `coxph(lasted ~ x)` in R, of lifelines, and of `PHReg(..., ties='efron')` in statsmodels, which counts equal times by Breslow's method unless you say so. `Predict(x)` is `survfit(fit, newdata)` in R. lifelines takes Breslow's hazard there, so with equal times its curve is a little higher. R also joins times that differ by about 1e-8. Case `weights` in R are not `repeats`: with equal times they give other slopes than the rows written out.

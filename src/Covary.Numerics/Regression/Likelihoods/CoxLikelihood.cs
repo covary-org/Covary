@@ -240,15 +240,14 @@ internal sealed class CoxLikelihood : ILikelihood
         // repeated for ever, a move takes the probability of an event to 0 if the line of another subject at risk rises
         // above that of the one who has it, and else never lowers it. If that holds at every event and some line moves,
         // no slopes are the most likely
-        return EndlessMove.PartOf(move, LinesAt, RiseAboveAnEvent);
+        return EndlessMove.PartOf(move, LinesAt, RisesAboveAnEvent);
     }
 
     /// <summary>
-    /// The inputs of a subject at risk less those of one who has the event, if the line of the first rises above that
-    /// of the second, or null if no line does.
+    /// The inputs of the subject at risk whose line rises most, less those of one who has the event and rises less, for
+    /// how far a move takes each line. Two subjects can be almost equal, so the rise is measured by what they differ in.
     /// </summary>
-    private Vector<double>? RiseAboveAnEvent(
-        Vector<double> move, Vector<double> moves, Func<double, double, bool> isMoreThanRounding)
+    private IEnumerable<Vector<double>> RisesAboveAnEvent(Vector<double> moves)
     {
         var highest = 0; // of all at risk
         foreach (var (first, firstEvent, end, _) in _events)
@@ -260,14 +259,9 @@ internal sealed class CoxLikelihood : ILikelihood
 
             for (var i = firstEvent; i < end; i++)
             {
-                if (moves[highest] <= moves[i]) continue;
-
-                // two subjects can be almost equal, so measure the rise by what they differ in
-                var difference = Vector<double>.From(_x.Row(highest)) - Vector<double>.From(_x.Row(i));
-                if (isMoreThanRounding(difference.Dot(move), difference.Norm * move.Norm)) return difference;
+                if (moves[highest] > moves[i])
+                    yield return Vector<double>.From(_x.Row(highest)) - Vector<double>.From(_x.Row(i));
             }
         }
-
-        return null;
     }
 }
