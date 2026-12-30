@@ -220,6 +220,27 @@ let CrossValidation_WithEveryInput_PredictsTheLeftOutPoints () =
         nearSeven predicted[3]
 
 [<Fact>]
+let CrossValidation_OfAModelWithTwoNumbers_GivesARowForEachPoint () =
+    let random = Random 1
+    let groups = [| "a"; "a"; "b"; "b"; "c"; "c"; "d"; "d" |]
+    let withOne value = Vector<float>.From(ReadOnlySpan [| value; 1.0 |])
+    let line (a: float[]) (b: float[]) =
+        let fit = LinearRegression.Fit(a, b)
+        Func<float, Vector<float>>(fun point -> withOne (fit.Predict point))
+    let plane (a: Matrix<float>) (b: float[]) =
+        let fit = LinearRegression.Fit(a, b)
+        Func<ReadOnlySpan<float>, Vector<float>>(fun point -> withOne (fit.Predict point))
+    let predictions =
+        [ CrossValidation.Predict<float>(x, y, 4, random, line)
+          CrossValidation.Predict<float>(x, y, groups, 4, random, line)
+          CrossValidation.Predict<float>(table, y, 4, random, plane)
+          CrossValidation.Predict<float>(table, y, groups, folds = 4, random = random, fit = plane) ]
+
+    for predicted in predictions do
+        nearSeven predicted[3, 0]
+        Assert.Equal(1.0, predicted[7, 1])
+
+[<Fact>]
 let Repeats_OfEveryRowTwice_LeaveTheSlopesAndNarrowTheErrors () =
     let twice = Array.create 8 2
     let passed = [| false; false; true; false; true; false; true; true |]

@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Covary.Numerics.LinearAlgebra;
 using static Covary.Numerics.LinearAlgebra.MatrixChecks;
 using static Covary.Numerics.Regression.RegressionChecks;
@@ -82,15 +83,8 @@ public static class CrossValidation
         ReadOnlySpan<T> y,
         int folds,
         Random random,
-        Func<Matrix<double>, T[], Func<ReadOnlySpan<double>, double>> fit)
-    {
-        CheckArguments(x, y, random, fit);
-        CheckFolds(folds, x.Rows, "points");
-
-        int[][] rowsAlone = [.. Enumerable.Range(0, x.Rows).Select(i => new[] { i })];
-
-        return PredictFolds(x, y.ToArray(), DealIntoFolds(rowsAlone, folds, random), fit);
-    }
+        Func<Matrix<double>, T[], Func<ReadOnlySpan<double>, double>> fit) =>
+        Predict(x, y, folds, random, WithOneNumber(fit)).Column(0).ToArray();
 
     /// <summary>
     /// Predicts each point from a fit to the points outside its fold, and never splits a group, such as the readings of
@@ -123,7 +117,86 @@ public static class CrossValidation
         ReadOnlySpan<string> groups,
         int folds,
         Random random,
-        Func<Matrix<double>, T[], Func<ReadOnlySpan<double>, double>> fit)
+        Func<Matrix<double>, T[], Func<ReadOnlySpan<double>, double>> fit) =>
+        Predict(x, y, groups, folds, random, WithOneNumber(fit)).Column(0).ToArray();
+
+    // ----- models that predict several numbers ------
+
+    /// <summary>
+    /// Predicts several numbers for each point of a model with one input, such as the probability of each outcome.
+    /// </summary>
+    /// <inheritdoc cref="Predict{T}(Matrix{double}, ReadOnlySpan{T}, int, Random,
+    /// Func{Matrix{double}, T[], Func{ReadOnlySpan{double}, Vector{double}}})" />
+    [OverloadResolutionPriority(-1)]
+    public static Matrix<double> Predict<T>(
+        ReadOnlySpan<double> x,
+        ReadOnlySpan<T> y,
+        int folds,
+        Random random,
+        Func<double[], T[], Func<double, Vector<double>>> fit)
+    {
+        CheckFinite(x, nameof(x));
+
+        return Predict(Matrix<double>.FromColumns(x.ToArray()), y, folds, random, WithOneInput(fit));
+    }
+
+    /// <summary>
+    /// Predicts several numbers for each point of a model with one input, such as the probability of each outcome, and
+    /// never splits a group.
+    /// </summary>
+    /// <inheritdoc cref="Predict{T}(Matrix{double}, ReadOnlySpan{T}, ReadOnlySpan{string}, int, Random,
+    /// Func{Matrix{double}, T[], Func{ReadOnlySpan{double}, Vector{double}}})" />
+    [OverloadResolutionPriority(-1)]
+    public static Matrix<double> Predict<T>(
+        ReadOnlySpan<double> x,
+        ReadOnlySpan<T> y,
+        ReadOnlySpan<string> groups,
+        int folds,
+        Random random,
+        Func<double[], T[], Func<double, Vector<double>>> fit)
+    {
+        CheckFinite(x, nameof(x));
+
+        return Predict(Matrix<double>.FromColumns(x.ToArray()), y, groups, folds, random, WithOneInput(fit));
+    }
+
+    /// <summary>
+    /// Predicts several numbers for each point, such as the probability of each outcome, from a fit to the points
+    /// outside its fold. Each prediction must have equally many. The folds are those of a model that predicts one.
+    /// </summary>
+    /// <inheritdoc cref="Predict{T}(Matrix{double}, ReadOnlySpan{T}, int, Random,
+    /// Func{Matrix{double}, T[], Func{ReadOnlySpan{double}, double}})" />
+    /// <returns>A row of predictions for each y, in the same order.</returns>
+    [OverloadResolutionPriority(-1)] // so that a fit that only throws still means the overload with one number
+    public static Matrix<double> Predict<T>(
+        Matrix<double> x,
+        ReadOnlySpan<T> y,
+        int folds,
+        Random random,
+        Func<Matrix<double>, T[], Func<ReadOnlySpan<double>, Vector<double>>> fit)
+    {
+        CheckArguments(x, y, random, fit);
+        CheckFolds(folds, x.Rows, "points");
+        int[][] rowsAlone = [.. Enumerable.Range(0, x.Rows).Select(i => new[] { i })];
+
+        return PredictFolds(x, y.ToArray(), DealIntoFolds(rowsAlone, folds, random), fit);
+    }
+
+    /// <summary>
+    /// Predicts several numbers for each point, such as the probability of each outcome, and never splits a group. Each
+    /// prediction must have equally many. The folds are those of a model that predicts one.
+    /// </summary>
+    /// <inheritdoc cref="Predict{T}(Matrix{double}, ReadOnlySpan{T}, ReadOnlySpan{string}, int, Random,
+    /// Func{Matrix{double}, T[], Func{ReadOnlySpan{double}, double}})" />
+    /// <returns>A row of predictions for each y, in the same order.</returns>
+    [OverloadResolutionPriority(-1)]
+    public static Matrix<double> Predict<T>(
+        Matrix<double> x,
+        ReadOnlySpan<T> y,
+        ReadOnlySpan<string> groups,
+        int folds,
+        Random random,
+        Func<Matrix<double>, T[], Func<ReadOnlySpan<double>, Vector<double>>> fit)
     {
         CheckArguments(x, y, random, fit);
         int[][] rowsOfGroups = [.. RowsOfGroups(groups, y).Values];
@@ -132,10 +205,13 @@ public static class CrossValidation
         return PredictFolds(x, y.ToArray(), DealIntoFolds(rowsOfGroups, folds, random), fit);
     }
 
-    private static double[] PredictFolds<T>(
-        Matrix<double> x, T[] y, int[] foldOf, Func<Matrix<double>, T[], Func<ReadOnlySpan<double>, double>> fit)
+    private static Matrix<double> PredictFolds<T>(
+        Matrix<double> x,
+        T[] y,
+        int[] foldOf,
+        Func<Matrix<double>, T[], Func<ReadOnlySpan<double>, Vector<double>>> fit)
     {
-        var predictions = new double[y.Length];
+        Matrix<double>? predictions = null;
         foreach (var fold in foldOf.Distinct())
         {
             int[] seen = [.. Enumerable.Range(0, y.Length).Where(i => foldOf[i] != fold)];
@@ -145,16 +221,28 @@ public static class CrossValidation
             {
                 if (foldOf[i] != fold) continue;
 
-                predictions[i] = predict(x.Row(i));
-                if (!double.IsFinite(predictions[i]))
+                var prediction = predict(x.Row(i));
+                foreach (var value in prediction.AsSpan())
+                {
+                    if (!double.IsFinite(value))
+                        throw new CalculationException(
+                            $"The prediction for point {i} is {value}, but must be finite");
+                }
+
+                // the first one says how many numbers there are
+                predictions ??= new Matrix<double>(y.Length, prediction.Length);
+                if (prediction.Length != predictions.Columns)
                     throw new CalculationException(
-                        $"The prediction for point {i} is {predictions[i]}, but must be finite");
+                        $"The prediction for point {i} has {prediction.Length} numbers, but another point has " +
+                        $"{predictions.Columns}. A model of categories may need a list of all of them");
+
+                prediction.AsSpan().CopyTo(predictions.WritableRow(i));
             }
         }
 
-        return predictions;
+        return predictions!; // there are at least two folds, and none is empty
 
-        Func<ReadOnlySpan<double>, double> FitTo(int[] seen)
+        Func<ReadOnlySpan<double>, Vector<double>> FitTo(int[] seen)
         {
             var seenX = Matrix<double>.Create(seen.Length, x.Columns, (i, j) => x[seen[i], j]);
             try
@@ -195,7 +283,7 @@ public static class CrossValidation
         Matrix<double> x,
         ReadOnlySpan<T> y,
         Random random,
-        Func<Matrix<double>, T[], Func<ReadOnlySpan<double>, double>> fit)
+        Func<Matrix<double>, T[], Func<ReadOnlySpan<double>, Vector<double>>> fit)
     {
         CheckSameCount(x, y);
         CheckFinite(x, nameof(x));
@@ -214,8 +302,8 @@ public static class CrossValidation
     }
 
     /// <summary>The same model for a matrix with one column.</summary>
-    private static Func<Matrix<double>, T[], Func<ReadOnlySpan<double>, double>> WithOneInput<T>(
-        Func<double[], T[], Func<double, double>> fit)
+    private static Func<Matrix<double>, T[], Func<ReadOnlySpan<double>, TPrediction>> WithOneInput<T, TPrediction>(
+        Func<double[], T[], Func<double, TPrediction>> fit)
     {
         ArgumentNullException.ThrowIfNull(fit);
 
@@ -224,6 +312,20 @@ public static class CrossValidation
             var predict = fit(x.Column(0).ToArray(), y);
 
             return point => predict(point[0]);
+        };
+    }
+
+    /// <summary>The same model, with its one number in a vector.</summary>
+    private static Func<Matrix<double>, T[], Func<ReadOnlySpan<double>, Vector<double>>> WithOneNumber<T>(
+        Func<Matrix<double>, T[], Func<ReadOnlySpan<double>, double>> fit)
+    {
+        ArgumentNullException.ThrowIfNull(fit);
+
+        return (x, y) =>
+        {
+            var predict = fit(x, y);
+
+            return point => Vector<double>.From([predict(point)]);
         };
     }
 }
