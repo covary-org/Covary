@@ -13,7 +13,7 @@ public class LuBenchmarks<T> where T : INumberBase<T>
 {
     private Matrix<T> _a = null!;
 
-    [Params(4, 8, 16, 32, 128, 512)]
+    [Params(4, 8, 16, 32, 64, 128, 512)]
     public int Size { get; set; }
 
     [GlobalSetup]
