@@ -329,6 +329,24 @@ public class PoissonRegressionTests
     }
 
     [Fact]
+    public void Fit_WhenZerosStandApartInTheDifferenceOfTwoAlmostEqualInputs_SaysSo()
+    {
+        // input 1 is input 0 and a little more, u. Beside each event is a zero where u is 1 less, so both zeros can
+        // fall for ever. With an event there too, every mean is 1
+        foreach (var size in new[] { 1, 1e6, 1e10 })
+        {
+            var x = Matrix<double>.From(
+                [[2 * size, 2 * size - 1], [2 * size, 2 * size - 2], [-size, -size], [-size, -size - 1]]);
+
+            var error = Assert.Throws<CalculationException>(() => PoissonRegression.Fit(x, [1, 0, 1, 0]));
+            Assert.Contains("separates some zeros", error.Message);
+
+            var fit = PoissonRegression.Fit(x, [1, 1, 1, 1]);
+            for (var i = 0; i < 4; i++) Assert.Equal(1, fit.Predict(x.Row(i)), Tolerance);
+        }
+    }
+
+    [Fact]
     public void Fit_WhenOnlyZerosDecideASlopeBesideABillion_KeepsItsStandardError()
     {
         // the counts above 0 are at (0, 1) and (-2, -1), so a move along (-1, 1) from there says nothing about them.

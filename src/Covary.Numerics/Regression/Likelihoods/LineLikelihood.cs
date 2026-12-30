@@ -15,9 +15,8 @@ internal sealed class LineLikelihood<T> : ILikelihood
     // and one this much smaller than the lengths of the row and the move is only the rounding of their product here
     private const double RoundingOfProduct = 1e-14;
 
-    // the points along the axes, and how many of the axes move the line at a point that holds it
+    // the points along the axes
     private readonly Matrix<double> _design;
-    private readonly int _held;
 
     // 1 / the largest value along each axis, which takes out its unit, and the length of each row after that
     private readonly Vector<double> _scales;
@@ -50,7 +49,7 @@ internal sealed class LineLikelihood<T> : ILikelihood
         // yes and a no each allow one of the two
         var isHeld = Array.ConvertAll(y, value =>
             !IsPossible(double.NegativeInfinity, value) && !IsPossible(double.PositiveInfinity, value));
-        (Axes, _design, _held) = SplitAxes(rows, isHeld);
+        (Axes, _design) = SplitAxes(rows, isHeld);
 
         var units = Qr<double>.DivideByLargest(_design.Transpose());
         _scales = Vector<double>.Create(units.Length, j => 1 / units[j]);
@@ -96,11 +95,9 @@ internal sealed class LineLikelihood<T> : ILikelihood
         // for a no at 0, and a yes and a no at 1, the move (-2, 4) changes the lines by -2, 2 and 2. The last goes
         // wrong, so take out 1 times its row (1, 1). The rest, (-3, 3), changes them by -3, 0 and 0, for ever
         //
-        // the directions taken out are orthonormal, so there is at most one for each axis. The first are the axes that
-        // move the line at the points that hold it
-        var takenOut = Enumerable.Range(0, _held)
-            .Select(held => Vector<double>.Create(move.Length, j => j == held ? 1 : 0)).ToList();
-        var left = TakeOut(Vector<double>.Create(move.Length, j => move[j] / _scales[j]));
+        // the directions taken out are orthonormal, so there is at most one for each axis
+        var takenOut = new List<Vector<double>>();
+        var left = Vector<double>.Create(move.Length, j => move[j] / _scales[j]);
         var rounding = OnlyRounding * left.Norm;
 
         while (left.Norm > rounding)
@@ -124,7 +121,7 @@ internal sealed class LineLikelihood<T> : ILikelihood
 
         return null;
 
-        // twice, because what the first time leaves can be small beside its rounding
+        // twice, because what the first time leaves can be small beside its rounding.
         Vector<double> TakeOut(Vector<double> from) => takenOut.Concat(takenOut)
             .Aggregate(from, (rest, direction) => rest - rest.Dot(direction) * direction);
     }
@@ -134,16 +131,14 @@ internal sealed class LineLikelihood<T> : ILikelihood
     private bool IsPossible(double line, T value) => double.IsFinite(_logLikelihood(line, value));
 
     /// <summary>
-    /// Axes to search along, one in each column, and the points along them. Only the first axes, as many as Held, move
-    /// the line at a point that holds it.
+    /// Axes to search along, one in each column, and the points along them. Only the first axes move the line at the
+    /// points that hold it.
     /// </summary>
-    private static (Matrix<double> Axes, Matrix<double> Design, int Held) SplitAxes(
-        Matrix<double> rows, bool[] isHeld)
+    private static (Matrix<double> Axes, Matrix<double> Design) SplitAxes(Matrix<double> rows, bool[] isHeld)
     {
         // mostly no point holds the line, or they hold it along every axis, and then the inputs themselves will do
         var inputs = Matrix<double>.Identity(rows.Columns);
-        if (!isHeld.Contains(true)) return (inputs, rows, 0);
-        if (!isHeld.Contains(false)) return (inputs, rows, rows.Columns);
+        if (!isHeld.Contains(true) || !isHeld.Contains(false)) return (inputs, rows);
 
         // the inputs can have any units, so divide each by its largest value first. A penalty allows fewer points than
         // inputs, and then rows of 0 make up the number, as Svd gives no more axes than there are rows
@@ -152,7 +147,7 @@ internal sealed class LineLikelihood<T> : ILikelihood
             Math.Max(rows.Rows, rows.Columns),
             rows.Columns,
             (i, j) => i < rows.Rows && isHeld[i] ? rows[i, j] / units[j] : 0);
-        if (Qr<double>.TryFactorize(holding, out _) is not null) return (inputs, rows, rows.Columns);
+        if (Qr<double>.TryFactorize(holding, out _) is not null) return (inputs, rows);
 
         // with those rows = U * S * V^T, a move along column k of V changes the line there by s_k * U_k, which is
         // nothing where s_k is 0
@@ -173,6 +168,6 @@ internal sealed class LineLikelihood<T> : ILikelihood
             }
         }
 
-        return (axes, design, held);
+        return (axes, design);
     }
 }
