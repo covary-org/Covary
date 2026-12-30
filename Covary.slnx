@@ -6,6 +6,7 @@
   </Folder>
   <Folder Name="/examples/">
     <Project Path="examples/Co2/Co2.csproj" />
+    <Project Path="examples/Determinant/Determinant.csproj" />
     <Project Path="examples/Houses/Houses.csproj" />
     <Project Path="examples/Throw/Throw.csproj" />
     <Project Path="examples/Tide/Tide.csproj" />
@@ -20,6 +21,7 @@
     <Project Path="site/tests/Covary.Site.Tests/Covary.Site.Tests.csproj" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/Covary.Animate/Covary.Animate.csproj" />
     <Project Path="src/Covary.BayesianOptimization/Covary.BayesianOptimization.csproj" />
     <Project Path="src/Covary.Data/Covary.Data.csproj" />
     <Project Path="src/Covary.GaussianProcesses/Covary.GaussianProcesses.csproj" />
@@ -28,6 +30,7 @@
     <Project Path="src/Covary.Typesetting/Covary.Typesetting.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Covary.Animate.Tests/Covary.Animate.Tests.csproj" />
     <Project Path="tests/Covary.BayesianOptimization.Tests/Covary.BayesianOptimization.Tests.csproj" />
     <Project Path="tests/Covary.Data.Tests/Covary.Data.Tests.csproj" />
     <Project Path="tests/Covary.GaussianProcesses.Tests/Covary.GaussianProcesses.Tests.csproj" />

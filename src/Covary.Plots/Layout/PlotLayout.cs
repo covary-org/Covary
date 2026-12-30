@@ -6,7 +6,7 @@ namespace Covary.Plots.Layout;
 /// <summary>Divides the space of one plot between the data and the text around it.</summary>
 internal sealed record PlotLayout(double Width, double Height, PlotArea Area, Tick[] XTicks, Tick[] YTicks)
 {
-    public const double FontSize = 12;
+    public const double FontSize = Rendering.SvgWriter.FontSize;
     public const double TickLabelGap = 8;
     public const double TitleHeight = 40;
     public const double LegendRowHeight = 18;

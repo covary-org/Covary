@@ -91,4 +91,4 @@ Website code lives in [content](content) and [site](site).
 
 Found a mistake? [Open an issue](https://github.com/covary-org/Covary/issues). For a security problem, please [report it privately](https://github.com/covary-org/Covary/security/advisories/new).
 
-[MIT licence](LICENSE). The maths letters in `Covary.Typesetting` are those of Latin Modern, which have [a licence of their own](src/Covary.Typesetting/Fonts/GUST-FONT-LICENSE.txt).
+[MIT licence](LICENSE). Some letters have licences of their own: those of [Inter and JetBrains Mono](src/Covary.Animate/Lettering/Fonts) in `Covary.Animate`, and those of [Latin Modern](src/Covary.Typesetting/Fonts/GUST-FONT-LICENSE.txt) in `Covary.Typesetting`.

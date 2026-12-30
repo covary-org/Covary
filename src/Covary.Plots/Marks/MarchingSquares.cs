@@ -17,7 +17,8 @@ internal static class MarchingSquares
         return [.. levels.Select(level => Line(level, grid))];
     }
 
-    private static ContourLine Line(Tick level, HeightGrid grid)
+    /// <summary>Follows one height, which may have no line at all.</summary>
+    public static ContourLine Line(Tick level, HeightGrid grid)
     {
         var pieces = new List<ContourPiece>();
         (double X, double Y)? labelAt = null;
@@ -67,6 +68,9 @@ internal static class MarchingSquares
         {
             var (from, to) = (corners[i], corners[(i + 1) % 4]);
             if (IsHigh(from.Height) == IsHigh(to.Height)) continue;
+
+            // always from the lower end, so that both cells beside an edge find exactly the same point on it
+            if (from.Height > to.Height) (from, to) = (to, from);
 
             var t = (level - from.Height) / (to.Height - from.Height);
             crossings.Add((double.Lerp(from.X, to.X, t), double.Lerp(from.Y, to.Y, t)));

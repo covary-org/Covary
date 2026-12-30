@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>Animations written as C#: shapes, text and coordinate planes that move, turn and change over time.</Description>
+    <!-- Not ready to publish. The release expects five packages, and the website lists every one that is packable. -->
+    <IsPackable>false</IsPackable>
+    <!-- The second is for the letters, which are those of the fonts Inter and JetBrains Mono. -->
+    <PackageLicenseExpression>MIT AND OFL-1.1</PackageLicenseExpression>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Covary.Numerics/Covary.Numerics.csproj" />
+    <ProjectReference Include="../Covary.Plots/Covary.Plots.csproj" />
+    <InternalsVisibleTo Include="Covary.Animate.Tests" />
+  </ItemGroup>
+
+  <!--
+    The same checks as Covary.Numerics, and the same way to write SVG, to choose the numbers on an axis and to find
+    contour lines as Covary.Plots. They are compiled into both, so that neither depends on what is internal in the
+    other.
+  -->
+  <ItemGroup>
+    <Compile Include="../Covary.Numerics/ValueChecks.cs" Link="ValueChecks.cs" />
+    <Compile Include="../Covary.Plots/Rendering/SvgWriter.cs" Link="Rendering/SvgWriter.cs" />
+    <Compile Include="../Covary.Plots/Layout/Axes/AxisRange.cs" Link="Graphs/Plots/AxisRange.cs" />
+    <Compile Include="../Covary.Plots/Layout/BarLayout.cs" Link="Graphs/Plots/BarLayout.cs" />
+    <Compile Include="../Covary.Plots/Layout/Axes/Tick.cs" Link="Graphs/Plots/Tick.cs" />
+    <Compile Include="../Covary.Plots/Layout/Axes/TickGenerator.cs" Link="Graphs/Plots/TickGenerator.cs" />
+    <Compile Include="../Covary.Plots/Marks/ContourLine.cs" Link="Graphs/Plots/ContourLine.cs" />
+    <Compile Include="../Covary.Plots/Marks/HeightGrid.cs" Link="Graphs/Plots/HeightGrid.cs" />
+    <Compile Include="../Covary.Plots/Marks/MarchingSquares.cs" Link="Graphs/Plots/MarchingSquares.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Lettering/Fonts/*.txt" Exclude="Lettering/Fonts/*.OFL.txt" LogicalName="%(Filename).txt" />
+    <EmbeddedResource Include="Preview/preview.html" LogicalName="preview.html" />
+    <None Update="Lettering/Fonts/*.OFL.txt" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+</Project>

@@ -1,5 +1,4 @@
 using Covary.Plots.Layout.Axes;
-using static Covary.Plots.PlotChecks;
 
 namespace Covary.Plots.Marks;
 
@@ -12,15 +11,25 @@ internal sealed class HeightGrid
     /// <summary>The cells along each side. On a figure of the default size, one is about 7 pixels by 4.</summary>
     public const int Cells = 100;
 
-    private readonly AxisScale _xScale;
-    private readonly AxisScale _yScale;
+    private readonly Func<double, double, double, double> _betweenX;
+    private readonly Func<double, double, double, double> _betweenY;
 
-    public HeightGrid(Func<double, double, double> f, AxisRange x, AxisRange y, AxisScale xScale, AxisScale yScale)
+    /// <param name="f">Gives the height.</param>
+    /// <param name="x">From the left edge to the right.</param>
+    /// <param name="y">From the lower edge to the upper.</param>
+    /// <param name="betweenX">The value of x at a fraction of the way from one to another, as the axis has it.</param>
+    /// <param name="betweenY">The same for y.</param>
+    public HeightGrid(
+        Func<double, double, double> f,
+        AxisRange x,
+        AxisRange y,
+        Func<double, double, double, double> betweenX,
+        Func<double, double, double, double> betweenY)
     {
         X = x;
         Y = y;
-        _xScale = xScale;
-        _yScale = yScale;
+        _betweenX = betweenX;
+        _betweenY = betweenY;
 
         // 100 cells in a row have 101 corners
         Heights = new double[Cells + 1, Cells + 1];
@@ -30,7 +39,10 @@ internal sealed class HeightGrid
             {
                 var height = f(XAt(column), YAt(row));
                 if (!AxisRange.CanHold(height))
-                    throw OutOfRange(height, $"f({XAt(column)}, {YAt(row)})", nameof(f), AxisScale.Linear);
+                {
+                    throw new ArgumentException(
+                        $"f({XAt(column)}, {YAt(row)}) is {height}, but must be {AxisRange.Allowed}", nameof(f));
+                }
 
                 Heights[column, row] = height;
             }
@@ -68,7 +80,7 @@ internal sealed class HeightGrid
     public (double X, double Y, double Height) Corner(int column, int row) =>
         (XAt(column), YAt(row), Heights[column, row]);
 
-    private double XAt(int column) => _xScale.Between(X.Min, X.Max, column / (double)Cells);
+    private double XAt(int column) => _betweenX(X.Min, X.Max, column / (double)Cells);
 
-    private double YAt(int row) => _yScale.Between(Y.Min, Y.Max, row / (double)Cells);
+    private double YAt(int row) => _betweenY(Y.Min, Y.Max, row / (double)Cells);
 }
