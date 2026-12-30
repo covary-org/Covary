@@ -25,6 +25,7 @@
     <Project Path="src/Covary.GaussianProcesses/Covary.GaussianProcesses.csproj" />
     <Project Path="src/Covary.Numerics/Covary.Numerics.csproj" />
     <Project Path="src/Covary.Plots/Covary.Plots.csproj" />
+    <Project Path="src/Covary.Typesetting/Covary.Typesetting.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Covary.BayesianOptimization.Tests/Covary.BayesianOptimization.Tests.csproj" />
@@ -32,5 +33,6 @@
     <Project Path="tests/Covary.GaussianProcesses.Tests/Covary.GaussianProcesses.Tests.csproj" />
     <Project Path="tests/Covary.Numerics.Tests/Covary.Numerics.Tests.csproj" />
     <Project Path="tests/Covary.Plots.Tests/Covary.Plots.Tests.csproj" />
+    <Project Path="tests/Covary.Typesetting.Tests/Covary.Typesetting.Tests.csproj" />
   </Folder>
 </Solution>

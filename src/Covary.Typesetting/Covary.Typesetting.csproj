@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>Typesets TeX maths: from a formula such as \frac{1}{2} to the outlines of its glyphs, and where each of them goes. Needs nothing but .NET.</Description>
+    <!-- Not ready to publish. The release expects five packages, and the website lists every one that is packable. -->
+    <IsPackable>false</IsPackable>
+    <!--
+      The second is for the outlines of the glyphs, which are derived from the Latin Modern fonts. Those are under the
+      GUST Font License, which is the LaTeX Project Public License with a request about names.
+    -->
+    <PackageLicenseExpression>MIT AND LPPL-1.3c</PackageLicenseExpression>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Covary.Typesetting.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Reading/symbols.txt" LogicalName="symbols.txt" />
+    <EmbeddedResource Include="Fonts/formula-glyphs.txt" LogicalName="formula-glyphs.txt" />
+    <None Update="Fonts/GUST-FONT-LICENSE.txt" Pack="true" PackagePath="/" />
+    <None Update="Fonts/LPPL-1.3c.txt" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+</Project>
