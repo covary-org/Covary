@@ -74,6 +74,7 @@ InverseWishart = Inverse Wishart distribution
 Jacobian = Jacobian matrix
 KalmanFilter = Kalman filter
 KalmanSmoother = Kalman smoother
+KaplanMeier = Kaplan-Meier survival curve
 Kernel = Gaussian process kernels
 Laplace = Laplace distribution
 LimitedMemoryBfgs = L-BFGS optimization

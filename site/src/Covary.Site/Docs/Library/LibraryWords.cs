@@ -65,11 +65,11 @@ public static class LibraryWords
     private static readonly HashSet<string> Helpers =
     [
         "CalculationException", "ConstantMean", "CsvRow", "Draws", "Evaluation", "Goal", "HypothesisTestResult",
-        "IContinuousDistribution", "IGradientOptimizer", "IMeanFunction", "LinearConstraint", "LinearMean",
-        "LinearSolution", "NonparametricTestResult", "OptimizationResult", "PlotColor", "Posterior", "Prediction",
-        "PValueMethod", "SmoothedState", "Spectrum", "StationaryKernel", "Suggestion", "TerminationReason",
-        "TrainingResult", "TrainingStart", "Trajectory", "Trial", "Variable", "VariableCholesky", "VariableMatrix",
-        "VariableVector", "Window", "ZeroMean",
+        "IContinuousDistribution", "IGradientOptimizer", "IMeanFunction", "KaplanMeierStep", "LinearConstraint",
+        "LinearMean", "LinearSolution", "NonparametricTestResult", "OptimizationResult", "PlotColor", "Posterior",
+        "Prediction", "PValueMethod", "SmoothedState", "Spectrum", "StationaryKernel", "Suggestion", "SurvivalTime",
+        "TerminationReason", "TrainingResult", "TrainingStart", "Trajectory", "Trial", "Variable", "VariableCholesky",
+        "VariableMatrix", "VariableVector", "Window", "ZeroMean",
     ];
 
     /// <summary>The command that adds a package to a project. The last word lets it find a preview.</summary>
