@@ -22,7 +22,7 @@ public static class Calibration
     /// <param name="predictions">Probabilities of a yes, one for each answer.</param>
     /// <param name="y">What happened, in the same order.</param>
     /// <param name="groups">Often 10. At most as many as there are different predictions.</param>
-    public static CalibrationGroup[] WithEqualCounts(
+    public static CalibrationGroup[] ByCount(
         ReadOnlySpan<double> predictions, ReadOnlySpan<bool> y, int groups)
     {
         CheckProbabilities(predictions, y);
@@ -60,7 +60,7 @@ public static class Calibration
     /// <param name="predictions">Probabilities of a yes, one for each answer.</param>
     /// <param name="y">What happened, in the same order.</param>
     /// <param name="cuts">Increasing, and between 0 and 1. A prediction on a cut is in the group below it.</param>
-    public static CalibrationGroup[] WithCuts(
+    public static CalibrationGroup[] ByCuts(
         ReadOnlySpan<double> predictions, ReadOnlySpan<bool> y, ReadOnlySpan<double> cuts)
     {
         CheckProbabilities(predictions, y);
@@ -98,21 +98,21 @@ public static class Calibration
     {
         var inside = predictions[range];
 
-        return new CalibrationGroup(
-            inside.IsEmpty ? double.NaN : inside.Mean(), answers[range].Count(true), inside.Length);
+        if (inside.IsEmpty) return new CalibrationGroup(double.NaN, double.NaN, 0, 0);
+
+        var yeses = answers[range].Count(true);
+
+        return new CalibrationGroup(inside.Mean(), yeses / (double)inside.Length, yeses, inside.Length);
     }
 }
 
 /// <summary>Some predictions of about the same size, and how often a yes came true.</summary>
 /// <param name="MeanPrediction">The mean of the predicted probabilities, or NaN if there are none.</param>
+/// <param name="ActualShare">The share that were a yes, to compare with the mean prediction. NaN if there are none.</param>
 /// <param name="Yeses">How many were a yes.</param>
 /// <param name="Count">How many predictions there are.</param>
 /// <remarks>
 /// A share of a few cases varies a lot by chance. <see cref="ConfidenceInterval.ForProportion"/> of Yeses and Count
 /// says by how much.
 /// </remarks>
-public readonly record struct CalibrationGroup(double MeanPrediction, int Yeses, int Count)
-{
-    /// <summary>The share that were a yes, to compare with the mean prediction. NaN if there are none.</summary>
-    public double ActualShare => Yeses / (double)Count;
-}
+public readonly record struct CalibrationGroup(double MeanPrediction, double ActualShare, int Yeses, int Count);

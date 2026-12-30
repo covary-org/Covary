@@ -54,7 +54,7 @@ In the tables:
 | logistic regression | None | `LogisticRegression(C=np.inf).fit(np.c_[x], answers).coef_[0, 0]` | `LogisticRegression.Fit(x, answers).Slopes[0]` |
 | area under the ROC curve (AUC). `Gini` is 2 * AUC - 1 | None | `roc_auc_score(answers, chances)` | `RocCurve.Of(chances, answers).Auc` |
 | the ROC curve itself | None | `roc_curve(answers, chances, drop_intermediate=False)` | `RocCurve.Of(chances, answers).Points` |
-| calibration, in groups of equal size | None | `calibration_curve(answers, chances, n_bins=2, strategy="quantile")` | `Calibration.WithEqualCounts(chances, answers, groups: 2)` |
+| calibration, in groups of equal size | None | `calibration_curve(answers, chances, n_bins=2, strategy="quantile")` | `Calibration.ByCount(chances, answers, groups: 2)` |
 | Brier score | None | `brier_score_loss(answers, chances)` | `ScoringRule.Brier(chances, answers)` |
 | log loss, or cross-entropy | None | `log_loss(answers, chances)` | `ScoringRule.LogLoss(chances, answers)` |
 | Poisson regression, for counts | None | `PoissonRegressor(alpha=0).fit(np.c_[x], counts).coef_[0]` | `PoissonRegression.Fit(x, counts).Slopes[0]` |

@@ -23,12 +23,12 @@ let RocCurve_ForAGoodScore_IsAboveOneThatSaysLittle () =
 [<Fact>]
 let Calibration_WithTwoGroups_ComparesTheirShares () =
     let cuts = [| 0.45 |]
-    let halves = Calibration.WithEqualCounts(chances, answers, groups = 2)
-    let grades = Calibration.WithCuts(chances, answers, cuts)
+    let halves = Calibration.ByCount(chances, answers, groups = 2)
+    let grades = Calibration.ByCuts(chances, answers, cuts)
 
     Assert.Equal<CalibrationGroup>(halves, grades)
     Assert.Equal(1, halves[0].Yeses)
-    Assert.Equal(CalibrationGroup(0.5, 1, 4).ActualShare, 0.25)
+    Assert.Equal(CalibrationGroup(0.5, 0.25, 1, 4).ActualShare, 0.25)
 
 [<Fact>]
 let ScoringRules_ForEvenChances_GiveAQuarterAndLogTwo () =

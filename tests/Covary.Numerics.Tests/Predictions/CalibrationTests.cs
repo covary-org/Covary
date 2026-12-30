@@ -8,10 +8,10 @@ namespace Covary.Numerics.Tests.Predictions;
 public class CalibrationTests
 {
     [Fact]
-    public void WithEqualCounts_WhenGivenWorkedExample_ComparesEachGroup()
+    public void ByCount_WhenGivenWorkedExample_ComparesEachGroup()
     {
         // the lower three have a mean of 0.2 and one yes, and the upper three a mean of 0.7 and two
-        var table = Calibration.WithEqualCounts(
+        var table = Calibration.ByCount(
             [0.9, 0.1, 0.5, 0.2, 0.7, 0.3], [true, false, false, true, true, false], groups: 2);
 
         Assert.Equal(2, table.Length);
@@ -23,23 +23,22 @@ public class CalibrationTests
     }
 
     [Fact]
-    public void WithEqualCounts_WhenGivenOneGroup_IsCalibrationInTheLarge()
+    public void ByCount_WhenGivenOneGroup_IsCalibrationInTheLarge()
     {
-        var group = Assert.Single(Calibration.WithEqualCounts([0, 0.5, 1, 0.5], [false, true, true, true], groups: 1));
+        var group = Assert.Single(Calibration.ByCount([0, 0.5, 1, 0.5], [false, true, true, true], groups: 1));
 
-        Assert.Equal(new CalibrationGroup(0.5, 3, 4), group);
-        Assert.Equal(0.75, group.ActualShare);
+        Assert.Equal(new CalibrationGroup(0.5, 0.75, 3, 4), group);
     }
 
     [Fact]
-    public void WithEqualCounts_WhenAllDiffer_GivesCountsOneApart()
+    public void ByCount_WhenAllDiffer_GivesCountsOneApart()
     {
         for (var count = 1; count <= 40; count++)
         {
             double[] predictions = [.. Enumerable.Range(0, count).Select(i => i / 100.0)];
             for (var groups = 1; groups <= count; groups++)
             {
-                var counts = Calibration.WithEqualCounts(predictions, new bool[count], groups)
+                var counts = Calibration.ByCount(predictions, new bool[count], groups)
                     .Select(group => group.Count).ToArray();
 
                 Assert.Equal(count, counts.Sum());
@@ -49,12 +48,12 @@ public class CalibrationTests
     }
 
     [Fact]
-    public void WithEqualCounts_WhenPredictionsTie_KeepsThemTogetherInEveryOrder()
+    public void ByCount_WhenPredictionsTie_KeepsThemTogetherInEveryOrder()
     {
         // half of the points have one prediction, and the rest share out the other two groups
         double[] predictions = [0, 0, 0, 0, 0, 0, 0.1, 0.2, 0.2, 0.3, 0.4, 0.5];
         bool[] y = [true, false, false, false, false, false, false, true, false, true, false, true];
-        CalibrationGroup[] expected = Calibration.WithEqualCounts(predictions, y, groups: 3);
+        CalibrationGroup[] expected = Calibration.ByCount(predictions, y, groups: 3);
         Assert.Equal([6, 3, 3], expected.Select(group => group.Count));
         Assert.Equal([1, 1, 2], expected.Select(group => group.Yeses));
 
@@ -65,22 +64,22 @@ public class CalibrationTests
             random.Shuffle(order);
             Assert.Equal(
                 expected,
-                Calibration.WithEqualCounts(
+                Calibration.ByCount(
                     [.. order.Select(i => predictions[i])], [.. order.Select(i => y[i])], groups: 3));
         }
 
         // there are six different predictions, so six groups and no more
         Assert.Equal([6, 1, 2, 1, 1, 1],
-            Calibration.WithEqualCounts(predictions, y, groups: 6).Select(group => group.Count));
+            Calibration.ByCount(predictions, y, groups: 6).Select(group => group.Count));
         var error = Assert.Throws<ArgumentOutOfRangeException>(
-            "groups", () => Calibration.WithEqualCounts(predictions, y, groups: 7));
+            "groups", () => Calibration.ByCount(predictions, y, groups: 7));
         Assert.Contains("Only 6 predictions are different", error.Message);
     }
 
     [Fact]
-    public void WithCuts_WhenAPredictionIsOnACut_PutsItBelow()
+    public void ByCuts_WhenAPredictionIsOnACut_PutsItBelow()
     {
-        var table = Calibration.WithCuts(
+        var table = Calibration.ByCuts(
             [0, 0.01, 0.010000001, 0.05, 0.9, 1], [false, true, false, true, true, true], [0.01, 0.05, 0.5]);
 
         Assert.Equal([2, 2, 0, 2], table.Select(group => group.Count));
@@ -89,7 +88,7 @@ public class CalibrationTests
         Assert.True(double.IsNaN(table[2].MeanPrediction) && double.IsNaN(table[2].ActualShare));
 
         // no cuts leave one group
-        Assert.Equal(6, Assert.Single(Calibration.WithCuts([0, 0, 0, 0, 0, 0], new bool[6], [])).Count);
+        Assert.Equal(6, Assert.Single(Calibration.ByCuts([0, 0, 0, 0, 0, 0], new bool[6], [])).Count);
     }
 
     [Fact]
@@ -100,8 +99,8 @@ public class CalibrationTests
         double[] predictions = [.. Enumerable.Range(0, 100).Select(i => i * 37 % 101 / 101.0)];
         bool[] y = [.. predictions.Select((p, i) => i * 53 % 97 / 97.0 < p)];
 
-        var counts = Calibration.WithEqualCounts(predictions, y, groups: 5);
-        var widths = Calibration.WithCuts(predictions, y, [0.2, 0.4, 0.6, 0.8]);
+        var counts = Calibration.ByCount(predictions, y, groups: 5);
+        var widths = Calibration.ByCuts(predictions, y, [0.2, 0.4, 0.6, 0.8]);
 
         AssertClose([0.3, 0.25, 0.4, 0.6, 0.95], counts.Select(group => group.ActualShare));
         AssertClose(
@@ -145,20 +144,20 @@ public class CalibrationTests
         foreach (var p in new[] { -1e-300, 1.0000000000000002, 2 })
         {
             var error = Assert.Throws<ArgumentException>(
-                "predictions", () => Calibration.WithEqualCounts([0.5, p], y, groups: 1));
+                "predictions", () => Calibration.ByCount([0.5, p], y, groups: 1));
             Assert.Contains($"predictions[1] is {p}, but must be from 0 to 1", error.Message);
-            Assert.Throws<ArgumentException>("predictions", () => Calibration.WithCuts([0.5, p], y, []));
+            Assert.Throws<ArgumentException>("predictions", () => Calibration.ByCuts([0.5, p], y, []));
         }
 
-        Assert.Throws<ArgumentException>("predictions", () => Calibration.WithEqualCounts([0, double.NaN], y, 1));
-        Assert.Throws<ArgumentException>("predictions", () => Calibration.WithEqualCounts([], [], 1));
-        Assert.Throws<ArgumentException>("y", () => Calibration.WithEqualCounts([0.5], y, 1));
-        Assert.Throws<ArgumentOutOfRangeException>("groups", () => Calibration.WithEqualCounts([0, 1], y, 0));
+        Assert.Throws<ArgumentException>("predictions", () => Calibration.ByCount([0, double.NaN], y, 1));
+        Assert.Throws<ArgumentException>("predictions", () => Calibration.ByCount([], [], 1));
+        Assert.Throws<ArgumentException>("y", () => Calibration.ByCount([0.5], y, 1));
+        Assert.Throws<ArgumentOutOfRangeException>("groups", () => Calibration.ByCount([0, 1], y, 0));
 
         foreach (double[] cuts in new double[][] { [0], [1], [0.2, 0.2], [0.3, 0.2], [double.NaN], [0.1, double.NaN] })
-            Assert.Throws<ArgumentException>("cuts", () => Calibration.WithCuts([0, 1], y, cuts));
+            Assert.Throws<ArgumentException>("cuts", () => Calibration.ByCuts([0, 1], y, cuts));
 
         // all one answer is fine here
-        Assert.Equal(1, Calibration.WithCuts([0.2, 1], [true, true], [0.5])[0].ActualShare);
+        Assert.Equal(1, Calibration.ByCuts([0.2, 1], [true, true], [0.5])[0].ActualShare);
     }
 }

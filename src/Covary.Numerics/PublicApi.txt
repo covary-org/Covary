@@ -1273,13 +1273,13 @@ namespace Covary.Numerics.Predictions
 {
     public static class Calibration
     {
-        public static Covary.Numerics.Predictions.CalibrationGroup[] WithCuts(System.ReadOnlySpan<double> predictions, System.ReadOnlySpan<bool> y, System.ReadOnlySpan<double> cuts) { }
-        public static Covary.Numerics.Predictions.CalibrationGroup[] WithEqualCounts(System.ReadOnlySpan<double> predictions, System.ReadOnlySpan<bool> y, int groups) { }
+        public static Covary.Numerics.Predictions.CalibrationGroup[] ByCount(System.ReadOnlySpan<double> predictions, System.ReadOnlySpan<bool> y, int groups) { }
+        public static Covary.Numerics.Predictions.CalibrationGroup[] ByCuts(System.ReadOnlySpan<double> predictions, System.ReadOnlySpan<bool> y, System.ReadOnlySpan<double> cuts) { }
     }
     public readonly struct CalibrationGroup : System.IEquatable<Covary.Numerics.Predictions.CalibrationGroup>
     {
-        public CalibrationGroup(double MeanPrediction, int Yeses, int Count) { }
-        public double ActualShare { get; }
+        public CalibrationGroup(double MeanPrediction, double ActualShare, int Yeses, int Count) { }
+        public double ActualShare { get; init; }
         public int Count { get; init; }
         public double MeanPrediction { get; init; }
         public int Yeses { get; init; }
