@@ -254,6 +254,20 @@ public class PoissonRegressionTests
     }
 
     [Fact]
+    public void Fit_WhenAMillionHoldsTheRest_StillSeesThatOneZeroStandsApart()
+    {
+        // a move of 1 in input 2 and of -1 in input 1 changes only the third point, a 0 that can fall for ever. The
+        // search also moves the other lines a little by rounding, and that must not hide it
+        var x = Matrix<double>.From(
+            [[0, 1, 1], [0, 0, 0], [1, 0, 1], [1, 0, 0], [1, 0, 0], [0, 0, 0], [0, 0, 0]]);
+
+        var error = Assert.Throws<CalculationException>(() => PoissonRegression.Fit(
+            x, [2, 0, 0, 3, 0, 1, 3_429_293], [0.1, 1000, 0.01, 0.1, 0.01, 10, 1]));
+
+        Assert.Contains("separates some zeros", error.Message);
+    }
+
+    [Fact]
     public void Fit_WhenOneZeroStandsApart_RefusesHoweverLargeTheOtherCountsAre()
     {
         // input 0 is -2 at every count above 0, so the mean of the last point can fall for ever. One event there is
@@ -278,6 +292,72 @@ public class PoissonRegressionTests
                     Assert.Equal(1, fit.Predict(x.Row(1)) * 1001 / (5.0 + large), tolerance);
                     Assert.Equal(1, fit.Predict(x.Row(3)), tolerance);
                 }
+    }
+
+    [Fact]
+    public void Fit_WhenOneZeroOfSeveralStandsApart_RefusesHoweverLargeTheOtherCountsAre()
+    {
+        // two counts are large, and their effects add up in a square with two zeros: large, 0, 0, large. The answer
+        // there has large / 2 at all four, because the products of its diagonals are equal
+        // the last point is alone with an input, or with several that only move together, and so is the first one. If
+        // nothing happened at the last, its mean can fall for ever. One event gives it a mean of 1
+        double[][][] tables =
+        [
+            [[0, 0, 0, 0], [1, 0, 1, 0], [1, 0, 0, 0], [0, 1, 1, 1], [0, 1, 0, 1], [1, 1, 1, 0]],
+            [[0, 0, 0, 0], [1, 1, 0, 0], [1, 0, 1, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]],
+            [[0, 0, 0, 1], [1, 0, 0, 0], [1, 1, 0, 0], [0, 0, 1, 0], [0, 1, 1, 0], [0, 0, 0, 0]]
+        ];
+
+        foreach (var table in tables)
+            foreach (var unit in UnitSizes.Units)
+                foreach (var large in new[] { 10, 1_000, 1_000_000, 10_000_000, 100_000_000, 2_000_000_000 })
+                {
+                    var x = unit * Matrix<double>.From(table);
+
+                    var error = Assert.Throws<CalculationException>(
+                        () => PoissonRegression.Fit(x, [1, large, 0, 0, large, 0]));
+                    Assert.Contains("separates some zeros", error.Message);
+
+                    var fit = PoissonRegression.Fit(x, [1, large, 0, 0, large, 1]);
+                    double[] means = [1, large / 2, large / 2, large / 2, large / 2, 1];
+                    for (var i = 0; i < means.Length; i++)
+                    {
+                        // the residuals of the large counts cancel, which leaves about 1e-16 of them
+                        Assert.Equal(1, fit.Predict(x.Row(i)) / means[i], Tolerance + 1e-15 * large);
+                    }
+                }
+    }
+
+    [Fact]
+    public void Fit_WhenZerosStandApartInTheDifferenceOfTwoAlmostEqualInputs_SaysSo()
+    {
+        // input 1 is input 0 and a little more, u. Beside each event is a zero where u is 1 less, so both zeros can
+        // fall for ever. With an event there too, every mean is 1
+        foreach (var size in new[] { 1, 1e6, 1e10 })
+        {
+            var x = Matrix<double>.From(
+                [[2 * size, 2 * size - 1], [2 * size, 2 * size - 2], [-size, -size], [-size, -size - 1]]);
+
+            var error = Assert.Throws<CalculationException>(() => PoissonRegression.Fit(x, [1, 0, 1, 0]));
+            Assert.Contains("separates some zeros", error.Message);
+
+            var fit = PoissonRegression.Fit(x, [1, 1, 1, 1]);
+            for (var i = 0; i < 4; i++) Assert.Equal(1, fit.Predict(x.Row(i)), Tolerance);
+        }
+    }
+
+    [Fact]
+    public void Fit_WhenOnlyZerosDecideASlopeBesideABillion_KeepsItsStandardError()
+    {
+        // the counts above 0 are at (0, 1) and (-2, -1), so a move along (-1, 1) from there says nothing about them.
+        // From mpmath, with 40 digits
+        var x = Matrix<double>.From([[0, 1], [-2, -1], [0, 2], [2, 1], [-1, 0]]);
+
+        var fit = PoissonRegression.Fit(x, [1, 1_000_000_000, 0, 0, 0], exposures: [1, 0.001, 0.1, 1, 100]);
+
+        AssertClose([-11.5129254646369, -20.0301186557198], fit.Slopes, Tolerance);
+        Assert.Equal(1, fit.StandardErrorOfSlope(0) / 2_041_241_450_618.282, Tolerance);
+        Assert.Equal(1, fit.StandardErrorOfSlope(1) / 2_041_241_450_618.282, Tolerance);
     }
 
     [Fact]

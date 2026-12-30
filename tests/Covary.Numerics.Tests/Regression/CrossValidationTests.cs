@@ -218,6 +218,98 @@ public class CrossValidationTests
     }
 
     [Fact]
+    public void Predict_WhenTheModelGivesAVector_GivesARowForEachPoint()
+    {
+        // the share of each of three names among the other points
+        string[] y = ["a", "a", "b", "c", "c", "c"];
+        double[] x = [1, 2, 3, 4, 5, 6];
+        string[] names = ["a", "b", "c"];
+
+        var predicted = CrossValidation.Predict(x, y, folds: 6, new Random(1), (_, seen) =>
+            _ => Vector<double>.Create(3, k => seen.Count(name => name == names[k]) / 5.0));
+
+        double[][] expected =
+        [
+            [0.2, 0.2, 0.6], [0.2, 0.2, 0.6], [0.4, 0, 0.6], [0.4, 0.2, 0.4], [0.4, 0.2, 0.4], [0.4, 0.2, 0.4],
+        ];
+        Assert.Equal(expected, Enumerable.Range(0, predicted.Rows).Select(i => predicted.Row(i).ToArray()));
+    }
+
+    [Fact]
+    public void Predict_WhenTheVectorHasOneNumber_UsesTheFoldsOfTheFormWithANumber()
+    {
+        double[] x = [1, 2, 4, 7, 8, 11, 12, 15];
+        double[] y = [1, 3, 2, 6, 5, 9, 7, 12];
+        string[] groups = ["a", "b", "a", "c", "c", "b", "d", "d"];
+        var table = Matrix<double>.FromColumns(x);
+
+        // the four overloads with a vector, each beside the one with a number
+        Func<double, Vector<double>> LineOf(double[] x, double[] y) =>
+            at => Vector<double>.From([LinearRegression.Fit(x, y).Predict(at)]);
+        Func<ReadOnlySpan<double>, Vector<double>> PlaneOf(Matrix<double> x, double[] y) =>
+            at => Vector<double>.From([LinearRegression.Fit(x, y).Predict(at)]);
+        Matrix<double>[] vectors =
+        [
+            CrossValidation.Predict(x, y, 3, new Random(1), LineOf),
+            CrossValidation.Predict(table, y, 3, new Random(1), PlaneOf),
+            CrossValidation.Predict(x, y, groups, 3, new Random(1), LineOf),
+            CrossValidation.Predict(table, y, groups, 3, new Random(1), PlaneOf),
+        ];
+        double[][] numbers =
+        [
+            CrossValidation.Predict(x, y, 3, new Random(1), (x, y) => LinearRegression.Fit(x, y).Predict),
+            CrossValidation.Predict(table, y, 3, new Random(1), (x, y) => LinearRegression.Fit(x, y).Predict),
+            CrossValidation.Predict(x, y, groups, 3, new Random(1), (x, y) => LinearRegression.Fit(x, y).Predict),
+            CrossValidation.Predict(table, y, groups, 3, new Random(1), (x, y) => LinearRegression.Fit(x, y).Predict),
+        ];
+
+        Assert.Equal(numbers, vectors.Select(rows => rows.Column(0).ToArray()));
+    }
+
+    [Fact]
+    public void Predict_WhenTheCallShapeVaries_ChoosesByWhatTheModelGives()
+    {
+        double[] x = [1, 2, 3, 4];
+        var table = Matrix<double>.FromColumns(x);
+        static Func<double, double> Mean(double[] x, double[] y) => _ => y.Average();
+        static Vector<double> Zeros(ReadOnlySpan<double> x) => new(2);
+
+        // each type on the left is what the compiler has to choose
+        double[] fromLambda = CrossValidation.Predict(x, x, 2, new Random(1), (_, y) => _ => y.Sum());
+        double[] fromMethod = CrossValidation.Predict<double>(x, x, 2, new Random(1), Mean);
+        double[] fromInteger = CrossValidation.Predict(table, x, 2, new Random(1), (_, _) => _ => 0);
+        Matrix<double> fromVector = CrossValidation.Predict(
+            x, x, 2, new Random(1), (_, _) => _ => new Vector<double>(2));
+        Matrix<double> fromSpan = CrossValidation.Predict(table, x, 2, new Random(1), (_, _) => Zeros);
+
+        Assert.Equal(4, fromLambda.Length);
+        Assert.Equal(4, fromMethod.Length);
+        Assert.Equal(new double[4], fromInteger);
+        Assert.Equal((4, 2), (fromVector.Rows, fromVector.Columns));
+        Assert.Equal((4, 2), (fromSpan.Rows, fromSpan.Columns));
+
+        // a model that only throws says nothing about what it gives, so the call has to
+        Assert.Throws<InvalidOperationException>(() => CrossValidation.Predict(
+            x, x, 2, new Random(1), Func<double, double> (_, _) => _ => throw new InvalidOperationException()));
+    }
+
+    [Fact]
+    public void Predict_WhenTheVectorsAreBad_NamesThePoint()
+    {
+        double[] x = [5, 6, 7];
+
+        var infinite = Assert.Throws<CalculationException>(() => CrossValidation.Predict(
+            x, x, 3, new Random(1), (_, _) => at => Vector<double>.From([0, at == 6 ? double.NaN : 0])));
+        var uneven = Assert.Throws<CalculationException>(() => CrossValidation.Predict(
+            x, x, 3, new Random(1), (_, _) => at => new Vector<double>(at == 6 ? 2 : 3)));
+
+        Assert.Contains("The prediction for point 1 is NaN", infinite.Message);
+        Assert.Contains("numbers, but another point has", uneven.Message);
+        Func<double[], double[], Func<double, Vector<double>>> none = null!;
+        Assert.Throws<ArgumentNullException>("fit", () => CrossValidation.Predict(x, x, 2, new Random(1), none));
+    }
+
+    [Fact]
     public void Predict_WhenTheFitChangesItsPoints_LeavesThoseOfTheCallerAlone()
     {
         var x = Matrix<double>.FromColumns([1, 2, 3, 4]);
@@ -274,7 +366,7 @@ public class CrossValidationTests
         double[] x = [1, 2, 3];
 
         Assert.Throws<InvalidOperationException>(() => CrossValidation.Predict(
-            x, x, folds: 3, new Random(1), (_, _) => throw new InvalidOperationException()));
+            x, x, folds: 3, new Random(1), Func<double, double> (_, _) => throw new InvalidOperationException()));
     }
 
     [Theory]

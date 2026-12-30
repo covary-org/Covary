@@ -187,6 +187,27 @@ public class LogisticRegressionTests
         Assert.Equal(x.Where((_, i) => y[i]).Sum(), x.Zip(p, (value, share) => value * share).Sum(), 1e-5);
     }
 
+    [Theory]
+    [InlineData(1e6)]
+    [InlineData(1e9)]
+    [InlineData(1e12)]
+    [InlineData(1e13)] // they differ by 1e-10 of their size
+    public void Fit_WhenOnlyTheDifferenceOfTwoAlmostEqualInputsMatters_FindsItsSlope(double size)
+    {
+        // input 0 is a, and input 1 is a + u. Each u comes with both signs of a, so a says nothing, and the slopes are
+        // -s and s. A yes at u = -1 and a no at 1 keep the no at -1000 and the yes at 1000 from separating, so
+        //   1000 / (1 + exp(1000 * s)) = 1 / (1 + exp(-s))
+        // which mpmath solves with 40 digits
+        double[] a = [-size, size];
+        var points = a.SelectMany(a => new[] { -1000, -1, 1, 1000 }.Select(u => new[] { a, a + u })).ToArray();
+
+        var fit = LogisticRegression.Fit(
+            Matrix<double>.From(points), [false, true, false, true, false, true, false, true]);
+
+        // rounding moves a u of 1 by about 1e-16 * size, and the equation then moves s by a thousandth of that
+        AssertClose([-0.0075966093432756, 0.0075966093432756], fit.Slopes, Tolerance + 1e-19 * size);
+    }
+
     [Fact]
     public void Fit_WhenSamplesAreHard_ThrowsForThoseThatAreSeparated()
     {
@@ -282,6 +303,44 @@ public class LogisticRegressionTests
             () => LogisticRegression.Fit(x, [false, false, false, true, true, true]));
 
         Assert.StartsWith("Input 0 separates", error.Message);
+    }
+
+    [Fact]
+    public void Fit_WhenTwoSeparateBesideAPairThatDisagrees_SaysSoHoweverFarOneIs()
+    {
+        // a yes and a no at the first place hold the line there, and a no at each of the others can fall for ever
+        // with 2 of 3 yes at the second and 1 of 3 at the third, each place just has its share
+        foreach (var unit in UnitSizes.Units)
+            foreach (var far in new[] { 1, 1e3, 1e6, 1e8 })
+            {
+                double[][] places = [[1, 0], [0, far], [1, -2]];
+
+                var separated = unit * Matrix<double>.From([.. new[] { 0, 0, 1, 2 }.Select(i => places[i])]);
+                var error = Assert.Throws<CalculationException>(
+                    () => LogisticRegression.Fit(separated, [true, false, false, false]));
+                Assert.Contains("separates true from false", error.Message);
+
+                var x = unit * Matrix<double>.From([.. new[] { 0, 0, 1, 1, 1, 2, 2, 2 }.Select(i => places[i])]);
+                var fit = LogisticRegression.Fit(x, [true, false, true, true, false, true, false, false]);
+                Assert.Equal(1 / 2.0, fit.Predict(x.Row(0)), Tolerance);
+                Assert.Equal(2 / 3.0, fit.Predict(x.Row(2)), Tolerance);
+                Assert.Equal(1 / 3.0, fit.Predict(x.Row(5)), Tolerance);
+            }
+    }
+
+    [Fact]
+    public void Fit_WhenOnlyAFarPointCanMove_SaysSoHoweverFarItIs()
+    {
+        // a yes between two noes holds the line at all three, so only the last no can fall for ever
+        foreach (var far in new[] { 1, 1e3, 1e6, 1e9, 1e11 })
+        {
+            var x = Matrix<double>.From([[-2, 2], [0, 2], [-1, 2], [far, 0]]);
+
+            var error = Assert.Throws<CalculationException>(
+                () => LogisticRegression.Fit(x, [false, false, true, false]));
+
+            Assert.Contains("separates true from false", error.Message);
+        }
     }
 
     [Fact]

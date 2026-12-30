@@ -4,6 +4,7 @@ using Covary.Numerics.LinearAlgebra;
 using Covary.Numerics.Statistics;
 using static Covary.Numerics.LinearAlgebra.MatrixChecks;
 using static Covary.Numerics.Regression.RegressionChecks;
+using static Covary.Numerics.Regression.Repeats;
 using static Covary.Numerics.ValueChecks;
 
 namespace Covary.Numerics.Regression;
@@ -20,7 +21,8 @@ namespace Covary.Numerics.Regression;
 /// <para>
 /// If the inputs separate true from false, <see cref="Fit(Matrix{double}, ReadOnlySpan{bool})"/> throws. For one
 /// number, such as a dose, compare the doses of the two groups with <see cref="HypothesisTest.MannWhitney"/>. For a
-/// group where all say yes, use <see cref="ConfidenceInterval.ForProportion"/>, or leave the input out and say so.
+/// group where all say yes, use <see cref="ConfidenceInterval.ForProportion"/>, or leave the input out and say so. To
+/// predict, use <see cref="FitRidge(Matrix{double}, ReadOnlySpan{bool}, double, bool, int[])"/>.
 /// </para>
 /// </remarks>
 public sealed class LogisticRegression
@@ -29,9 +31,10 @@ public sealed class LogisticRegression
 
     private readonly MaximumLikelihoodLine _line;
     private readonly Matrix<double> _x;
-    private readonly bool[] _y;
+    private readonly (bool IsTrue, int Repeats)[] _y;
 
-    private LogisticRegression(MaximumLikelihoodLine line, Matrix<double> x, bool[] y, double logLikelihood)
+    private LogisticRegression(
+        MaximumLikelihoodLine line, Matrix<double> x, (bool IsTrue, int Repeats)[] y, double logLikelihood)
     {
         _line = line;
         _x = x.Copy();
@@ -60,6 +63,25 @@ public sealed class LogisticRegression
     }
 
     /// <summary>
+    /// Fits the curve to a table that was already counted, where a row stands for several equal points (frequency
+    /// weights). Every answer is that of the rows written out.
+    /// </summary>
+    /// <param name="x">Where each row was measured.</param>
+    /// <param name="y">The answer there, in the same order as x. For a place with both answers, give two rows.</param>
+    /// <param name="repeats">
+    /// How often each row was seen. A row with 0 is left out, and may hold anything. Beside rows that were seen 1,000
+    /// times or more, single ones can be too light for the search to end, and then this throws: rarely at 1,000, more
+    /// often at millions.
+    /// </param>
+    /// <inheritdoc cref="Fit(Matrix{double}, ReadOnlySpan{bool})" path="/exception" />
+    public static LogisticRegression Fit(ReadOnlySpan<double> x, ReadOnlySpan<bool> y, ReadOnlySpan<int> repeats)
+    {
+        CheckFinite(Blank(x, repeats, 0), nameof(x));
+
+        return Fit(Matrix<double>.FromColumns(x.ToArray()), y, repeats);
+    }
+
+    /// <summary>
     /// Fits several inputs at once, with one row in x for each point and one column for each input. Do not add a
     /// column of ones, because the intercept is fitted for you. It needs at least two more points than inputs.
     /// </summary>
@@ -69,25 +91,50 @@ public sealed class LogisticRegression
     /// linear combination of the others, to within about 1e-14 of its size. Or the search does not end, which can
     /// happen if two inputs are equal to within about 1e-12 of their spread, or one point is very far from the others.
     /// </exception>
-    public static LogisticRegression Fit(Matrix<double> x, ReadOnlySpan<bool> y)
+    public static LogisticRegression Fit(Matrix<double> x, ReadOnlySpan<bool> y) => Fit(x, y, SeenOnce(y.Length));
+
+    /// <summary>
+    /// Fits several inputs at once to a table that was already counted, where a row stands for several equal points
+    /// (frequency weights). Every answer is that of the rows written out.
+    /// </summary>
+    /// <inheritdoc cref="Fit(ReadOnlySpan{double}, ReadOnlySpan{bool}, ReadOnlySpan{int})" path="/param" />
+    /// <inheritdoc cref="Fit(Matrix{double}, ReadOnlySpan{bool})" path="/exception" />
+    public static LogisticRegression Fit(Matrix<double> x, ReadOnlySpan<bool> y, ReadOnlySpan<int> repeats)
     {
         CheckSameCount(x, y);
-        if (x.Rows < x.Columns + 2)
+        var points = CountPoints(repeats, y.Length);
+        if (points < x.Columns + 2)
             throw new ArgumentException(
-                $"At least {x.Columns + 2} points are required, but there are {x.Rows}. With fewer, some curve " +
+                $"At least {x.Columns + 2} points are required, but there are {points}. With fewer, some curve " +
                 "separates true from false whatever y is", nameof(x));
-        CheckFinite(x, nameof(x));
+        var seen = SeenRows(x, y, repeats);
 
-        var values = y.ToArray(); // because LINQ and lambdas cannot use a span
-        if (values.All(value => value == values[0]))
+        return FitRows(seen.X, seen.Y);
+    }
+
+    /// <summary>The rows of a table that were seen, once all of it is checked.</summary>
+    private static (Matrix<double> X, (bool IsTrue, int Repeats)[] Y) SeenRows(
+        Matrix<double> x, ReadOnlySpan<bool> y, ReadOnlySpan<int> repeats)
+    {
+        // the check looks at the whole table, so that it names a row by the number that the caller knows
+        var seen = NumbersOfSeen(repeats);
+        CheckFinite(Blank(x, seen), nameof(x));
+
+        (bool IsTrue, int Repeats)[] values = [.. Pick(y, seen).Zip(Pick(repeats, seen))];
+        if (values.All(value => value.IsTrue == values[0].IsTrue))
             throw new ArgumentException(
-                $"y is {values[0]} at every point, but needs at least one true and one false", nameof(y));
+                $"y is {values[0].IsTrue} at every point, but needs at least one true and one false", nameof(y));
+
+        return (Pick(x, seen), values);
+    }
+
+    /// <summary>The fit to rows that are already checked, and that were each seen at least once.</summary>
+    private static LogisticRegression FitRows(Matrix<double> x, (bool IsTrue, int Repeats)[] values)
+    {
         CheckIndependent(x);
 
-        // start with the same probability at every point
-        var share = values.Count(value => value) / (double)values.Length;
         var line = MaximumLikelihoodLine.TryFit(
-            x, values, Curve.Quantile(share), LogProbability, Derivatives, out var separating)
+            x, values, StartOf(values), LogProbability, Derivatives, penalty: null, out var separating)
             ?? throw new CalculationException(
                 $"Input {separating} separates true from false, alone or with others, so no slope is the most " +
                 "likely. Leave it out, or merge a category where all agree, which may have no column");
@@ -95,6 +142,64 @@ public sealed class LogisticRegression
         var logLikelihood = values.Select((value, i) => LogProbability(line.At(x.Row(i)), value)).Sum();
 
         return new LogisticRegression(line, x, values, logLikelihood);
+    }
+
+    /// <summary>
+    /// Fits the curve with a slope that is pulled towards 0 (ridge), as <see cref="RidgeFit"/> says. It also has an
+    /// answer if x separates true from false.
+    /// </summary>
+    /// <param name="x">Where each point was measured.</param>
+    /// <param name="y">The answer there, in the same order as x. It needs at least one true and one false.</param>
+    /// <param name="penalty">
+    /// How hard the slopes are pulled, above 0. For none, use Fit. With more points, the same penalty pulls less.
+    /// </param>
+    /// <param name="standardize">
+    /// Whether to pull each slope as if its input had a standard deviation of 1, so that units do not matter. The
+    /// slopes come back in the units of x either way.
+    /// </param>
+    /// <param name="repeats">How often each row was seen, or null for once each. A row with 0 is left out.</param>
+    /// <exception cref="CalculationException">
+    /// x separates true from false, and the penalty is below about 1e-7 for an x with a standard deviation of 1.
+    /// </exception>
+    public static RidgeFit FitRidge(
+        ReadOnlySpan<double> x, ReadOnlySpan<bool> y, double penalty, bool standardize, int[]? repeats = null)
+    {
+        CheckFinite(Blank(x, repeats, 0), nameof(x));
+
+        return FitRidge(Matrix<double>.FromColumns(x.ToArray()), y, penalty, standardize, repeats);
+    }
+
+    /// <summary>
+    /// Fits several inputs at once, with slopes that are pulled towards 0 (ridge), as <see cref="RidgeFit"/> says. The
+    /// inputs can separate true from false, there can be more of them than points, and one can be a linear combination
+    /// of others.
+    /// </summary>
+    /// <inheritdoc
+    /// cref="FitRidge(ReadOnlySpan{double}, ReadOnlySpan{bool}, double, bool, int[])"
+    /// path="/param" />
+    /// <exception cref="CalculationException">
+    /// An input is a linear combination of the others, to within about 5e-8 of its spread, and the penalty is below
+    /// about 2e-16 for each point, so only rounding decides how they share the slope. Or the inputs separate true from
+    /// false, and the penalty is below about 1e-7. Both are for inputs with a mean near 0 and a standard deviation of
+    /// 1. They grow with the square of their size, and the first with mean / deviation if they are standardised.
+    /// </exception>
+    public static RidgeFit FitRidge(
+        Matrix<double> x, ReadOnlySpan<bool> y, double penalty, bool standardize, int[]? repeats = null)
+    {
+        repeats ??= SeenOnce(y.Length);
+        RidgeFit.CheckArguments(x, y, penalty, repeats);
+        var seen = SeenRows(x, y, repeats);
+
+        return RidgeFit.Fit(
+            seen.X,
+            seen.Y,
+            [.. seen.Y.Select(value => value.Repeats)],
+            penalty,
+            standardize,
+            StartOf(seen.Y),
+            LogProbability,
+            Derivatives,
+            Curve.CumulativeProbability);
     }
 
     /// <summary>The probability of true at x.</summary>
@@ -157,7 +262,7 @@ public sealed class LogisticRegression
 
         // Wilks (1938): if the true slopes are 0, each input adds about the square of a standard normal to
         // 2 * log likelihood, and a chi-squared is a sum of those. Rounding could take it below 0
-        var without = Fit(WithoutInputs(_x, first, count), _y);
+        var without = FitRows(WithoutInputs(_x, first, count), _y);
         var chiSquared = Math.Max(2 * (LogLikelihood - without.LogLikelihood), 0);
 
         return HypothesisTest.AboveChiSquared(chiSquared, count);
@@ -190,18 +295,24 @@ public sealed class LogisticRegression
 
     // ----- how likely an answer is ------
 
-    /// <summary>The log of the probability of this y, log(p) for a true and log(1 - p) for a false.</summary>
-    private static double LogProbability(double line, bool y) =>
-        Math.Log(y ? Curve.CumulativeProbability(line) : Curve.ProbabilityAbove(line));
+    /// <summary>The line where the search starts, which has the same probability at every point.</summary>
+    private static double StartOf((bool IsTrue, int Repeats)[] y) =>
+        Curve.Quantile(y.Sum(value => value.IsTrue ? value.Repeats : 0) / (double)y.Sum(value => value.Repeats));
+
+    /// <summary>
+    /// The log of the probability of a row: for each of its points log(p) for a true, and log(1 - p) for a false.
+    /// </summary>
+    private static double LogProbability(double line, (bool IsTrue, int Repeats) y) =>
+        y.Repeats * Math.Log(y.IsTrue ? Curve.CumulativeProbability(line) : Curve.ProbabilityAbove(line));
 
     /// <summary>The first derivative of that log for the line, and minus the second.</summary>
-    private static (double Residual, double Weight) Derivatives(double line, bool y)
+    private static (double Residual, double Weight) Derivatives(double line, (bool IsTrue, int Repeats) y)
     {
         // the slope of the logistic function is p * (1 - p). So log(p) has the derivative 1 - p, and log(1 - p) has -p
         // both change by -p * (1 - p) once more
         var p = Curve.CumulativeProbability(line);
         var above = Curve.ProbabilityAbove(line); // 1 - p, with its digits
 
-        return (y ? above : -p, p * above);
+        return (y.Repeats * (y.IsTrue ? above : -p), y.Repeats * (p * above));
     }
 }

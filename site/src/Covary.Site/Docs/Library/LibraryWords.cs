@@ -39,7 +39,7 @@ public static class LibraryWords
         ["Covary.Numerics.LinearAlgebra"] = "Solve systems of equations, factorise matrices and find eigenvalues.",
         ["Covary.Numerics.Optimization"] = "Find the lowest or highest value of a function, with or without limits.",
         ["Covary.Numerics.Predictions"] = "See how good predicted probabilities were, once you know what happened.",
-        ["Covary.Numerics.Regression"] = "Fit a line or a curve to data, or model yes-or-no answers and counts.",
+        ["Covary.Numerics.Regression"] = "Fit a line or a curve, or model yes or no, categories, counts and survival.",
         ["Covary.Numerics.Sampling"] = "Draw from a distribution, and make random or evenly spread points.",
         ["Covary.Numerics.Signals"] = "Filter and smooth a signal, and see which frequencies are in it.",
         ["Covary.Numerics.SpecialFunctions"] = "Gamma, beta, Bessel, error, zeta and other named functions.",
@@ -69,8 +69,9 @@ public static class LibraryWords
         "HypothesisTestResult", "IContinuousDistribution", "IGradientOptimizer", "IMeanFunction", "KaplanMeierStep",
         "LinearConstraint", "LinearMean", "LinearSolution", "NonparametricTestResult", "OptimizationResult",
         "PlotColor", "Posterior", "Prediction", "PValueMethod", "RocPoint", "SmoothedState", "Spectrum",
-        "StationaryKernel", "Suggestion", "SurvivalTime", "TerminationReason", "TrainingResult", "TrainingStart",
-        "Trajectory", "Trial", "Variable", "VariableCholesky", "VariableMatrix", "VariableVector", "Window", "ZeroMean",
+        "StationaryKernel", "Suggestion", "SurvivalCurve", "SurvivalTime", "TerminationReason", "TrainingResult",
+        "TrainingStart", "Trajectory", "Trial", "Variable", "VariableCholesky", "VariableMatrix", "VariableVector",
+        "Window", "ZeroMean",
     ];
 
     /// <summary>The command that adds a package to a project. The last word lets it find a preview.</summary>

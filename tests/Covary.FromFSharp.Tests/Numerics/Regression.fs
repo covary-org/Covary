@@ -106,6 +106,64 @@ let LogisticRegression_WithMoreYesLaterOn_HasARisingChance () =
             surrounds (fit.Predict 3.0) (interval.Lower, interval.Upper)
 
 [<Fact>]
+let MultinomialRegression_WithMoreTrainsLaterOn_HasARisingChance () =
+    let ways = [| "bus"; "car"; "bus"; "train"; "car"; "train"; "bus"; "train" |]
+    let outcomes = [| "bus"; "car"; "train" |]
+    let once = Array.create 8 1
+    let fits =
+        [ MultinomialRegression.Fit(x, ways, outcomes)
+          MultinomialRegression.Fit(table, ways, outcomes)
+          MultinomialRegression.Fit(x, ways, outcomes, once)
+          MultinomialRegression.Fit(table, ways, outcomes, repeats = once) ]
+
+    for fit in fits do
+        Assert.Equal<string[]>(outcomes, fit.Outcomes)
+        Assert.True(fit.Slopes("train")[0] > 0.0)
+        Assert.True(fit.Intercept "train" < 0.0)
+        Assert.True(fit.LogLikelihood < 0.0)
+        Assert.True(fit.Predict(0.0)[2] < fit.Predict(7.0)[2])
+        Assert.Equal(fit.Predict(3.0)[1], fit.Predict(point)[1], 1e-12)
+        Assert.True(fit.StandardErrorOfSlope("train", 0) > 0.0)
+        Assert.InRange(fit.TestSlope("train", 0).PValue, 0.0, 1.0)
+        Assert.InRange(fit.TestSlopes(Range(0, 1)).PValue, 0.0, 1.0)
+        let slope = fit.ConfidenceIntervalForSlope("train", 0, 0.95)
+        surrounds (fit.Slopes("train")[0]) (slope.Lower, slope.Upper)
+
+    let model (a: float[]) (b: string[]) =
+        let fit = MultinomialRegression.Fit(a, b, outcomes)
+        Func<float, Vector<float>>(fun point -> fit.Predict point)
+    let predicted = CrossValidation.Predict<string>(x, ways, 8, Random 1, model)
+    Assert.Equal(1.0, predicted[0, 0] + predicted[0, 1] + predicted[0, 2], 1e-12)
+
+[<Fact>]
+let CoxRegression_WhenLargeInputsHaveTheEventEarly_HasAHazardThatRises () =
+    let months = [ 9.0; 7.0; 8.0; 4.0; 5.0; 2.0; 3.0; 3.0 ]
+    let times = [| for i, month in Seq.indexed months ->
+                       if i = 1 then SurvivalTime.CensoredAt month else SurvivalTime.EventAt month |]
+    let once = Array.create 8 1
+    let fits =
+        [ CoxRegression.Fit(x, times)
+          CoxRegression.Fit(table, times)
+          CoxRegression.Fit(x, times, once)
+          CoxRegression.Fit(table, times, repeats = once) ]
+
+    for fit in fits do
+        Assert.True(fit.Slopes[0] > 0.0)
+        Assert.True(fit.LogLikelihood < 0.0)
+        Assert.Equal(exp (2.0 * fit.Slopes[0]), fit.HazardRatio(5.0, reference = 3.0), 1e-9)
+        Assert.Equal(exp (2.0 * fit.Slopes[0]), fit.HazardRatio([| 5.0 |], point), 1e-9)
+        Assert.InRange(fit.TestSlope(0).PValue, 0.0, 1.0)
+        Assert.InRange(fit.TestSlopes(Range(0, 1)).PValue, 0.0, 1.0)
+        let slope = fit.ConfidenceIntervalForSlope(0, 0.95)
+        surrounds fit.Slopes[0] (slope.Lower, slope.Upper)
+        Assert.Equal((slope.Upper - slope.Lower) / 2.0, 1.959964 * fit.StandardErrorOfSlope 0, 1e-5)
+
+        let curve = fit.Predict 3.0
+        Assert.Equal(curve.ProbabilityAbove 5.0, fit.Predict(point).ProbabilityAbove 5.0, 1e-12)
+        Assert.True(fit.Predict(7.0).ProbabilityAbove 5.0 < curve.ProbabilityAbove 5.0)
+        Assert.InRange(curve.Quantile(probability = 0.5), 2.0, curve.LastTime)
+
+[<Fact>]
 let PoissonRegression_WithCountsThatDouble_HasTheSlopeLog2 () =
     let counts = [| 1; 2; 4; 8; 16; 32; 64; 128 |]
     let hours = Array.create 8 1.0
@@ -218,3 +276,83 @@ let CrossValidation_WithEveryInput_PredictsTheLeftOutPoints () =
 
     for predicted in predictions do
         nearSeven predicted[3]
+
+[<Fact>]
+let CrossValidation_OfAModelWithTwoNumbers_GivesARowForEachPoint () =
+    let random = Random 1
+    let groups = [| "a"; "a"; "b"; "b"; "c"; "c"; "d"; "d" |]
+    let withOne value = Vector<float>.From(ReadOnlySpan [| value; 1.0 |])
+    let line (a: float[]) (b: float[]) =
+        let fit = LinearRegression.Fit(a, b)
+        Func<float, Vector<float>>(fun point -> withOne (fit.Predict point))
+    let plane (a: Matrix<float>) (b: float[]) =
+        let fit = LinearRegression.Fit(a, b)
+        Func<ReadOnlySpan<float>, Vector<float>>(fun point -> withOne (fit.Predict point))
+    let predictions =
+        [ CrossValidation.Predict<float>(x, y, 4, random, line)
+          CrossValidation.Predict<float>(x, y, groups, 4, random, line)
+          CrossValidation.Predict<float>(table, y, 4, random, plane)
+          CrossValidation.Predict<float>(table, y, groups, folds = 4, random = random, fit = plane) ]
+
+    for predicted in predictions do
+        nearSeven predicted[3, 0]
+        Assert.Equal(1.0, predicted[7, 1])
+
+[<Fact>]
+let Repeats_OfEveryRowTwice_LeaveTheSlopesAndNarrowTheErrors () =
+    let twice = Array.create 8 2
+    let passed = [| false; false; true; false; true; false; true; true |]
+    let counts = [| 1; 5; 2; 9; 12; 40; 50; 140 |]
+
+    // a third list is still that of the errors or the exposures
+    Assert.Equal(6, LinearRegression.Fit(x, y, errors).DegreesOfFreedom)
+
+    for fit in
+        [ LinearRegression.Fit(x, y, repeats = twice)
+          LinearRegression.Fit(table, y, repeats = twice)
+          LinearRegression.Fit(x, y, standardErrors = errors, repeats = twice)
+          LinearRegression.Fit(table, y, errors, twice) ] do
+        Assert.Equal(14, fit.DegreesOfFreedom)
+        Assert.Equal(LinearRegression.Fit(x, y).Slopes[0], fit.Slopes[0], 1e-12)
+
+    for fit in [ LogisticRegression.Fit(x, passed, twice); LogisticRegression.Fit(table, passed, repeats = twice) ] do
+        let once = LogisticRegression.Fit(x, passed)
+        Assert.Equal(once.Slopes[0], fit.Slopes[0], 1e-9)
+        Assert.Equal(once.StandardErrorOfSlope 0, sqrt 2.0 * fit.StandardErrorOfSlope 0, 1e-9)
+
+    for fit in
+        [ PoissonRegression.Fit(x, counts, repeats = twice)
+          PoissonRegression.Fit(table, counts, exposures = Array.create 8 1.0, repeats = twice) ] do
+        let once = PoissonRegression.Fit(x, counts)
+        Assert.Equal(once.Slopes[0], fit.Slopes[0], 1e-9)
+        Assert.Equal(once.StandardErrorOfSlope 0, sqrt 2.0 * fit.StandardErrorOfSlope 0, 1e-9)
+
+[<Fact>]
+let Ridge_WithATinyPenalty_IsThePlainFit () =
+    let passed = [| false; false; true; false; true; false; true; true |]
+    let counts = [| 1; 5; 2; 9; 12; 40; 50; 140 |]
+    let ones = Array.create 8 1.0
+    let once = Array.create 8 1
+
+    for fit in
+        [ LinearRegression.FitRidge(x, y, 1e-9, true)
+          LinearRegression.FitRidge(table, y, penalty = 1e-9, standardize = false)
+          LinearRegression.FitRidge(x, y, 1e-9, true, repeats = once)
+          LinearRegression.FitRidge(table, y, 1e-9, true, ones, once) ] do
+        Assert.Equal(LinearRegression.Fit(x, y).Predict 7.0, fit.Predict 7.0, 1e-6)
+
+    for fit in
+        [ LogisticRegression.FitRidge(x, passed, 1e-9, true)
+          LogisticRegression.FitRidge(table, passed, 1e-9, true, once) ] do
+        Assert.Equal(LogisticRegression.Fit(x, passed).Slopes[0], fit.Slopes[0], 1e-6)
+
+    for fit in
+        [ PoissonRegression.FitRidge(x, counts, 1e-9, true)
+          PoissonRegression.FitRidge(table, counts, 1e-9, true, exposures = ones, repeats = once) ] do
+        Assert.Equal(PoissonRegression.Fit(x, counts).Slopes[0], fit.Slopes[0], 1e-6)
+
+    // the penalty is chosen by points that were left out
+    let ridge (a: float[]) (b: bool[]) = Func<float, float>(LogisticRegression.FitRidge(a, b, 1.0, true).Predict)
+    let predicted = CrossValidation.Predict<bool>(x, passed, folds = 4, random = Random 1, fit = ridge)
+
+    Assert.True(predicted |> Array.forall (fun p -> p > 0.0 && p < 1.0))
