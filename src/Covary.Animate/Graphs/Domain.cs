@@ -1,4 +1,3 @@
-using Covary.Animate.Geometry;
 using Covary.Animate.Placing;
 using Covary.Numerics;
 

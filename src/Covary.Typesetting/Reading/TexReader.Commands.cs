@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text;
-using Covary.Typesetting.Fonts;
 
 namespace Covary.Typesetting.Reading;
 

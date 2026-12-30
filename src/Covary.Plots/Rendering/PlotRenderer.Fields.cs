@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Numerics;
 using System.Text;
 using Covary.Plots.Marks;
@@ -42,8 +43,8 @@ internal sealed partial class PlotRenderer
             var size = Math.Min(0.42f, 0.4f * Vector2.Distance(start, tip) / HeadLength);
             var (middle, side) = ArrowHead(start, tip, size);
 
-            lines.Append($"M{Pixel(start)}L{Pixel(middle)}");
-            heads.Append($"M{Pixel(tip)}L{Pixel(middle + side)}L{Pixel(middle - side)}Z");
+            lines.Append(CultureInfo.InvariantCulture, $"M{Pixel(start)}L{Pixel(middle)}");
+            heads.Append(CultureInfo.InvariantCulture, $"M{Pixel(tip)}L{Pixel(middle + side)}L{Pixel(middle - side)}Z");
         }
 
         // two paths hold the whole field, which keeps the file small

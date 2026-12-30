@@ -1,6 +1,5 @@
 using Covary.Animate.Drawing;
 using Covary.Animate.Geometry;
-using Covary.Plots;
 
 namespace Covary.Animate.Rendering;
 

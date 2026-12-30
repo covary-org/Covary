@@ -1,5 +1,4 @@
 using System.Numerics.Tensors;
-using Covary.Numerics;
 using Covary.Numerics.LinearAlgebra;
 
 namespace Covary.GaussianProcesses;

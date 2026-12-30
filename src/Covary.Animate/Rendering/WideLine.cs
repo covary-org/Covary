@@ -1,5 +1,3 @@
-using Covary.Animate.Geometry;
-
 namespace Covary.Animate.Rendering;
 
 /// <summary>

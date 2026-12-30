@@ -1,4 +1,3 @@
-using Covary.Numerics.LinearAlgebra;
 using Covary.Numerics.Statistics;
 using static Covary.Numerics.ValueChecks;
 
