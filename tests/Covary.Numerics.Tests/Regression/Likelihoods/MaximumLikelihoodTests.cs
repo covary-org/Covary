@@ -155,9 +155,9 @@ public class MaximumLikelihoodTests
 
         public Vector<double>? EndlessPartOf(Vector<double> move) => inner.EndlessPartOf(move);
 
-        public IEnumerable<LeastSquares> NewtonStepAt(Vector<double> lines)
+        public IEnumerable<LeastSquares> LeastSquaresAt(Vector<double> lines)
         {
-            var (rows, target) = Assert.Single(inner.NewtonStepAt(lines));
+            var (rows, target) = Assert.Single(inner.LeastSquaresAt(lines));
             for (var from = 0; from < rows.Rows; from += size)
             {
                 var first = from;

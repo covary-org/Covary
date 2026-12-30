@@ -37,7 +37,7 @@ internal sealed class MaximumLikelihood
         for (var step = 0; step < 100; step++)
         {
             var lines = likelihood.LinesAt(coefficients);
-            var newton = NewtonStepAt(coefficients, lines);
+            var newton = PenalizedLeastSquaresAt(coefficients, lines);
             if (Qr<double>.TryFactorize(newton.Rows, out _) is not { } qr) break;
 
             var move = qr.SolveOnce(newton.Target);
@@ -48,7 +48,7 @@ internal sealed class MaximumLikelihood
             {
                 // the standard errors need the second derivative at the answer, and not that of one step before it
                 var answer = coefficients + move;
-                var atAnswer = NewtonStepAt(answer, likelihood.LinesAt(answer));
+                var atAnswer = PenalizedLeastSquaresAt(answer, likelihood.LinesAt(answer));
                 if (Qr<double>.TryFactorize(atAnswer.Rows, out _) is not { } qrAtAnswer) break;
 
                 return new MaximumLikelihood(answer, qrAtAnswer);
@@ -83,10 +83,10 @@ internal sealed class MaximumLikelihood
             "No answer was found. Two inputs may be almost equal, or one value very far from the others" +
             (penalty is null ? "" : ", or the penalty too small to hold the slopes"));
 
-        LeastSquares NewtonStepAt(Vector<double> at, Vector<double> lines)
+        LeastSquares PenalizedLeastSquaresAt(Vector<double> at, Vector<double> lines)
         {
             // a move m makes the penalty |P * (b + m)|^2 / 2, so its rows are P, and their target is -P * b
-            var blocks = likelihood.NewtonStepAt(lines);
+            var blocks = likelihood.LeastSquaresAt(lines);
             if (penalty is not null) blocks = blocks.Append(new LeastSquares(penalty, -(penalty * at)));
 
             return blocks.Aggregate((sofar, block) => sofar.And(block));

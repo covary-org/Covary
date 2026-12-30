@@ -55,7 +55,7 @@ internal sealed class LineLikelihood<T> : ILikelihood
     public double[] LogLikelihoods(Vector<double> lines) =>
         [.. _y.Select((value, i) => _logLikelihood(lines[i], value))];
 
-    public IEnumerable<LeastSquares> NewtonStepAt(Vector<double> lines)
+    public IEnumerable<LeastSquares> LeastSquaresAt(Vector<double> lines)
     {
         // if the line at a point moves by m, the log likelihood there grows by about
         //   residual * m - weight * m^2 / 2 = -weight / 2 * (residual / weight - m)^2 + a constant

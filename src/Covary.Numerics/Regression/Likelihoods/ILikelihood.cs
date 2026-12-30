@@ -22,7 +22,7 @@ internal interface ILikelihood
     /// likelihood by about $(\lVert t \rVert^2 - \lVert Am - t \rVert^2) / 2$, for the rows A and the target t. A
     /// large A can come as several blocks of rows.
     /// </summary>
-    IEnumerable<LeastSquares> NewtonStepAt(Vector<double> lines);
+    IEnumerable<LeastSquares> LeastSquaresAt(Vector<double> lines);
 
     /// <summary>
     /// The part of a move that makes the data more likely each time it is repeated, for ever, or null. If there is one,
