@@ -245,7 +245,7 @@ internal sealed class CoxLikelihood : ILikelihood
 
     /// <summary>
     /// The inputs of the subject at risk whose line rises most, less those of one who has the event and rises less, for
-    /// how far a move takes each line. Two subjects can be almost equal, so the rise is measured by what they differ in.
+    /// how far a move takes each line. Two subjects can be almost equal, so the rise is measured by where they differ.
     /// </summary>
     private IEnumerable<Vector<double>> RisesAboveAnEvent(Vector<double> moves)
     {

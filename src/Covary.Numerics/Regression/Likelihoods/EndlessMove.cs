@@ -12,7 +12,9 @@ internal static class EndlessMove
     /// <summary>What is left of a move once all that goes the wrong way is taken out, or null if nothing is.</summary>
     /// <param name="move">Newton's move, for inputs that are all of about one size.</param>
     /// <param name="linesAt">How far a move takes each line.</param>
-    /// <param name="wrongRowsAt">The rows that go the wrong way, however little, for how far a move takes each line.</param>
+    /// <param name="wrongRowsAt">
+    /// The rows that go the wrong way, however little, for how far a move takes each line.
+    /// </param>
     public static Vector<double>? PartOf(
         Vector<double> move,
         Func<Vector<double>, Vector<double>> linesAt,
