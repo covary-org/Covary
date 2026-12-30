@@ -88,6 +88,18 @@ public class MaximumLikelihoodTests
     }
 
     [Fact]
+    public void TryFit_WhenAWholeStepCostsMorePenaltyThanItGains_FindsTheAnswer()
+    {
+        // here a step on the way makes the answers more likely, but not by as much as its slopes cost. Without a look
+        // at the penalty the search goes back and forth. Expected values from mpmath, with 40 digits
+        var rows = Matrix<double>.From([[1, -6, 6], [1, 0, 2], [1, -8, 10], [1, 5, -9]]);
+
+        var fit = Fit(YesOrNo(rows, [true, false, false, false]), Matrix<double>.From([[0, 1, 0], [0, 0, 1]]), 3);
+
+        AssertClose([-1.98959648317262, -0.48985718443184, -0.22026247307031], fit.Coefficients, Tolerance);
+    }
+
+    [Fact]
     public void TryFit_WhenThePenaltyIsHuge_LeavesTheConstantAlone()
     {
         // no slope is left, and 3 of 4 say yes
