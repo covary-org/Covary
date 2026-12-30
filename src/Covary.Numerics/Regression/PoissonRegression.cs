@@ -1,4 +1,4 @@
-using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using Covary.Numerics.Distributions;
 using Covary.Numerics.HypothesisTests;
 using Covary.Numerics.LinearAlgebra;
@@ -109,16 +109,18 @@ public sealed class PoissonRegression
     /// <param name="x">Where each row was measured.</param>
     /// <param name="y">The count of a single point of each row, in the same order as x.</param>
     /// <param name="exposures">
-    /// Null, or the time, the distance or the number of people behind the count of a single point.
+    /// The time, the distance or the number of people behind the count of a single point. Leave it out, or pass null,
+    /// if they are all 1.
     /// </param>
     /// <param name="repeats">
-    /// How often each row was seen, with this count. A row with 0 is left out, and may hold anything. Null is once
-    /// each.
+    /// How often each row was seen, with this count. A row with 0 is left out, and may hold anything.
     /// </param>
     /// <inheritdoc cref="Fit(Matrix{double}, ReadOnlySpan{int})" path="/exception" />
-    [OverloadResolutionPriority(-1)] // so that an array of exposures goes to the overload above, as a span does
     public static PoissonRegression Fit(
-        ReadOnlySpan<double> x, ReadOnlySpan<int> y, double[]? exposures = null, int[]? repeats = null)
+        ReadOnlySpan<double> x,
+        ReadOnlySpan<int> y,
+        [Optional] double[]? exposures, // C# allows no "= null" before repeats, which every call must have
+        ReadOnlySpan<int> repeats)
     {
         CheckFinite(Blank(x, repeats, 0), nameof(x));
 
@@ -145,21 +147,16 @@ public sealed class PoissonRegression
     /// <inheritdoc cref="Fit(ReadOnlySpan{double}, ReadOnlySpan{int}, ReadOnlySpan{double})" path="/param" />
     /// <inheritdoc cref="Fit(Matrix{double}, ReadOnlySpan{int})" path="/exception" />
     public static PoissonRegression Fit(Matrix<double> x, ReadOnlySpan<int> y, ReadOnlySpan<double> exposures) =>
-        FitTable(x, y, exposures, AllOnce(y.Length));
+        Fit(x, y, exposures.ToArray(), SeenOnce(y.Length));
 
     /// <summary>
     /// Fits several inputs at once to a table that was already counted, where a row stands for several equal points
     /// (frequency weights). Every answer is that of the rows written out.
     /// </summary>
-    /// <inheritdoc cref="Fit(ReadOnlySpan{double}, ReadOnlySpan{int}, double[], int[])" path="/param" />
+    /// <inheritdoc cref="Fit(ReadOnlySpan{double}, ReadOnlySpan{int}, double[], ReadOnlySpan{int})" path="/param" />
     /// <inheritdoc cref="Fit(Matrix{double}, ReadOnlySpan{int})" path="/exception" />
-    [OverloadResolutionPriority(-1)]
     public static PoissonRegression Fit(
-        Matrix<double> x, ReadOnlySpan<int> y, double[]? exposures = null, int[]? repeats = null) =>
-        FitTable(x, y, exposures ?? AllOne(y.Length), repeats ?? AllOnce(y.Length));
-
-    private static PoissonRegression FitTable(
-        Matrix<double> x, ReadOnlySpan<int> y, ReadOnlySpan<double> exposures, ReadOnlySpan<int> repeats)
+        Matrix<double> x, ReadOnlySpan<int> y, [Optional] double[]? exposures, ReadOnlySpan<int> repeats)
     {
         CheckSameCount(x, y);
         var points = CountPoints(repeats, y.Length);
@@ -167,7 +164,17 @@ public sealed class PoissonRegression
             throw new ArgumentException(
                 $"At least {x.Columns + 2} points are required, but there are {points}. With fewer, the curve passes " +
                 "through all of them, and nothing is left to estimate the noise from", nameof(x));
-        var seen = RowsSeen(repeats);
+        var seen = SeenRows(x, y, exposures ?? AllOne(y.Length), repeats);
+
+        return FitRows(seen.X, seen.Y);
+    }
+
+    /// <summary>The rows of a table that were seen, once all of it is checked.</summary>
+    private static (Matrix<double> X, (int Count, double Exposure, int Repeats)[] Y) SeenRows(
+        Matrix<double> x, ReadOnlySpan<int> y, ReadOnlySpan<double> exposures, ReadOnlySpan<int> repeats)
+    {
+        // the checks look at the whole table, so that they name a row by the number that the caller knows
+        var seen = NumbersOfSeen(repeats);
         CheckFinite(Blank(x, seen), nameof(x));
         CheckNotNegative(Blank(y, repeats, 0), nameof(y));
         if (exposures.Length != y.Length)
@@ -183,10 +190,10 @@ public sealed class PoissonRegression
         if (values.All(value => value.Count == 0))
             throw new ArgumentException("y is 0 at every point, but needs at least one count above 0", nameof(y));
 
-        return FitRows(Pick(x, seen), values);
+        return (Pick(x, seen), values);
     }
 
-    /// <summary>The fit to rows that were each seen at least once.</summary>
+    /// <summary>The fit to rows that are already checked, and that were each seen at least once.</summary>
     private static PoissonRegression FitRows(Matrix<double> x, (int Count, double Exposure, int Repeats)[] values)
     {
         CheckIndependent(x);

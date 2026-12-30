@@ -1356,10 +1356,8 @@ namespace Covary.Numerics.Regression
         public static Covary.Numerics.Regression.LinearRegression Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y) { }
         public static Covary.Numerics.Regression.LinearRegression Fit(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<double> y, System.ReadOnlySpan<double> standardErrors) { }
         public static Covary.Numerics.Regression.LinearRegression Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y, System.ReadOnlySpan<double> standardErrors) { }
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(-1)]
-        public static Covary.Numerics.Regression.LinearRegression Fit(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<double> y, double[]? standardErrors = null, int[]? repeats = null) { }
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(-1)]
-        public static Covary.Numerics.Regression.LinearRegression Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y, double[]? standardErrors = null, int[]? repeats = null) { }
+        public static Covary.Numerics.Regression.LinearRegression Fit(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<double> y, double[]? standardErrors, System.ReadOnlySpan<int> repeats) { }
+        public static Covary.Numerics.Regression.LinearRegression Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y, double[]? standardErrors, System.ReadOnlySpan<int> repeats) { }
     }
     public sealed class LogisticRegression
     {
@@ -1439,10 +1437,8 @@ namespace Covary.Numerics.Regression
         public static Covary.Numerics.Regression.PoissonRegression Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<int> y) { }
         public static Covary.Numerics.Regression.PoissonRegression Fit(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<int> y, System.ReadOnlySpan<double> exposures) { }
         public static Covary.Numerics.Regression.PoissonRegression Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<int> y, System.ReadOnlySpan<double> exposures) { }
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(-1)]
-        public static Covary.Numerics.Regression.PoissonRegression Fit(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<int> y, double[]? exposures = null, int[]? repeats = null) { }
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(-1)]
-        public static Covary.Numerics.Regression.PoissonRegression Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<int> y, double[]? exposures = null, int[]? repeats = null) { }
+        public static Covary.Numerics.Regression.PoissonRegression Fit(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<int> y, double[]? exposures, System.ReadOnlySpan<int> repeats) { }
+        public static Covary.Numerics.Regression.PoissonRegression Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<int> y, double[]? exposures, System.ReadOnlySpan<int> repeats) { }
     }
 }
 namespace Covary.Numerics.Sampling

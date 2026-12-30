@@ -1,4 +1,4 @@
-using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using Covary.Numerics.Distributions;
 using Covary.Numerics.HypothesisTests;
 using Covary.Numerics.LinearAlgebra;
@@ -38,14 +38,14 @@ public sealed class LinearRegression
     private readonly double _meanY;
     private readonly Vector<double> _slopes;
 
-    // the inputs, measured from their means. Each point is divided by its error, which is 1 unless one was given
-    private readonly Matrix<double> _centeredX;
-    private readonly Qr<double> _qr;
+    // the standard error of a point, which is 1 unless one was given, and how many points each row stands for
     private readonly Vector<double> _errors;
+    private readonly int[] _repeats;
     private readonly double _sumOfWeights;
 
-    // a row that was seen 4 times is one point above, with half the error of each of the 4
-    private readonly int[] _repeats;
+    // the inputs, measured from their means. Each row is divided by its error, and times the root of its repeats
+    private readonly Matrix<double> _centeredX;
+    private readonly Qr<double> _qr;
 
     private LinearRegression(
         Vector<double> meanX,
@@ -54,6 +54,7 @@ public sealed class LinearRegression
         Qr<double> qr,
         Vector<double> slopes,
         Vector<double> scaledResiduals,
+        Vector<double> residuals,
         Vector<double> errors,
         int[] repeats,
         double rSquared)
@@ -64,9 +65,9 @@ public sealed class LinearRegression
         _qr = qr;
         _errors = errors;
         _repeats = repeats;
-        _sumOfWeights = errors.AsSpan().ToArray().Sum(error => 1 / (error * error));
+        _sumOfWeights = repeats.Select((times, i) => times / (errors[i] * errors[i])).Sum();
         Slopes = slopes;
-        Residuals = scaledResiduals.PointwiseMultiply(errors);
+        Residuals = residuals;
         RSquared = rSquared;
 
         // use these from now on, because the caller may change Slopes and Residuals
@@ -90,7 +91,7 @@ public sealed class LinearRegression
     /// They add up to 0. If you passed standardErrors they need not, and to look for a pattern, divide each by its
     /// error. If you passed repeats, there is one for each row, however often it was seen.
     /// </remarks>
-    public Vector<double> Residuals { get; private set; }
+    public Vector<double> Residuals { get; }
 
     /// <summary>The number of points, less one for each slope and one for the intercept.</summary>
     public int DegreesOfFreedom => _repeats.Sum() - Slopes.Length - 1;
@@ -145,14 +146,16 @@ public sealed class LinearRegression
     /// </summary>
     /// <param name="x">Where each row was measured.</param>
     /// <param name="y">What was measured there, in the same order as x.</param>
-    /// <param name="standardErrors">Null, or the standard error of each y, as it was for one of its points.</param>
-    /// <param name="repeats">
-    /// How often each row was seen. A row with 0 is left out, and may hold anything. Null is once each.
+    /// <param name="standardErrors">
+    /// The standard error of a single point of each row. Leave it out, or pass null, if they are all the same.
     /// </param>
+    /// <param name="repeats">How often each row was seen. A row with 0 is left out, and may hold anything.</param>
     /// <inheritdoc cref="Fit(Matrix{double}, ReadOnlySpan{double})" path="/exception" />
-    [OverloadResolutionPriority(-1)] // so that an array of errors goes to the overload above, as a span does
     public static LinearRegression Fit(
-        ReadOnlySpan<double> x, ReadOnlySpan<double> y, double[]? standardErrors = null, int[]? repeats = null)
+        ReadOnlySpan<double> x,
+        ReadOnlySpan<double> y,
+        [Optional] double[]? standardErrors, // C# allows no "= null" before repeats, which every call must have
+        ReadOnlySpan<int> repeats)
     {
         CheckFinite(Blank(x, repeats, 0), nameof(x));
 
@@ -177,21 +180,16 @@ public sealed class LinearRegression
     /// <inheritdoc cref="Fit(Matrix{double}, ReadOnlySpan{double})" path="/exception" />
     public static LinearRegression Fit(
         Matrix<double> x, ReadOnlySpan<double> y, ReadOnlySpan<double> standardErrors) =>
-        FitTable(x, y, standardErrors, AllOnce(y.Length));
+        Fit(x, y, standardErrors.ToArray(), SeenOnce(y.Length));
 
     /// <summary>
     /// Fits several inputs at once to a table that was already counted, where a row stands for several equal points
     /// (frequency weights). Every answer is that of the rows written out.
     /// </summary>
-    /// <inheritdoc cref="Fit(ReadOnlySpan{double}, ReadOnlySpan{double}, double[], int[])" path="/param" />
+    /// <inheritdoc cref="Fit(ReadOnlySpan{double}, ReadOnlySpan{double}, double[], ReadOnlySpan{int})" path="/param" />
     /// <inheritdoc cref="Fit(Matrix{double}, ReadOnlySpan{double})" path="/exception" />
-    [OverloadResolutionPriority(-1)]
     public static LinearRegression Fit(
-        Matrix<double> x, ReadOnlySpan<double> y, double[]? standardErrors = null, int[]? repeats = null) =>
-        FitTable(x, y, standardErrors ?? AllOne(y.Length), repeats ?? AllOnce(y.Length));
-
-    private static LinearRegression FitTable(
-        Matrix<double> x, ReadOnlySpan<double> y, ReadOnlySpan<double> standardErrors, ReadOnlySpan<int> repeats)
+        Matrix<double> x, ReadOnlySpan<double> y, [Optional] double[]? standardErrors, ReadOnlySpan<int> repeats)
     {
         CheckSameCount(x, y);
         var points = CountPoints(repeats, y.Length);
@@ -199,46 +197,24 @@ public sealed class LinearRegression
             throw new ArgumentException(
                 $"At least {x.Columns + 2} points are required, but there are {points}. With fewer, the line passes " +
                 "through all of them, and nothing is left to estimate the noise from", nameof(x));
-        var seen = RowsSeen(repeats);
-        CheckFinite(Blank(x, seen), nameof(x));
-        CheckFinite(Blank(y, repeats, 0), nameof(y));
-        CheckStandardErrors(Blank(standardErrors, repeats, 1), y);
-
-        var fit = FitRows(Pick(x, seen), Pick(y, seen), Pick(standardErrors, seen), Pick(repeats, seen));
-        if (seen.Length == y.Length) return fit;
-
-        // one residual for each row of the caller, also for those that were not seen
-        var residuals = new Vector<double>(y.Length);
-        for (var k = 0; k < seen.Length; k++) residuals[seen[k]] = fit.Residuals[k];
-        for (var i = 0; i < y.Length; i++)
-        {
-            if (repeats[i] == 0) residuals[i] = y[i] - fit.LineAt(Vector<double>.From(x.Row(i)) - fit._meanX);
-        }
-
-        fit.Residuals = residuals;
-        return fit;
-    }
-
-    /// <summary>The fit to rows that were each seen at least once.</summary>
-    private static LinearRegression FitRows(Matrix<double> x, double[] y, double[] standardErrors, int[] repeats)
-    {
-        CheckIndependent(x);
+        var seen = SeenRows(x, y, standardErrors ?? AllOne(y.Length), repeats);
+        CheckIndependent(seen.X);
 
         // with twice the error, a miss of 2 is no worse than a miss of 1. So make sum_i((miss_i / error_i)^2) as small
         // as possible: divide each point by its error, and it is plain least squares
         // a point then counts 1 / error^2 times. Without errors of their own, they are all 1 and change nothing
         // a row that was seen 4 times counts 4 times as much, which is what half the error does
-        var errors = Vector<double>.Create(y.Length, i => standardErrors[i] / Math.Sqrt(repeats[i]));
+        var errors = Vector<double>.Create(seen.Y.Length, i => seen.Errors[i] / Math.Sqrt(seen.Repeats[i]));
 
         // the closest line passes through the mean of the points: if it did not, the residuals would have a mean other
         // than 0, and moving the line by that mean would bring it closer
         // so measure x and y from their means, which leaves only the slopes to find. It also keeps the digits of a
         // large x, such as a timestamp
-        var meanX = Vector<double>.Create(x.Columns, j => WeightedMean(x.Column(j), errors));
-        var values = Vector<double>.From(y);
-        var meanY = WeightedMean(values, errors);
-        var centeredX = Matrix<double>.Create(x.Rows, x.Columns, (i, j) => (x[i, j] - meanX[j]) / errors[i]);
-        var centeredY = Vector<double>.Create(y.Length, i => (values[i] - meanY) / errors[i]);
+        var meanX = Vector<double>.Create(x.Columns, j => WeightedMean(seen.X.Column(j), errors));
+        var meanY = WeightedMean(seen.Y, errors);
+        var centeredX = Matrix<double>.Create(
+            seen.X.Rows, x.Columns, (i, j) => (seen.X[i, j] - meanX[j]) / errors[i]);
+        var centeredY = Vector<double>.Create(errors.Length, i => (seen.Y[i] - meanY) / errors[i]);
 
         // for (0, 1), (1, 2), (2, 6) the means are 1 and 3, so x becomes -1, 0, 1 and y becomes -2, -1, 3
         // the slope is (2 + 0 + 3) / (1 + 0 + 1) = 2.5, and the residuals are 0.5, -1, 0.5
@@ -250,18 +226,48 @@ public sealed class LinearRegression
         // is not 0, and it says how far to move the line back
         var shift = WeightedMean(scaledResiduals.PointwiseMultiply(errors), errors);
         meanY += shift;
-        scaledResiduals = Vector<double>.Create(y.Length, i => scaledResiduals[i] - shift / errors[i]);
+        scaledResiduals = Vector<double>.Create(errors.Length, i => scaledResiduals[i] - shift / errors[i]);
 
-        // one row is one value of y, however often it was seen
-        var spreadOfY = y.Length == 1 ? 0 : y.SampleStandardDeviation();
+        // one for each row of the table, also for one that was not seen and had no say
+        var residuals = new Vector<double>(y.Length);
+        var k = 0;
+        for (var i = 0; i < y.Length; i++)
+        {
+            if (repeats[i] == 0)
+            {
+                residuals[i] = y[i] - (meanY + slopes.Dot(Vector<double>.From(x.Row(i)) - meanX));
+                continue;
+            }
+
+            residuals[i] = scaledResiduals[k] * errors[k];
+            k++;
+        }
 
         // R^2 = 1 - sum(residual^2) / sum((y - mean)^2). Here it is 1 - 1.5 / 14 = 0.89
         // a flat line through the mean gives 0, and the closest line is never worse than that, except by rounding
-        var rSquared = Rounding.IsOnlyRounding(spreadOfY, meanY)
+        var rSquared = Rounding.IsOnlyRounding(MeanAndDeviation(seen.Y, seen.Repeats).Deviation, meanY)
             ? double.NaN
             : Math.Max(1 - scaledResiduals.SquaredNorm / centeredY.SquaredNorm, 0);
 
-        return new LinearRegression(meanX, meanY, centeredX, qr, slopes, scaledResiduals, errors, repeats, rSquared);
+        return new LinearRegression(
+            meanX, meanY, centeredX, qr, slopes, scaledResiduals, residuals, seen.Errors, seen.Repeats, rSquared);
+    }
+
+    /// <summary>The rows of a table that were seen, once all of it is checked.</summary>
+    private static (Matrix<double> X, Vector<double> Y, Vector<double> Errors, int[] Repeats) SeenRows(
+        Matrix<double> x, ReadOnlySpan<double> y, ReadOnlySpan<double> standardErrors, ReadOnlySpan<int> repeats)
+    {
+        // the checks look at the whole table, so that they name a row by the number that the caller knows
+        var seen = NumbersOfSeen(repeats);
+        CheckFinite(Blank(x, seen), nameof(x));
+        CheckFinite(Blank(y, repeats, 0), nameof(y));
+        CheckStandardErrors(Blank(standardErrors, repeats, 1), y);
+
+        return (
+            Pick(x, seen),
+            Vector<double>.From(Pick(y, seen)),
+            Vector<double>.From(Pick(standardErrors, seen)),
+            Pick(repeats, seen));
     }
 
     /// <summary>The value of the line at x.</summary>
@@ -270,7 +276,7 @@ public sealed class LinearRegression
 
     /// <summary>The value of the line at one point, which has a value for each input.</summary>
     /// <inheritdoc cref="Predict(double)" path="/remarks" />
-    public double Predict(ReadOnlySpan<double> x) => LineAt(FromMean(x));
+    public double Predict(ReadOnlySpan<double> x) => _meanY + _slopes.Dot(FromMean(x));
 
     // ----- how sure we are of the line ------
 
@@ -425,7 +431,7 @@ public sealed class LinearRegression
 
         // the new y misses for two reasons that are independent, so their variances add:
         // its own noise, s^2 * error^2, and the error of the line, s^2 * leverage
-        var error = OfNewPoint(Vector<double>.Create(_errors.Length, ErrorOfOne));
+        var error = OfNewPoint(_errors);
         var deviation = ResidualStandardDeviation * Math.Sqrt(error * error + LeverageAt(x));
         CheckNoise();
 
@@ -448,26 +454,21 @@ public sealed class LinearRegression
     private void CheckNoise()
     {
         // compare each point with its own noise: a line held at (0, 0) by a tiny error still misses the others
+        // a row that was seen 4 times is twice as long in _centeredX, but its points do not round more
         // the line at a point adds up mean_y and a term for each input. Each brings the rounding of its own size, also
         // where they cancel: 1000.1 - 1000.1 is 0, but not without error
         var isExact = Enumerable.Range(0, _errors.Length).Any(i =>
         {
-            var terms = Enumerable.Range(0, _slopes.Length)
-                .Sum(j => Math.Abs(_slopes[j] * _centeredX[i, j] * _errors[i]));
+            var terms = Enumerable.Range(0, _slopes.Length).Sum(j => Math.Abs(_slopes[j] * _centeredX[i, j]));
 
-            return Rounding.IsOnlyRounding(ResidualStandardDeviation, (Math.Abs(_meanY) + terms) / ErrorOfOne(i));
+            return Rounding.IsOnlyRounding(
+                ResidualStandardDeviation, Math.Abs(_meanY) / _errors[i] + terms / Math.Sqrt(_repeats[i]));
         });
 
         if (isExact)
             throw new CalculationException(
                 "The line passes through every point, to within rounding, so there is no noise to compare with");
     }
-
-    /// <summary>The error of each of the points that a row stands for.</summary>
-    private double ErrorOfOne(int row) => _errors[row] * Math.Sqrt(_repeats[row]);
-
-    /// <summary>The value of the line at a place that is measured from the means of the inputs.</summary>
-    private double LineAt(Vector<double> fromMean) => _meanY + _slopes.Dot(fromMean);
 
     private Vector<double> FromMean(ReadOnlySpan<double> x)
     {

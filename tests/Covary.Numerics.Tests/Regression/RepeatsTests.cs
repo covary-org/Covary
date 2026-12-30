@@ -323,6 +323,47 @@ public class RepeatsTests
         Assert.StartsWith("standardErrors[3] is 0", error.Message);
     }
 
+    // ----- where many repeats could hide a check ------
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(100)]
+    [InlineData(1_000_000)]
+    [InlineData(700_000_000)]
+    public void TestSlope_WhenThePointsAreAlmostOnALine_ComparesTheNoiseWithOnePoint(int times)
+    {
+        // (2, 3 + d) is above the line through (0, 1) and (1, 2). The misses are d / 6, -d / 3 and d / 6, so their
+        // squares add up to d^2 / 6 for each time. This d is 1.1e-13, and rounding is about 1e-15 of y
+        var d = Math.Pow(2, -43);
+        var fit = LinearRegression.Fit([0, 1, 2], [1, 2, 3 + d], repeats: [times, times, times]);
+
+        // the squares of x from its mean add up to 2 * times
+        var standardError = Math.Sqrt(d * d / 6 / (3.0 * times - 2) / 2);
+        Assert.Equal(1, fit.TestSlope(0).Statistic * standardError, 0.02);
+
+        var exact = LinearRegression.Fit([0, 1, 2], [1, 2, 3], repeats: [times, times, times]);
+        Assert.Throws<CalculationException>(() => exact.TestSlope(0));
+    }
+
+    [Theory]
+    [InlineData(1, 1e-6)]
+    [InlineData(1, 1)]
+    [InlineData(1, 1e6)]
+    [InlineData(1_000_000, 1)]
+    [InlineData(2_000_000_000, 1)]
+    public void RSquared_WhenYDoesNotVaryAmongThePoints_IsNaN(int times, double unit)
+    {
+        // y differs in one point by d = 4e-15 of it, and the variance of the points is d^2 / 4 for (0, 0, 0, d). Beside
+        // a million points like the first, it is d^2 / a million, and then y varies by less than rounding
+        var y = unit * (1 + Math.Pow(2, -48));
+        var fit = LinearRegression.Fit([0, 1, 2, 3], [unit, unit, unit, y], repeats: [times, 1, 1, 1]);
+
+        Assert.Equal(times > 1, double.IsNaN(fit.RSquared));
+
+        fit = LinearRegression.Fit([0, 1, 2, 3], [unit, unit, unit, unit], repeats: [times, 1, 1, 1]);
+        Assert.Equal(double.NaN, fit.RSquared);
+    }
+
     // ----- repeats that cannot be ------
 
     [Theory]

@@ -9,7 +9,7 @@ namespace Covary.Numerics.Regression;
 internal static class Repeats
 {
     /// <summary>Rows that were each seen once.</summary>
-    public static int[] AllOnce(int count) => Enumerable.Repeat(1, count).ToArray();
+    public static int[] SeenOnce(int count) => Enumerable.Repeat(1, count).ToArray();
 
     /// <summary>How many points there are, once the repeats are checked. The name is that of the parameter.</summary>
     public static int CountPoints(ReadOnlySpan<int> repeats, int rows)
@@ -38,7 +38,7 @@ internal static class Repeats
     }
 
     /// <summary>The numbers of the rows that were seen.</summary>
-    public static int[] RowsSeen(ReadOnlySpan<int> repeats)
+    public static int[] NumbersOfSeen(ReadOnlySpan<int> repeats)
     {
         var seen = new List<int>(repeats.Length);
         for (var i = 0; i < repeats.Length; i++)
@@ -86,5 +86,16 @@ internal static class Repeats
         for (var i = 0; i < seen.Length; i++) picked[i] = values[seen[i]];
 
         return picked;
+    }
+    /// <summary>The mean and the sample standard deviation of the points, which is 0 for a single one.</summary>
+    public static (double Mean, double Deviation) MeanAndDeviation(Vector<double> values, int[] repeats)
+    {
+        // measured from the first value, equal ones are exactly 0, and timestamps keep their digits
+        var above = values.AsSpan().ToArray().Select(value => value - values[0]).ToArray();
+        var points = repeats.Sum();
+        var mean = above.Zip(repeats, (value, times) => times * value).Sum() / points;
+        var squares = above.Zip(repeats, (value, times) => times * (value - mean) * (value - mean)).Sum();
+
+        return (values[0] + mean, points == 1 ? 0 : Math.Sqrt(squares / (points - 1)));
     }
 }

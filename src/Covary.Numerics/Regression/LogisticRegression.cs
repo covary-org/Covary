@@ -86,7 +86,7 @@ public sealed class LogisticRegression
     /// linear combination of the others, to within about 1e-14 of its size. Or the search does not end, which can
     /// happen if two inputs are equal to within about 1e-12 of their spread, or one point is very far from the others.
     /// </exception>
-    public static LogisticRegression Fit(Matrix<double> x, ReadOnlySpan<bool> y) => Fit(x, y, AllOnce(y.Length));
+    public static LogisticRegression Fit(Matrix<double> x, ReadOnlySpan<bool> y) => Fit(x, y, SeenOnce(y.Length));
 
     /// <summary>
     /// Fits several inputs at once to a table that was already counted, where a row stands for several equal points
@@ -102,7 +102,17 @@ public sealed class LogisticRegression
             throw new ArgumentException(
                 $"At least {x.Columns + 2} points are required, but there are {points}. With fewer, some curve " +
                 "separates true from false whatever y is", nameof(x));
-        var seen = RowsSeen(repeats);
+        var seen = SeenRows(x, y, repeats);
+
+        return FitRows(seen.X, seen.Y);
+    }
+
+    /// <summary>The rows of a table that were seen, once all of it is checked.</summary>
+    private static (Matrix<double> X, (bool IsTrue, int Repeats)[] Y) SeenRows(
+        Matrix<double> x, ReadOnlySpan<bool> y, ReadOnlySpan<int> repeats)
+    {
+        // the check looks at the whole table, so that it names a row by the number that the caller knows
+        var seen = NumbersOfSeen(repeats);
         CheckFinite(Blank(x, seen), nameof(x));
 
         (bool IsTrue, int Repeats)[] values = [.. Pick(y, seen).Zip(Pick(repeats, seen))];
@@ -110,10 +120,10 @@ public sealed class LogisticRegression
             throw new ArgumentException(
                 $"y is {values[0].IsTrue} at every point, but needs at least one true and one false", nameof(y));
 
-        return FitRows(Pick(x, seen), values);
+        return (Pick(x, seen), values);
     }
 
-    /// <summary>The fit to rows that were each seen at least once.</summary>
+    /// <summary>The fit to rows that are already checked, and that were each seen at least once.</summary>
     private static LogisticRegression FitRows(Matrix<double> x, (bool IsTrue, int Repeats)[] values)
     {
         CheckIndependent(x);
