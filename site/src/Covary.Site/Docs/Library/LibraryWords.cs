@@ -65,12 +65,12 @@ public static class LibraryWords
     // types that a reader meets through another one, so the page names them after the rest
     private static readonly HashSet<string> Helpers =
     [
-        "CalculationException", "ConstantMean", "CsvRow", "Draws", "Evaluation", "Goal", "HypothesisTestResult",
-        "IContinuousDistribution", "IGradientOptimizer", "IMeanFunction", "KaplanMeierStep", "LinearConstraint",
-        "LinearMean", "LinearSolution", "NonparametricTestResult", "OptimizationResult", "PlotColor", "Posterior",
-        "Prediction", "PValueMethod", "SmoothedState", "Spectrum", "StationaryKernel", "Suggestion", "SurvivalTime",
-        "TerminationReason", "TrainingResult", "TrainingStart", "Trajectory", "Trial", "Variable", "VariableCholesky",
-        "VariableMatrix", "VariableVector", "Window", "ZeroMean",
+        "CalculationException", "CalibrationGroup", "ConstantMean", "CsvRow", "Draws", "Evaluation", "Goal",
+        "HypothesisTestResult", "IContinuousDistribution", "IGradientOptimizer", "IMeanFunction", "KaplanMeierStep",
+        "LinearConstraint", "LinearMean", "LinearSolution", "NonparametricTestResult", "OptimizationResult",
+        "PlotColor", "Posterior", "Prediction", "PValueMethod", "RocPoint", "SmoothedState", "Spectrum",
+        "StationaryKernel", "Suggestion", "SurvivalTime", "TerminationReason", "TrainingResult", "TrainingStart",
+        "Trajectory", "Trial", "Variable", "VariableCholesky", "VariableMatrix", "VariableVector", "Window", "ZeroMean",
     ];
 
     /// <summary>The command that adds a package to a project. The last word lets it find a preview.</summary>
