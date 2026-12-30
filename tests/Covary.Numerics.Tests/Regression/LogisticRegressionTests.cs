@@ -329,6 +329,21 @@ public class LogisticRegressionTests
     }
 
     [Fact]
+    public void Fit_WhenOnlyAFarPointCanMove_SaysSoHoweverFarItIs()
+    {
+        // a yes between two noes holds the line at all three, so only the last no can fall for ever
+        foreach (var far in new[] { 1, 1e3, 1e6, 1e9, 1e11 })
+        {
+            var x = Matrix<double>.From([[-2, 2], [0, 2], [-1, 2], [far, 0]]);
+
+            var error = Assert.Throws<CalculationException>(
+                () => LogisticRegression.Fit(x, [false, false, true, false]));
+
+            Assert.Contains("separates true from false", error.Message);
+        }
+    }
+
+    [Fact]
     public void Fit_WhenRoundingHidesTheAnswer_DoesNotSpeakOfSeparation()
     {
         // next to 1e10, the other points are one point

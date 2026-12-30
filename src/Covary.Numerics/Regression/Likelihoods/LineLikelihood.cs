@@ -121,7 +121,8 @@ internal sealed class LineLikelihood<T> : ILikelihood
 
         return null;
 
-        // twice, because what the first time leaves can be small beside its rounding.
+        // twice, because what the first time leaves can be small beside its rounding. The directions would then not be
+        // orthonormal, and the rounds might not end
         Vector<double> TakeOut(Vector<double> from) => takenOut.Concat(takenOut)
             .Aggregate(from, (rest, direction) => rest - rest.Dot(direction) * direction);
     }
