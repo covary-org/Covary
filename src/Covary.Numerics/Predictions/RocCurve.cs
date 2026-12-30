@@ -64,9 +64,9 @@ public sealed class RocCurve
     /// yeses and 100 nos, A has to be from 0.1 to 0.9.
     /// </summary>
     /// <remarks>
-    /// If the AUC of the population is beyond that limit, the few samples that pass are those whose own AUC is far too
-    /// low, and the interval often is too. For 0.95 with 10 yeses and 100 nos, a 95% interval contains it in about 71%
-    /// of the samples that pass.
+    /// If the AUC of the population is well beyond that limit, the few samples that pass are those whose own AUC is far
+    /// too near 0.5, and the interval often is too. For normal scores, an AUC of 0.95, 10 yeses and 100 nos, a 95%
+    /// interval contains it in about 71% of the samples that pass.
     /// </remarks>
     /// <exception cref="CalculationException">The area is beyond that limit, or all scores are equal.</exception>
     public ConfidenceInterval ConfidenceIntervalForAuc(double confidence)
@@ -106,8 +106,8 @@ public sealed class RocCurve
     /// <remarks>
     /// Two scores of the same points are right and wrong together, so their difference is surer than their own
     /// intervals suggest. It does not hold for a model and the same one with an input more, fitted to these points.
-    /// With few yeses it is a little too narrow: for areas of 0.95 and 0.6, with 10 yeses and 1,000 nos, a 95% interval
-    /// contains the difference in about 91% of samples.
+    /// With few yeses or nos it is too narrow: for normal scores with areas of 0.95 and 0.6, 10 yeses and 1,000 nos, a
+    /// 95% interval contains the difference in about 91% of samples.
     /// </remarks>
     /// <exception cref="CalculationException">
     /// Both areas are beyond that limit. Or the two shares of pairs won differ by as much for every yes, and for every
