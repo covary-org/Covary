@@ -1324,6 +1324,23 @@ namespace Covary.Numerics.Regression
         public static Covary.Numerics.Regression.BayesianLinearRegression Fit(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<double> y, System.ReadOnlySpan<Covary.Numerics.Distributions.Normal> slopes) { }
         public static Covary.Numerics.Regression.BayesianLinearRegression Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y, Covary.Numerics.Distributions.Normal slope) { }
     }
+    public sealed class CoxRegression
+    {
+        public double LogLikelihood { get; }
+        public Covary.Numerics.LinearAlgebra.Vector<double> Slopes { get; }
+        public Covary.Numerics.Statistics.ConfidenceInterval ConfidenceIntervalForSlope(int input, double confidence) { }
+        public double HazardRatio(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> reference) { }
+        public double HazardRatio(double x, double reference) { }
+        public Covary.Numerics.Regression.SurvivalCurve Predict(System.ReadOnlySpan<double> x) { }
+        public Covary.Numerics.Regression.SurvivalCurve Predict(double x) { }
+        public double StandardErrorOfSlope(int input) { }
+        public Covary.Numerics.HypothesisTests.HypothesisTestResult<Covary.Numerics.Distributions.Normal> TestSlope(int input) { }
+        public Covary.Numerics.HypothesisTests.HypothesisTestResult<Covary.Numerics.Distributions.ChiSquared> TestSlopes(System.Range inputs) { }
+        public static Covary.Numerics.Regression.CoxRegression Fit(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<Covary.Numerics.Statistics.SurvivalTime> times) { }
+        public static Covary.Numerics.Regression.CoxRegression Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<Covary.Numerics.Statistics.SurvivalTime> times) { }
+        public static Covary.Numerics.Regression.CoxRegression Fit(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<Covary.Numerics.Statistics.SurvivalTime> times, System.ReadOnlySpan<int> repeats) { }
+        public static Covary.Numerics.Regression.CoxRegression Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<Covary.Numerics.Statistics.SurvivalTime> times, System.ReadOnlySpan<int> repeats) { }
+    }
     public static class CrossValidation
     {
         public static double[] Predict<T>(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<T> y, int folds, System.Random random, System.Func<Covary.Numerics.LinearAlgebra.Matrix<double>, T[], System.Func<System.ReadOnlySpan<double>, double>> fit) { }
@@ -1439,6 +1456,12 @@ namespace Covary.Numerics.Regression
         public static Covary.Numerics.Regression.PoissonRegression Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<int> y, System.ReadOnlySpan<double> exposures) { }
         public static Covary.Numerics.Regression.PoissonRegression Fit(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<int> y, double[]? exposures, System.ReadOnlySpan<int> repeats) { }
         public static Covary.Numerics.Regression.PoissonRegression Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<int> y, double[]? exposures, System.ReadOnlySpan<int> repeats) { }
+    }
+    public sealed class SurvivalCurve
+    {
+        public double LastTime { get; }
+        public double ProbabilityAbove(double time) { }
+        public double Quantile(double probability) { }
     }
 }
 namespace Covary.Numerics.Sampling

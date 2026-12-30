@@ -26,6 +26,7 @@ ConfidenceInterval = Confidence intervals
 ConjugateGradient = Conjugate gradient method
 Convolution = Convolution
 CosineTransform = Discrete cosine transform (DCT)
+CoxRegression = Cox proportional hazards model
 CrossCorrelation = Cross-correlation
 CrossValidation = Cross-validation
 Csv = Read a CSV file
