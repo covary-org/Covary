@@ -45,7 +45,7 @@ public sealed record GeneralizedPareto : IContinuousDistribution
     /// </param>
     /// <exception cref="CalculationException">
     /// The values do not vary from the threshold by more than rounding, about $10^{-15}$ of it, or have no most likely
-    /// shape between -1 and 10. The second happens to about 1 in 4 samples of 10 values.
+    /// shape between -1 and 10, or only a very flat one. That happens to about 1 in 4 samples of 10 values.
     /// </exception>
     public static GeneralizedPareto Fit(ReadOnlySpan<double> values, double threshold)
     {

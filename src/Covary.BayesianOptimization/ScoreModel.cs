@@ -33,11 +33,11 @@ internal sealed class ScoreModel
         // scaled scores have a mean of 0 and a variance of 1, which suits a zero mean and the settings above
         var scaling = Scaling.Fit(scores);
         var x = Matrix<double>.From(points);
-        var y = scaling.Apply(scores);
 
         // equal scores do not show how the score varies. Training would call it flat and certain, and stop exploring
-        // with a deviation of 1 they are at least 1 apart, unless Scaling saw only rounding and left them as they are
-        var isFlat = y.Max() - y.Min() < 1;
+        // Scaling leaves scores that differ only by rounding as they are, so make them equal
+        var isFlat = scores.SampleStandardDeviation() <= 1e-15 * Math.Abs(scaling.Offset);
+        var y = isFlat ? new double[scores.Length] : scaling.Apply(scores);
         var posterior = isFlat
             ? StartingModel(x.Columns, TypicalLengthScale).Fit(x, y)
             : FitTrained(x, y);

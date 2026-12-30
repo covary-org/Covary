@@ -1,6 +1,8 @@
 using Covary.Numerics.Calculus;
+using Covary.Numerics.Distributions;
 using Covary.Numerics.LinearAlgebra;
 using Covary.Numerics.Sampling;
+using Covary.Numerics.Statistics;
 using static Covary.Numerics.Tests.UnitSizes;
 
 namespace Covary.Numerics.Tests.Sampling;
@@ -35,6 +37,71 @@ public class NutsLimitsTests
                     Assert.StartsWith($"The gradient by p[{wrong}] is ", error.Message);
                 }
             }
+    }
+
+    [Fact]
+    public void Sample_WhenTheBulkIsBesideALimit_DrawsWhatIsLeftOfANormal()
+    {
+        // a normal cut off at some deviations from its middle, on either side. With f its density and F its share
+        // below, what is left above a has a mean of m = f(a) / (1 - F(a)), and a variance of 1 + a * m - m^2
+        // 4,000 draws are worth over 500, which is a standard error of 0.045 deviations. Allow 5
+        var normal = Normal.Standard;
+        var refused = 0;
+        foreach (var (unit, middle) in Units.Zip([0, 275 / 3.0, -1e6]))
+            foreach (var side in new[] { 1, -1 })
+                foreach (var cut in new[] { -0.6, 0, 1 })
+                    foreach (var seed in new[] { 1, 2 })
+                    {
+                        var limit = (middle + side * cut) * unit;
+                        var draws = Nuts.Sample(
+                            p =>
+                            {
+                                var z = p[0] / unit - middle;
+                                return new(-z * z / 2, [-z / unit]);
+                            },
+                            [limit + side * unit], [unit], new Random(seed),
+                            lower: [side > 0 ? limit : double.NegativeInfinity],
+                            upper: [side > 0 ? double.PositiveInfinity : limit],
+                            drawsPerChain: 1_000, warmUpPerChain: 1_000);
+
+                        var below = normal.CumulativeProbability(cut);
+                        var left = 1 - below;
+                        var mean = normal.Density(cut) / left;
+                        var deviation = Math.Sqrt(1 + cut * mean - mean * mean);
+                        var beside = (normal.CumulativeProbability(cut + 0.1) - below) / left;
+
+                        var z = draws.Values(p => side * (p[0] / unit - middle));
+                        var share = z.Count(x => x < cut + 0.1) / (double)z.Length;
+                        Assert.Equal(mean, z.Average(), 0.22 * deviation);
+                        Assert.Equal(deviation, z.SampleStandardDeviation(), 0.22 * deviation);
+                        Assert.Equal(beside, share, 5 * Math.Sqrt(beside * (1 - beside) / 500));
+
+                        try
+                        {
+                            draws.Mean(p => p[0]);
+                        }
+                        catch (CalculationException)
+                        {
+                            refused++;
+                        }
+                    }
+
+        Assert.Equal(0, refused);
+    }
+
+    [Fact]
+    public void Sample_WhenALimitIsNotZero_GivesTheDrawsOfTheSameDensityAboveZero()
+    {
+        // the temperature of a cold day in kelvin, and in degrees above 273.15
+        double[] Above(double limit, int seed) => Nuts.Sample(
+            p => new(-Math.Pow(p[0] - limit - 1.85, 2) / 18, [-(p[0] - limit - 1.85) / 9]),
+            [limit + 1.85], [3], new Random(seed), lower: [limit], drawsPerChain: 500).Values(p => p[0] - limit);
+
+        for (var seed = 1; seed <= 10; seed++)
+        {
+            var (kelvin, celsius) = (Above(273.15, seed), Above(0, seed));
+            for (var i = 0; i < kelvin.Length; i++) Assert.Equal(celsius[i], kelvin[i], 1e-6);
+        }
     }
 
     [Fact]

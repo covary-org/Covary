@@ -63,7 +63,7 @@ public static class Integral
         if (double.IsInfinity(from) && double.IsFinite(to)) return -Between(f, to, from);
 
         return HasValueAt(f, from) && HasValueAt(f, to)
-            ? AddUpStrips(f, from, to, FirstStrips, x => x, xIsExact: true).Area
+            ? AddUpStrips(f, from, to, FirstStrips, x => (x, 1)).Area
             : OpenIntegral.Between(f, from, to);
     }
 
@@ -71,13 +71,26 @@ public static class Integral
         double.IsFinite(end) && double.IsFinite(f(end));
 
     /// <summary>
-    /// The area, and its size if area below the axis counts as positive. xAt gives the x of a point, for an error.
-    /// If x is worked out from another variable, it is not exact. Then f is a staircase from close up, and its steps
-    /// could hide that it grows without limit.
+    /// The area, and its size if area below the axis counts as positive. The range can be that of another variable, t.
+    /// Then change gives x(t) and dx/dt.
     /// </summary>
     internal static (double Area, double Size) AddUpStrips(
-        Func<double, double> f, double from, double to, int firstStrips, Func<double, double> xAt, bool xIsExact)
+        Func<double, double> f,
+        double from,
+        double to,
+        int firstStrips,
+        Func<double, (double X, double Derivative)> change)
     {
+        // integration by substitution: the area under f(x) is the area under f(x(t)) * dx/dt
+        Point PointAt(double t)
+        {
+            var (x, derivative) = change(t);
+            var value = f.FiniteValueAt(x);
+            return new Point(x, value, value * derivative);
+        }
+
+        double XAt(double t) => change(t).X;
+
         // in a narrower strip, points that should be apart may be the same double, and its two estimates agree by
         // accident. Measured at the end furthest from 0, where the gaps between doubles are widest
         var narrowest = Rounding.ShortestStep(Math.Max(Math.Abs(from), Math.Abs(to)));
@@ -85,8 +98,8 @@ public static class Integral
         // adaptive quadrature: estimate the area of each strip and its error, and halve the worst strips until the
         // total error is small. No strip is trusted before its halves were compared with it, so begin with halves
         // an inner integral can have a range of a few doubles, which is no reason to give up yet
-        var strips = CutEvenly(f, from, to, firstStrips)
-            .SelectMany(strip => strip.Halve(f))
+        var strips = CutEvenly(PointAt, from, to, firstStrips)
+            .SelectMany(strip => strip.Halve(PointAt))
             .ToList();
         var rounding = 0.0;
 
@@ -95,14 +108,14 @@ public static class Integral
             // relative to the sizes, because areas can cancel: sin(x) from 0 to 2 * pi has 2 and -2
             var size = strips.Sum(strip => Math.Abs(strip.Area));
             if (!double.IsFinite(size))
-                throw new CalculationException($"f is too large to add up its area from {xAt(from)} to {xAt(to)}");
+                throw new CalculationException($"f is too large to add up its area from {XAt(from)} to {XAt(to)}");
 
             var allowedError = Accuracy * size;
             if (strips.Sum(strip => strip.Error) <= allowedError)
             {
                 if (rounding > MostRounding * size)
                     throw new CalculationException(
-                        $"The rounding of x can move the area from {xAt(from)} to {xAt(to)} by 1% or more. Shift x " +
+                        $"The rounding of x can move the area from {XAt(from)} to {XAt(to)} by 1% or more. Shift x " +
                         "to put the range near 0, where doubles are closest together");
 
                 return (strips.Sum(strip => strip.Area), size);
@@ -110,74 +123,106 @@ public static class Integral
 
             if (strips.Count > MostStrips)
             {
-                var thinnest = strips.MinBy(strip => Math.Abs(strip.Right - strip.Left));
+                var thinnest = strips.MinBy(strip => Math.Abs(strip.Right - strip.Left))!;
                 throw new CalculationException(
                     $"The integral did not converge after {strips.Count} strips, the narrowest near " +
-                    $"{xAt(thinnest.Left)}, where f may grow without limit or change too often. Use a shorter range, " +
+                    $"{XAt(thinnest.Left)}, where f may grow without limit or change too often. Use a shorter range, " +
                     "or if f calculates in float, use double");
             }
 
             // if the errors add up to too much, at least one strip has more than an equal share of what is allowed
             // cutting from half a share leaves room for rounding in that sum
             var share = allowedError / strips.Count;
-            strips = strips
-                .SelectMany(strip => strip.Error <= share / 2 ? [strip] : Improve(strip, allowedError))
-                .ToList();
+            var next = new List<Strip>();
+            foreach (var strip in strips)
+            {
+                if (strip.Error <= share / 2) next.Add(strip);
+                else next.AddRange(Improve(strip, allowedError));
+            }
+
+            strips = next;
         }
 
         Strip[] Improve(Strip strip, double allowedError)
         {
             // x is only known to the gap between two doubles. At 739000 that is 1e-10, and moving a jump from 1 to 3 by
             // that changes the area by 2e-10. A slope that climbs by 2 changes as much, so no strip can do better
-            var gap = Rounding.GapAt(Math.Max(Math.Abs(strip.Left), Math.Abs(strip.Right)));
-            var isSettled = xIsExact && strip.Error <= strip.Climb * gap;
-            var isNarrow = Math.Abs(strip.Right - strip.Left) < narrowest;
-            if (!isSettled && !isNarrow) return strip.Halve(f);
+            var hidden = strip.Climb * Rounding.GapAt(strip.FurthestX);
+            var isSettled = strip.Error <= hidden;
+            var isNarrow = Math.Abs(strip.Right - strip.Left) < narrowest
+                || strip.WidthOfX < Rounding.ShortestStep(strip.FurthestX);
+            if (!isSettled && !isNarrow) return strip.Halve(PointAt);
 
-            var isPeak = !xIsExact || strip.IsPeakWithoutLimit(f, from, to, allowedError);
+            var isPeak = strip.IsPeakWithoutLimit(PointAt, from, to, allowedError);
             if (isNarrow && isPeak)
                 throw new CalculationException(
-                    $"The integral does not converge near {xAt((strip.Left + strip.Right) / 2)}, where f may grow " +
+                    $"The integral does not converge near {XAt((strip.Left + strip.Right) / 2)}, where f may grow " +
                     "without limit. Split the range at that point");
 
-            if (!isSettled || isPeak) return strip.Halve(f);
+            if (!isSettled || isPeak) return strip.Halve(PointAt);
 
-            rounding += strip.Climb * gap;
+            rounding += hidden;
             return [strip with { Error = 0 }];
         }
     }
 
-    private static List<Strip> CutEvenly(Func<double, double> f, double from, double to, int count)
+    private static List<Strip> CutEvenly(Func<double, Point> pointAt, double from, double to, int count)
     {
         // Lerp makes the last edge exactly the end. Past it f may have no value, as with root(1 - x) at 1
-        double Edge(int i) => double.Lerp(from, to, i / (double)count);
+        double[] edges = [.. Enumerable.Range(0, count + 1).Select(i => double.Lerp(from, to, i / (double)count))];
+        Point[] points = [.. edges.Select(pointAt)];
 
-        return Enumerable.Range(0, count).Select(i => Strip.Measure(f, Edge(i), Edge(i + 1))).ToList();
+        return Enumerable.Range(0, count)
+            .Select(i => Strip.Measure(pointAt, edges[i], edges[i + 1], points[i], points[i + 1]))
+            .ToList();
     }
 
-    private readonly record struct Strip(
-        double Left, double Right, double Area, double Error, double Lowest, double Highest)
-    {
-        public double Climb => Highest - Lowest;
+    /// <summary>x, f(x), and the height of the curve whose area is added up, which is f(x) * dx/dt.</summary>
+    private readonly record struct Point(double X, double Value, double Height);
 
-        public static Strip Measure(Func<double, double> f, double left, double right)
+    private sealed record Strip(double Left, double Right, Point[] Points, double Area, double Error)
+    {
+        // where the 7 points are, from the middle to an edge at -1 or 1
+        private static readonly double[] Places =
+            [-1, -Math.Sqrt(2 / 3.0), -Math.Sqrt(1 / 5.0), 0, Math.Sqrt(1 / 5.0), Math.Sqrt(2 / 3.0), 1];
+
+        // the places of a strip in one of its halves: -0.82 is -0.63 in the left half, which goes from -1 to 0
+        private static readonly double[][] WeightsInHalf =
+            [.. Places.Select(place => LagrangeWeights(2 * place - Math.Sign(place)))];
+
+        /// <summary>How far f moves inside the strip.</summary>
+        public double Climb
+        {
+            get
+            {
+                var (lowest, highest) = (double.PositiveInfinity, double.NegativeInfinity);
+                foreach (var point in Points)
+                {
+                    (lowest, highest) = (Math.Min(lowest, point.Value), Math.Max(highest, point.Value));
+                }
+
+                return highest - lowest;
+            }
+        }
+
+        public double WidthOfX => Math.Abs(Points[^1].X - Points[0].X);
+
+        /// <summary>The size of the x furthest from 0, where the doubles of this strip are furthest apart.</summary>
+        public double FurthestX => Math.Max(Math.Abs(Points[0].X), Math.Abs(Points[^1].X));
+
+        /// <summary>Estimates the area from left to right. First and last are the points at these ends.</summary>
+        public static Strip Measure(Func<double, Point> pointAt, double left, double right, Point first, Point last)
         {
             var middle = (left + right) / 2;
             var halfWidth = (right - left) / 2;
-            var (lowest, highest) = (double.PositiveInfinity, double.NegativeInfinity);
-            double HeightAt(double x)
-            {
-                var height = f.FiniteValueAt(x);
-                (lowest, highest) = (Math.Min(lowest, height), Math.Max(highest, height));
-                return height;
-            }
+            Point At(double place) => pointAt(middle + place * halfWidth);
 
-            double AtBoth(double x) => HeightAt(middle - x * halfWidth) + HeightAt(middle + x * halfWidth);
+            Point[] points = [first, At(Places[1]), At(Places[2]), At(Places[3]), At(Places[4]), At(Places[5]), last];
 
-            var ends = HeightAt(left) + HeightAt(right);
-            var outer = AtBoth(Math.Sqrt(2 / 3.0));
-            var inner = AtBoth(Math.Sqrt(1 / 5.0));
-            var center = HeightAt(middle);
+            var ends = points[0].Height + points[6].Height;
+            var outer = points[1].Height + points[5].Height;
+            var inner = points[2].Height + points[4].Height;
+            var center = points[3].Height;
 
             // Gauss chose the places of the points too, so that a few are exact for a polynomial of high degree. With
             // the ends among them (Gauss-Lobatto), 4 points are exact up to x^5. For x^2 from -1 to 1 they give
@@ -190,40 +235,74 @@ public static class Integral
 
             // the true area is unknown, so take the distance between the two estimates as the error
             // on a smooth curve the 7 points are far closer than that, but not at a jump, so keep all of it, to be safe
-            return new Strip(left, right, kronrod, Math.Abs(kronrod - gauss), lowest, highest);
+            return new Strip(left, right, points, kronrod, Math.Abs(kronrod - gauss));
         }
 
         /// <summary>Whether f seems to be infinite inside this narrow strip, and not only to jump.</summary>
-        public bool IsPeakWithoutLimit(Func<double, double> f, double from, double to, double allowedError)
+        public bool IsPeakWithoutLimit(Func<double, Point> pointAt, double from, double to, double allowedError)
         {
             // come closer on each side, from 16 widths away to 1. Before a jump nothing changes, and the points inside
             // are as high as one side or the other. 1 / |x| climbs all the way, and far more on the last bit
             var width = Right - Left;
-            double HeightAt(double x) => f.FiniteValueAt(Math.Clamp(x, Math.Min(from, to), Math.Max(from, to)));
+            double HeightAt(double t) =>
+                pointAt(Math.Clamp(t, Math.Min(from, to), Math.Max(from, to))).Height;
+
             var (left, right) = (HeightAt(Left - width), HeightAt(Right + width));
             var before = Math.Max(
                 Math.Abs(left - HeightAt(Left - 16 * width)), Math.Abs(right - HeightAt(Right + 16 * width)));
-            var inside = Math.Max(Math.Min(left, right) - Lowest, Highest - Math.Max(left, right));
+            var inside = Math.Max(
+                Math.Min(left, right) - Points.Min(point => point.Height),
+                Points.Max(point => point.Height) - Math.Max(left, right));
 
             // one of the 7 points is within 1/9 of a width of the peak, so for 1 / root|x| this is at least
             // (3 - 1) / (1 - 1/4) = 2.7 times. For log|x|, which has an area, it is about 1
             return inside > 1.5 * before && inside * Math.Abs(width) > allowedError;
         }
 
-        public Strip[] Halve(Func<double, double> f)
+        public Strip[] Halve(Func<double, Point> pointAt)
         {
             var middle = (Left + Right) / 2;
+            var left = Measure(pointAt, Left, middle, Points[0], Points[3]);
+            var right = Measure(pointAt, middle, Right, Points[3], Points[6]);
 
             // for a corner 0.249 or 0.700 of the way from the middle to an edge, the two estimates agree, though both
             // are wrong. But then the halves do not add up to the whole, so count that difference as an error too
-            var (left, right) = (Measure(f, Left, middle), Measure(f, middle, Right));
             var change = Math.Abs(left.Area + right.Area - Area);
+
+            // all of these weigh both sides of a middle alike, so they can agree for heights of 0, 0, 1, 1, 1, 2 and 2,
+            // wherever between the points the two jumps are. But this strip has seen two more points of each half, at
+            // uneven places, and the curve through the 7 points of the half has to pass through them
+            var missedLeft = Math.Max(Missed(left, 1), Missed(left, 2));
+            var missedRight = Math.Max(Missed(right, 4), Missed(right, 5));
+
+            // points of a half are less than a quarter of its width apart, so a jump that lies elsewhere between two of
+            // them moves the area by at most that times its height
+            var quarter = Math.Abs(middle - Left) / 4;
 
             return
             [
-                left with { Error = Math.Max(left.Error, change) },
-                right with { Error = Math.Max(right.Error, change) }
+                left with { Error = Math.Max(left.Error, Math.Max(change, quarter * missedLeft)) },
+                right with { Error = Math.Max(right.Error, Math.Max(change, quarter * missedRight)) }
             ];
         }
+
+        /// <summary>How far the curve through the points of a half is from point i of this strip.</summary>
+        private double Missed(Strip half, int i)
+        {
+            var height = 0.0;
+            for (var j = 0; j < Places.Length; j++) height += WeightsInHalf[i][j] * half.Points[j].Height;
+
+            return Math.Abs(height - Points[i].Height);
+        }
+
+        /// <summary>
+        /// The polynomial through the 7 points is a sum of their heights at any place, each times one of these.
+        /// </summary>
+        private static double[] LagrangeWeights(double place) =>
+        [
+            // 1 at its own point, and 0 at the others: (place - a) / (own - a) * (place - b) / (own - b) and so on
+            .. Places.Select(own => Places.Where(other => other != own)
+                .Aggregate(1.0, (product, other) => product * (place - other) / (own - other)))
+        ];
     }
 }

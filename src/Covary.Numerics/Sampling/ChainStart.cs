@@ -35,11 +35,28 @@ internal sealed class ChainStart
                 $"Expected {initial.Length} values, but got {initialSpread.Length}", nameof(initialSpread));
         CheckFinite(initialSpread, nameof(initialSpread));
         CheckPositive(initialSpread, nameof(initialSpread));
+        CheckMovesInitial(initial, initialSpread);
 
         var limits = Limits.Checked(initial, lower, upper);
         limits.CheckDistance(initial, initialSpread);
 
         return new ChainStart(Vector<double>.From(initial), Vector<double>.From(initialSpread), limits);
+    }
+
+    /// <summary>Refuses a spread that is smaller than the gap between doubles.</summary>
+    private static void CheckMovesInitial(ReadOnlySpan<double> initial, ReadOnlySpan<double> initialSpread)
+    {
+        for (var i = 0; i < initial.Length; i++)
+        {
+            // doubles near 1e6 are 1.2e-10 apart, so 1e6 + 1e-12 is 1e6
+            var size = Math.Abs(initial[i]);
+            var gap = Math.BitIncrement(size) - size;
+            if (initialSpread[i] < gap)
+                throw new ArgumentException(
+                    $"initialSpread[{i}] is {initialSpread[i]}, but doubles near initial[{i}] are {gap:G2} apart, so " +
+                    "rounding would hide how far apart the chains start. Give a larger spread",
+                    nameof(initialSpread));
+        }
     }
 
     /// <summary>A random position near the guess, without limits, where the density is not 0.</summary>
@@ -48,9 +65,9 @@ internal sealed class ChainStart
         const int tries = 100;
         for (var i = 0; i < tries; i++)
         {
-            var x = Vector<double>.Create(
-                _initial.Length, j => _initial[j] + _initialSpread[j] * Normal.Standard.Sample(random));
-            if (!Limits.Contain(x)) continue;
+            // of 20 unknowns above 0, some nearly always fall below it. Drawing them all again would hardly ever end
+            var x = Limits.Reflect(Vector<double>.Create(
+                _initial.Length, j => _initial[j] + _initialSpread[j] * Normal.Standard.Sample(random)));
 
             var y = Limits.ToFree(x);
             if (double.IsFinite(Limits.LogDensityAt(logDensity, y))) return y;

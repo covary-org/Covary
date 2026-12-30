@@ -117,6 +117,59 @@ public class DrawsLimitsTests
     }
 
     [Fact]
+    public void Answers_WhenDrawsPileUpBesideALimit_AllowTwoInAThousand()
+    {
+        // 2,000 draws, with some of them on the last double before the limit
+        var z = StandardNormals(500);
+        foreach (var limit in new[] { 0, 1e-6, 1, 273.15, -1e6 })
+            foreach (var side in new[] { 1, -1 })
+            {
+                var last = side > 0 ? Math.BitIncrement(limit) : Math.BitDecrement(limit);
+                var limits = Limits.Checked(
+                    [limit + side], side > 0 ? [limit] : default, side > 0 ? default : [limit]);
+                Draws With(int count, Limits? known) => Made(500, (chain, i) =>
+                    4 * i + chain < count ? last : limit + side * Math.Exp(z[chain][i]), limits: known);
+
+                Assert.Equal(1, side * (With(4, limits).Quantile(p => p[0], 0.5) - limit), 0.2);
+                Assert.Equal(0.5, With(4, limits).Probability(p => side * (p[0] - limit) > 1), 0.1);
+                Assert.Equal(1, side * (With(5, known: null).Quantile(p => p[0], 0.5) - limit), 0.2);
+
+                var draws = With(5, limits);
+                var error = Assert.Throws<CalculationException>(() => draws.Mean(p => p[0]));
+                Assert.StartsWith("5 of 2000 draws of p[0] are on the last double before its limit", error.Message);
+                Assert.Throws<CalculationException>(() => draws.StandardDeviation(p => p[0]));
+                Assert.Throws<CalculationException>(() => draws.Quantile(p => p[0], 0.5));
+                Assert.Throws<CalculationException>(() => draws.Probability(p => p[0] > limit));
+                Assert.Contains("5 of 2000 draws of p[0] are on the last double", draws.ToString());
+                Assert.Equal(2000, draws.Values(p => p[0]).Length);
+            }
+    }
+
+    [Fact]
+    public void Answers_WhenAValueIsNotFinite_NameTheDraw()
+    {
+        // one draw of 2,000 is 0, and all others are above it
+        var z = StandardNormals(500);
+        foreach (var unit in Units)
+        {
+            var draws = Made(500, (chain, i) => chain == 2 && i == 7 ? 0 : unit * Math.Exp(z[chain][i]));
+            foreach (var (value, bad) in new (Func<Vector<double>, double>, double)[]
+                { (p => Math.Log(p[0]), double.NegativeInfinity), (p => 1 / p[0], double.PositiveInfinity),
+                    (p => p[0] / p[0], double.NaN) })
+            {
+                foreach (var ask in new Action[]
+                    { () => draws.Mean(value), () => draws.StandardDeviation(value), () => draws.Quantile(value, 0.5) })
+                {
+                    var error = Assert.Throws<CalculationException>(ask);
+                    Assert.Equal($"value is {bad} for the draw [0], but must be finite", error.Message);
+                }
+            }
+
+            Assert.Equal(1, draws.Mean(p => p[0] == 0 ? 1 : p[0] / p[0]));
+        }
+    }
+
+    [Fact]
     public void Answers_WhenAnArgumentIsNotValid_NameIt()
     {
         var draws = Made(100, (_, _) => 1);
@@ -142,7 +195,8 @@ public class DrawsLimitsTests
     }
 
     /// <summary>Four chains of one unknown, from a function of the chain and the draw.</summary>
-    private static Draws Made(int length, Func<int, int, double> value, bool[][]? diverged = null) => new(
+    private static Draws Made(
+        int length, Func<int, int, double> value, bool[][]? diverged = null, Limits? limits = null) => new(
         [.. Enumerable.Range(0, 4).Select(chain => Matrix<double>.Create(length, 1, (i, _) => value(chain, i)))],
-        diverged);
+        diverged, limits: limits);
 }

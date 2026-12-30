@@ -26,20 +26,29 @@ public sealed class Draws
     // with 400 draws only 10 lie beyond the 2.5% end of an interval, and 5 or 16 would not be rare
     private const double DrawsBeyondQuantile = 50;
 
+    // beside a limit, all places within a gap g between doubles are one double, and get about g * f(g) in place of
+    // their integral. For f = t^(a - 1) with 0.002 of the draws there, a is about 0.15, and less than 0.01 is missing.
+    // That is well below the 1 / root(4 * 400) = 0.025 by which 400 draws leave a probability uncertain
+    private const double MostNextToLimit = 0.002;
+
     // below this the count is too rough to work out how many more are needed
     private const double RoughCount = 50;
 
     private readonly Matrix<double>[] _chains;
     private readonly bool[] _diverged;
     private readonly Lazy<Convergence[]> _unknowns;
+    private readonly int[] _nextToLimit;
 
     /// <param name="chains">A row for each draw, and a column for each unknown.</param>
     /// <param name="diverged">Whether the path to each draw left the density, for a sampler that follows one.</param>
     /// <param name="pathsCutShort">How many of these paths ended before they turned back.</param>
-    internal Draws(Matrix<double>[] chains, bool[][]? diverged = null, int pathsCutShort = 0)
+    /// <param name="limits">The limits of the unknowns, if they have any.</param>
+    internal Draws(Matrix<double>[] chains, bool[][]? diverged = null, int pathsCutShort = 0, Limits? limits = null)
     {
         _chains = chains;
         PathsCutShort = pathsCutShort;
+        _nextToLimit = [.. Enumerable.Range(0, chains[0].Columns).Select(i => limits is null ? 0 : chains.Sum(
+            chain => Enumerable.Range(0, chain.Rows).Count(draw => limits.IsNextToLimit(chain[draw, i], i))))];
         _diverged = [.. diverged?.SelectMany(chain => chain) ?? []];
         _unknowns = new Lazy<Convergence[]>(
             () => [.. Enumerable.Range(0, chains[0].Columns).Select(i => Convergence.Of(InChains(p => p[i])))]);
@@ -60,6 +69,7 @@ public sealed class Draws
     /// </remarks>
     /// <exception cref="CalculationException">
     /// The chains have not settled, or the draws are worth fewer than 400 independent ones, or a step of Nuts diverged.
+    /// Or more than 2 draws in 1,000 are on the last double before a limit, or the value is NaN or infinity for a draw.
     /// </exception>
     public double Mean(Func<Vector<double>, double> value) => ValuesForMean(value).Mean();
 
@@ -73,7 +83,8 @@ public sealed class Draws
     /// </summary>
     /// <exception cref="CalculationException">
     /// The chains have not settled, or the draws are worth fewer than 400 independent ones, or fewer than 50 of those
-    /// lie beyond it, or a step of Nuts diverged. So 0.025 needs 2000 independent draws.
+    /// lie beyond it, or a step of Nuts diverged. So 0.025 needs 2000 independent draws. Or more than 2 draws in 1,000
+    /// are on the last double before a limit, or the value is NaN or infinity for a draw.
     /// </exception>
     public double Quantile(Func<Vector<double>, double> value, double probability)
     {
@@ -81,7 +92,7 @@ public sealed class Draws
         CheckInsideZeroToOne(probability, nameof(probability));
         CheckUnknowns();
 
-        var quantile = Values(value).Quantile(probability);
+        var quantile = FiniteInChains(value).SelectMany(chain => chain).ToArray().Quantile(probability);
         Check($"Quantile {probability}", EffectiveDrawsBelow(value, quantile), DrawsForQuantile(probability));
 
         return quantile;
@@ -93,7 +104,10 @@ public sealed class Draws
     /// means that every draw did.
     /// </summary>
     /// <remarks>If none of n independent draws met it, it is probably rarer than 3 in n.</remarks>
-    /// <inheritdoc cref="Mean" path="/exception" />
+    /// <exception cref="CalculationException">
+    /// The chains have not settled, or the draws are worth fewer than 400 independent ones, or a step of Nuts diverged.
+    /// Or more than 2 draws in 1,000 are on the last double before a limit.
+    /// </exception>
     public double Probability(Func<Vector<double>, bool> condition)
     {
         ArgumentNullException.ThrowIfNull(condition);
@@ -145,7 +159,8 @@ public sealed class Draws
             ? $"\n{PathsCutShort} of {Count} paths were cut short after {HamiltonianPath.MostSteps} steps, which is " +
                 "slow, but not wrong"
             : "";
-        return string.Join("\n", lines) + note + divergences + cutShort;
+        var piledUp = UnknownNextToLimit() is { } unknown ? $"\n{PiledUp(unknown)}" : "";
+        return string.Join("\n", lines) + note + divergences + piledUp + cutShort;
     }
 
     private string[] RowOf(int unknown, Convergence convergence)
@@ -175,7 +190,7 @@ public sealed class Draws
         ArgumentNullException.ThrowIfNull(value);
         CheckUnknowns();
 
-        var values = InChains(value);
+        var values = FiniteInChains(value);
         var effective = Math.Min(Convergence.Of(values).EffectiveDraws, Convergence.EffectiveDrawsForMean(values));
         Check("This value", effective, DrawsForMean);
 
@@ -214,6 +229,17 @@ public sealed class Draws
             Text(values.Median());
     }
 
+    /// <summary>The first unknown with too many draws on the last double before a limit.</summary>
+    private int? UnknownNextToLimit()
+    {
+        var unknown = Array.FindIndex(_nextToLimit, count => count > MostNextToLimit * Count);
+        return unknown < 0 ? null : unknown;
+    }
+
+    private string PiledUp(int unknown) =>
+        $"{_nextToLimit[unknown]} of {Count} draws of p[{unknown}] are on the last double before its limit, so it is " +
+        "lost how close to it they are";
+
     /// <summary>
     /// No part of the density may be missing, and a chain that is stuck in one unknown may be in the wrong place in all
     /// of them.
@@ -225,6 +251,10 @@ public sealed class Draws
                 $"{Divergences()}. Try a higher targetAcceptance, such as 0.99. If a value cannot go past a point, " +
                 "give it a lower or an upper limit. If a standard deviation is close to 0, write each value as " +
                 "mean + deviation * z, with z as the unknown");
+
+        if (UnknownNextToLimit() is { } unknown)
+            throw new CalculationException(
+                $"{PiledUp(unknown)}. Take the distance to the limit as the unknown, with a lower limit of 0");
 
         var worst = Enumerable.Range(0, _unknowns.Value.Length).MinBy(i => _unknowns.Value[i].EffectiveDraws);
         Check($"No answer can be trusted yet, because p[{worst}]", _unknowns.Value[worst].EffectiveDraws, DrawsForMean);
@@ -238,6 +268,22 @@ public sealed class Draws
         throw new CalculationException(
             $"{name} has not settled: {Count} draws are worth only {effective:F0} independent ones, and {needed:F0} " +
             $"are needed. Try drawsPerChain: {times * _chains[0].Rows}, and then a longer warmUpPerChain");
+    }
+
+    private double[][] FiniteInChains(Func<Vector<double>, double> value)
+    {
+        var values = InChains(value);
+        for (var c = 0; c < values.Length; c++)
+        {
+            var i = Array.FindIndex(values[c], x => !double.IsFinite(x));
+            if (i >= 0)
+            {
+                var draw = Vector<double>.From(_chains[c].Row(i));
+                throw new CalculationException($"value is {values[c][i]} for the draw {draw}, but must be finite");
+            }
+        }
+
+        return values;
     }
 
     // each call gets a copy of the draw, so it can change it
