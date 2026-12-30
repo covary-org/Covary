@@ -237,6 +237,27 @@ public class MultinomialRegressionTests
         }
     }
 
+    [Fact]
+    public void Fit_WhenPointsNeedSeveralBlocks_CountsEachOfThemOnce()
+    {
+        // the two groups of WaysToWork with 10 times the people. A block has at most 171 of these 1,150 points
+        double[] x = [.. Enumerable.Repeat(0.0, 600), .. Enumerable.Repeat(1.0, 550)];
+        string[] y = [.. x.Select((_, i) => i switch
+        {
+            < 200 or (>= 600 and < 700) => "walk",
+            < 300 or (>= 700 and < 850) => "cycle",
+            _ => "drive"
+        })];
+
+        var fit = MultinomialRegression.Fit(x, y, ["walk", "cycle", "drive"]);
+
+        Assert.Equal(Math.Log(3), fit.Slopes("cycle")[0], Tolerance);
+        Assert.Equal(Math.Log(2), fit.Slopes("drive")[0], Tolerance);
+
+        var error = WaysToWork().StandardErrorOfSlope("cycle", 0);
+        Assert.Equal(error / Math.Sqrt(10), fit.StandardErrorOfSlope("cycle", 0), Tolerance);
+    }
+
     // ----- outcomes that the inputs separate ------
 
     [Theory]
