@@ -23,6 +23,7 @@
     <Compile Include="Numerics/Interpolation.fs" />
     <Compile Include="Numerics/LinearAlgebra.fs" />
     <Compile Include="Numerics/Optimization.fs" />
+    <Compile Include="Numerics/Predictions.fs" />
     <Compile Include="Numerics/Regression.fs" />
     <Compile Include="Numerics/Sampling.fs" />
     <Compile Include="Numerics/Signals.fs" />
