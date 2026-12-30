@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using Covary.Numerics.LinearAlgebra;
 using static Covary.Numerics.LinearAlgebra.MatrixChecks;
 using static Covary.Numerics.Regression.RegressionChecks;
@@ -127,7 +126,6 @@ public static class CrossValidation
     /// </summary>
     /// <inheritdoc cref="Predict{T}(Matrix{double}, ReadOnlySpan{T}, int, Random,
     /// Func{Matrix{double}, T[], Func{ReadOnlySpan{double}, Vector{double}}})" />
-    [OverloadResolutionPriority(-1)]
     public static Matrix<double> Predict<T>(
         ReadOnlySpan<double> x,
         ReadOnlySpan<T> y,
@@ -146,7 +144,6 @@ public static class CrossValidation
     /// </summary>
     /// <inheritdoc cref="Predict{T}(Matrix{double}, ReadOnlySpan{T}, ReadOnlySpan{string}, int, Random,
     /// Func{Matrix{double}, T[], Func{ReadOnlySpan{double}, Vector{double}}})" />
-    [OverloadResolutionPriority(-1)]
     public static Matrix<double> Predict<T>(
         ReadOnlySpan<double> x,
         ReadOnlySpan<T> y,
@@ -167,7 +164,6 @@ public static class CrossValidation
     /// <inheritdoc cref="Predict{T}(Matrix{double}, ReadOnlySpan{T}, int, Random,
     /// Func{Matrix{double}, T[], Func{ReadOnlySpan{double}, double}})" />
     /// <returns>A row of predictions for each y, in the same order.</returns>
-    [OverloadResolutionPriority(-1)] // so that a fit that only throws still means the overload with one number
     public static Matrix<double> Predict<T>(
         Matrix<double> x,
         ReadOnlySpan<T> y,
@@ -189,7 +185,6 @@ public static class CrossValidation
     /// <inheritdoc cref="Predict{T}(Matrix{double}, ReadOnlySpan{T}, ReadOnlySpan{string}, int, Random,
     /// Func{Matrix{double}, T[], Func{ReadOnlySpan{double}, double}})" />
     /// <returns>A row of predictions for each y, in the same order.</returns>
-    [OverloadResolutionPriority(-1)]
     public static Matrix<double> Predict<T>(
         Matrix<double> x,
         ReadOnlySpan<T> y,

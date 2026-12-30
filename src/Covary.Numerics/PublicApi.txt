@@ -1326,16 +1326,12 @@ namespace Covary.Numerics.Regression
     }
     public static class CrossValidation
     {
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(-1)]
         public static Covary.Numerics.LinearAlgebra.Matrix<double> Predict<T>(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<T> y, int folds, System.Random random, System.Func<Covary.Numerics.LinearAlgebra.Matrix<double>, T[], System.Func<System.ReadOnlySpan<double>, Covary.Numerics.LinearAlgebra.Vector<double>>> fit) { }
         public static double[] Predict<T>(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<T> y, int folds, System.Random random, System.Func<Covary.Numerics.LinearAlgebra.Matrix<double>, T[], System.Func<System.ReadOnlySpan<double>, double>> fit) { }
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(-1)]
         public static Covary.Numerics.LinearAlgebra.Matrix<double> Predict<T>(System.ReadOnlySpan<double> x, System.ReadOnlySpan<T> y, int folds, System.Random random, System.Func<double[], T[], System.Func<double, Covary.Numerics.LinearAlgebra.Vector<double>>> fit) { }
         public static double[] Predict<T>(System.ReadOnlySpan<double> x, System.ReadOnlySpan<T> y, int folds, System.Random random, System.Func<double[], T[], System.Func<double, double>> fit) { }
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(-1)]
         public static Covary.Numerics.LinearAlgebra.Matrix<double> Predict<T>(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<T> y, System.ReadOnlySpan<string> groups, int folds, System.Random random, System.Func<Covary.Numerics.LinearAlgebra.Matrix<double>, T[], System.Func<System.ReadOnlySpan<double>, Covary.Numerics.LinearAlgebra.Vector<double>>> fit) { }
         public static double[] Predict<T>(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<T> y, System.ReadOnlySpan<string> groups, int folds, System.Random random, System.Func<Covary.Numerics.LinearAlgebra.Matrix<double>, T[], System.Func<System.ReadOnlySpan<double>, double>> fit) { }
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(-1)]
         public static Covary.Numerics.LinearAlgebra.Matrix<double> Predict<T>(System.ReadOnlySpan<double> x, System.ReadOnlySpan<T> y, System.ReadOnlySpan<string> groups, int folds, System.Random random, System.Func<double[], T[], System.Func<double, Covary.Numerics.LinearAlgebra.Vector<double>>> fit) { }
         public static double[] Predict<T>(System.ReadOnlySpan<double> x, System.ReadOnlySpan<T> y, System.ReadOnlySpan<string> groups, int folds, System.Random random, System.Func<double[], T[], System.Func<double, double>> fit) { }
     }

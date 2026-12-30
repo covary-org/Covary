@@ -288,12 +288,9 @@ public class CrossValidationTests
         Assert.Equal((4, 2), (fromVector.Rows, fromVector.Columns));
         Assert.Equal((4, 2), (fromSpan.Rows, fromSpan.Columns));
 
-        // a model that only throws says nothing about what it gives, and still means the form with a number
-        Assert.Throws<InvalidOperationException>(() =>
-        {
-            double[] none = CrossValidation.Predict(
-                table, x, 2, new Random(1), (_, _) => _ => throw new InvalidOperationException());
-        });
+        // a model that only throws says nothing about what it gives, so the call has to
+        Assert.Throws<InvalidOperationException>(() => CrossValidation.Predict(
+            x, x, 2, new Random(1), Func<double, double> (_, _) => _ => throw new InvalidOperationException()));
     }
 
     [Fact]
@@ -369,7 +366,7 @@ public class CrossValidationTests
         double[] x = [1, 2, 3];
 
         Assert.Throws<InvalidOperationException>(() => CrossValidation.Predict(
-            x, x, folds: 3, new Random(1), (_, _) => throw new InvalidOperationException()));
+            x, x, folds: 3, new Random(1), Func<double, double> (_, _) => throw new InvalidOperationException()));
     }
 
     [Theory]
