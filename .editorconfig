@@ -16,6 +16,23 @@ max_line_length = 120
 csharp_style_namespace_declarations = file_scoped
 dotnet_sort_system_directives_first = true
 
+# The libraries fail to build on these. Most of what .NET can check does not suit a maths library: it asks for an Add
+# method beside every +, or calls Random unsafe.
+[src/**.cs]
+# a using that nothing needs
+dotnet_diagnostic.IDE0005.severity = warning
+# private code that nothing uses, a value that is never read, and a field that could be readonly
+dotnet_diagnostic.IDE0044.severity = warning
+dotnet_diagnostic.IDE0051.severity = warning
+dotnet_diagnostic.IDE0052.severity = warning
+dotnet_diagnostic.IDE0059.severity = warning
+dotnet_diagnostic.CA1823.severity = warning
+# text that depends on the language of the computer, such as 0,5 for 0.5 in an SVG
+dotnet_diagnostic.CA1305.severity = warning
+dotnet_diagnostic.CA1310.severity = warning
+# a method with more than 25 branches
+dotnet_diagnostic.CA1502.severity = warning
+
 [*.{csproj,props,slnx,yml}]
 indent_style = space
 indent_size = 2

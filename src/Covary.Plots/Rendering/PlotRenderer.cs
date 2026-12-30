@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Numerics;
 using System.Text;
 using Covary.Plots.Layout;
@@ -150,8 +151,9 @@ internal sealed partial class PlotRenderer
         var path = new StringBuilder();
         foreach (var (from, to) in bars)
         {
-            path.Append($"M{Pixel(from)}L{Pixel(to)}");
-            path.Append($"M{Pixel(from - cap)}L{Pixel(from + cap)}M{Pixel(to - cap)}L{Pixel(to + cap)}");
+            path.Append(CultureInfo.InvariantCulture, $"M{Pixel(from)}L{Pixel(to)}");
+            path.Append(CultureInfo.InvariantCulture,
+                $"M{Pixel(from - cap)}L{Pixel(from + cap)}M{Pixel(to - cap)}L{Pixel(to + cap)}");
         }
 
         DrawStroke(path.ToString(), color, width: 1.5);

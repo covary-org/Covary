@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Covary.Plots.Layout;
 using Covary.Plots.Marks;
@@ -85,7 +86,8 @@ internal sealed partial class PlotRenderer
             right = Math.Max(right, left + 1);
 
             var bottom = Number(_area.MapY(lower));
-            path.Append($"M{Number(left)} {bottom}V{Number(_area.MapY(upper))}H{Number(right)}V{bottom}Z");
+            path.Append(CultureInfo.InvariantCulture,
+                $"M{Number(left)} {bottom}V{Number(_area.MapY(upper))}H{Number(right)}V{bottom}Z");
         }
 
         DrawArea(series, path.ToString());
@@ -116,7 +118,8 @@ internal sealed partial class PlotRenderer
         DrawStroke(medians.ToString(), PlotColor.Ink);
 
         void AppendWhisker(int x, double from, double to) =>
-            whiskers.Append($"M{Point(x, from)}L{Point(x, to)}{Across(x, to, BarLayout.BoxWidth / 2)}");
+            whiskers.Append(CultureInfo.InvariantCulture,
+                $"M{Point(x, from)}L{Point(x, to)}{Across(x, to, BarLayout.BoxWidth / 2)}");
 
         string Across(int x, double y, double width) => $"M{Point(x - width / 2, y)}L{Point(x + width / 2, y)}";
     }

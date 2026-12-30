@@ -1,5 +1,4 @@
 using Covary.Plots.Marks;
-using static Covary.Plots.PlotChecks;
 
 namespace Covary.Plots;
 

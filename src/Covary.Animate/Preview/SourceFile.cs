@@ -28,7 +28,8 @@ internal sealed class SourceFile(string? path)
             using var text = new StreamReader(file);
             var lines = text.ReadToEnd().ReplaceLineEndings("\n").Split('\n').Select(line => line.Trim());
 
-            return string.Join('\n', lines.Where(line => line != "" && !line.StartsWith("//")));
+            return string.Join(
+                '\n', lines.Where(line => line != "" && !line.StartsWith("//", StringComparison.Ordinal)));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
