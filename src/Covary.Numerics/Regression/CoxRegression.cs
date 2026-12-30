@@ -135,8 +135,7 @@ public sealed class CoxRegression
     /// <summary>The fit to rows that were each seen at least once.</summary>
     private static CoxRegression FitRows(Matrix<double> x, (SurvivalTime Time, int Repeats)[] subjects)
     {
-        CheckIndependent(x);
-        CheckIndependentAtFirstEvent(x, subjects);
+        (x, subjects) = AtRiskAtFirstEvent(x, subjects);
 
         var (likelihood, scalings) = LikelihoodOf(x, subjects);
         var fit = MaximumLikelihood.TryFit(likelihood, new Vector<double>(x.Columns), penalty: null, out var endless)
@@ -160,22 +159,28 @@ public sealed class CoxRegression
         return (new CoxLikelihood(standardised, subjects), scalings);
     }
 
-    /// <summary>Checks the inputs without those who were censored before the first event, who have no say.</summary>
-    private static void CheckIndependentAtFirstEvent(
+    /// <summary>
+    /// The subjects without those who were censored before the first event. They have no say, so not in the scale of an
+    /// input either.
+    /// </summary>
+    private static (Matrix<double> X, (SurvivalTime Time, int Repeats)[] Subjects) AtRiskAtFirstEvent(
         Matrix<double> x, (SurvivalTime Time, int Repeats)[] subjects)
     {
         var first = subjects.Where(one => one.Time.IsEvent).Min(one => one.Time.Time);
         int[] atRisk = [.. Enumerable.Range(0, subjects.Length).Where(i => subjects[i].Time.Time >= first)];
+        x = Pick(x, atRisk);
         try
         {
-            CheckIndependent(Pick(x, atRisk));
+            CheckIndependent(x);
         }
-        catch (CalculationException error)
+        catch (CalculationException error) when (atRisk.Length < subjects.Length)
         {
             throw new CalculationException(
                 $"Only those still at risk at the first event, at {first}, say something about a slope. Among them: " +
                 error.Message, error);
         }
+
+        return (x, Pick<(SurvivalTime Time, int Repeats)>(subjects, atRisk));
     }
 
     /// <summary>

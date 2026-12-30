@@ -187,9 +187,17 @@ public class CoxRegressionTests
     {
         SurvivalTime[] times = [EventAt(1), EventAt(2), CensoredAt(3)];
 
-        var fit = CoxRegression.Fit([100, 1, 0, 1], [CensoredAt(0.5), .. times]);
+        // nor from how far away they are, which would leave the others almost equal in units of the spread
+        var expected = CoxRegression.Fit([1, 0, 1], times);
+        foreach (var early in new[] { 100, 1e6, 1e15 })
+        {
+            var fit = CoxRegression.Fit([early, 1, 0, 1], [CensoredAt(0.5), .. times]);
 
-        Assert.Equal(CoxRegression.Fit([1, 0, 1], times).Slopes[0], fit.Slopes[0], Tolerance);
+            Assert.Equal(expected.Slopes[0], fit.Slopes[0], Tolerance);
+            Assert.Equal(expected.StandardErrorOfSlope(0), fit.StandardErrorOfSlope(0), Tolerance);
+            Assert.Equal(expected.TestSlopes(..).PValue, fit.TestSlopes(..).PValue, Tolerance);
+            Assert.Equal(expected.Predict(1).ProbabilityAbove(2), fit.Predict(1).ProbabilityAbove(2), Tolerance);
+        }
 
         // here only the one who left early differs
         var error = Assert.Throws<CalculationException>(
