@@ -140,7 +140,8 @@ public class MostLikelyCurveRules
         {
             return Fit(x, points, isYesOrNo);
         }
-        catch (CalculationException error) when (HasAMillion(points) && error.Message.StartsWith("No answer was found"))
+        catch (CalculationException error)
+            when (!isYesOrNo && HasAMillion(points) && error.Message.StartsWith("No answer was found"))
         {
             return null;
         }
