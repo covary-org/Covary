@@ -68,8 +68,9 @@ public sealed class LogisticRegression
     /// <param name="x">Where each row was measured.</param>
     /// <param name="y">The answer there, in the same order as x. For a place with both answers, give two rows.</param>
     /// <param name="repeats">
-    /// How often each row was seen. A row with 0 is left out, and may hold anything. Rarely, beside rows that
-    /// were seen 1,000 times or more, single ones are too light for the search to end, and then this throws.
+    /// How often each row was seen. A row with 0 is left out, and may hold anything. Beside rows that were seen 1,000
+    /// times or more, single ones can be too light for the search to end, and then this throws: rarely at 1,000, more
+    /// often at millions.
     /// </param>
     /// <inheritdoc cref="Fit(Matrix{double}, ReadOnlySpan{bool})" path="/exception" />
     public static LogisticRegression Fit(ReadOnlySpan<double> x, ReadOnlySpan<bool> y, ReadOnlySpan<int> repeats)
