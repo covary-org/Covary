@@ -31,12 +31,7 @@ public static partial class HypothesisTest
     /// </exception>
     public static HypothesisTestResult<ChiSquared> LogRank(ReadOnlySpan<SurvivalTime[]> groups)
     {
-        if (groups.Length < 2) throw new ArgumentException("At least two groups are required", nameof(groups));
-        for (var i = 0; i < groups.Length; i++)
-        {
-            if (groups[i].Length == 0)
-                throw new ArgumentException($"groups[{i}] has no times, but needs at least 1", $"groups[{i}]");
-        }
+        CheckGroupSizes(groups, fewest: 1);
 
         double[][] times = [.. groups.ToArray().Select(group => TimesInOrder(group))];
         double[] events = TimesInOrder(groups.ToArray().SelectMany(group => group).Where(subject => subject.IsEvent));

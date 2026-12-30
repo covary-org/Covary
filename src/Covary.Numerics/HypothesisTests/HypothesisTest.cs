@@ -82,10 +82,15 @@ public static partial class HypothesisTest
 
     private static void CheckSeveralGroups(ReadOnlySpan<double[]> groups, int fewest)
     {
+        CheckGroupSizes(groups, fewest);
+        for (var i = 0; i < groups.Length; i++) CheckFinite<double>(groups[i], $"groups[{i}]");
+    }
+
+    private static void CheckGroupSizes<T>(ReadOnlySpan<T[]> groups, int fewest)
+    {
         if (groups.Length < 2) throw new ArgumentException("At least two groups are required", nameof(groups));
         for (var i = 0; i < groups.Length; i++)
         {
-            CheckFinite<double>(groups[i], $"groups[{i}]");
             if (groups[i].Length < fewest)
                 throw new ArgumentException(
                     $"groups[{i}] has {groups[i].Length} values, but needs at least {fewest}", $"groups[{i}]");
