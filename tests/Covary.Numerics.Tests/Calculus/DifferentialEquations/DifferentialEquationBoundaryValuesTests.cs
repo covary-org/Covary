@@ -182,6 +182,85 @@ public class DifferentialEquationBoundaryValuesTests
     }
 
     [Theory]
+    [InlineData(-9.8, 1e-6)]
+    [InlineData(-9.8, 1)]
+    [InlineData(-9.8, 1e5)]
+    [InlineData(-9.8, 1e6)]
+    [InlineData(-9.8, 1e8)]
+    [InlineData(-40, 1e6)]
+    [InlineData(-40, 1e9)]
+    [InlineData(5, 1e6)]
+    public void SolveBoundaryValues_WhenALineIsFarFromZero_NeedsNoGuess(double stiffness, double height)
+    {
+        // y'' = stiffness * (y - line) has the line as its answer. Near -pi^2 and -4 * pi^2 a wave almost fits between
+        // the ends, and then a small error in the derivatives at y = 0 turns a step around
+        for (var start = -9; start <= 9; start += 3)
+        {
+            for (var tilt = 1; tilt <= 9; tilt += 2)
+            {
+                double Line(double t) => height * (start + tilt * t);
+                var path = Solve(
+                    (t, y) => [y[1], stiffness * y[0] - stiffness * Line(t)],
+                    range: (0, 1),
+                    Line(0),
+                    Line(1),
+                    tolerance: 1e-6 * Math.Min(1, height));
+
+                Assert.Equal(Line(0.3) / height, path.At(0.3)[0] / height, 2e-5);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(10, 1e-4)]
+    [InlineData(15, 1e-4)]
+    [InlineData(16, 1e-5)]
+    [InlineData(18, 1e-6)]
+    [InlineData(20, 1e-5)]
+    [InlineData(20, 1e-7)]
+    public void SolveBoundaryValues_WhenAShockCanAlmostMove_FindsItInTheMiddle(double k, double tolerance)
+    {
+        // y'' = k * y * y' from 1 to -1. Integrated, y' = k / 2 * (y^2 - a^2), so y = -a * tanh(a * k / 2 * t). At the
+        // ends that is 1 if a = 1 / tanh(a * k / 2). A shock moved by d misses the ends by only about d * k * e^-k
+        var a = 1.0;
+        for (var i = 0; i < 50; i++) a = 1 / Math.Tanh(a * k / 2);
+
+        var shock = Solve((_, y) => [y[1], k * y[0] * y[1]], (-1, 1), 1, -1, t => [-t, -1], tolerance);
+
+        foreach (var t in new[] { -0.5, -0.05, 0, 0.02, 0.1 })
+            Assert.Equal(-a * Math.Tanh(a * k / 2 * t), shock.At(t)[0], tolerance);
+    }
+
+    [Theory]
+    [InlineData(1e-6)]
+    [InlineData(1)]
+    [InlineData(1e6)]
+    public void SolveBoundaryValues_WhenAForcedWaveCanHaveAnyHeight_Throws(double unit)
+    {
+        // height * cos(4 * pi * t) is an answer, and with k = 2 * pi so is that plus c * sin(k * t) for every c. For a
+        // k close to it the second wave does not fit between the ends, and only the first is left
+        foreach (var tolerance in new[] { 1e-5, 1e-6 })
+        {
+            foreach (var height in new[] { unit, 100 * unit })
+            {
+                Trajectory<Vector<double>> Forced(double k)
+                {
+                    var load = (k * k - 16 * Math.PI * Math.PI) * height;
+                    return Solve(
+                        (t, y) => [y[1], -k * k * y[0] + load * Math.Cos(4 * Math.PI * t)],
+                        range: (0, 1),
+                        height,
+                        height,
+                        tolerance: tolerance * Math.Min(1, unit));
+                }
+
+                Assert.Throws<CalculationException>(() => Forced(2 * Math.PI));
+                Assert.Equal(-1, Forced(2 * Math.PI + 1e-3).At(0.25)[0] / height, 20 * tolerance);
+            }
+        }
+    }
+
+    [Theory]
     [InlineData(1)]
     [InlineData(1e-10)]
     public void SolveBoundaryValues_WhenSlopeBendsWithinTheFirstMove_GivesTheSameCurve(double unit)

@@ -225,6 +225,23 @@ public class DifferentialEquationRules
         }).CheckOn(20, turns: 2);
 
     [Fact]
+    public void SolveBoundaryValues_WhenYIsAMillion_FindsTheLineFromAGuessOfZero() =>
+        Property.ForAll(Generate.Between(-9, 9), Generate.Between(1, 9), Generate.Between(4, 8), (y0, tilt, digits) =>
+        {
+            // y = 1e6 * (y0 + tilt * t) on a spring that pushes. It is linear in y, so any guess should do
+            var tolerance = 1 / Math.Pow(10, digits);
+            double Exact(double t) => 1e6 * (y0 + tilt * t);
+            var path = DifferentialEquation.SolveBoundaryValues(
+                (t, y) => [y[1], -9.8 * y[0] + 9.8 * Exact(t)],
+                (start, end) => [start[0] - Exact(0), end[0] - Exact(1)],
+                _ => [0, 0],
+                (0, 1),
+                tolerance);
+
+            Assert.InRange(Math.Abs(path.At(0.5)[0] - Exact(0.5)), 0, 10 * tolerance * 2e7);
+        }).CheckOn(25);
+
+    [Fact]
     public void SolveBoundaryValues_WhenOnlyASmallLeakDecidesY_FindsTheLine() =>
         Property.ForAll(
             HardNumbers.Positive(-9, 0),

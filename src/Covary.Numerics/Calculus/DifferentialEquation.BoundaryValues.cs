@@ -9,6 +9,10 @@ public static partial class DifferentialEquation
     // from a good guess Newton's method needs fewer than 10
     private const int MostNewtonSteps = 100;
 
+    // how often y may agree with that of twice as many intervals before its reach has to settle. A shock layer of
+    // y'' = 20 * y * y' takes 3
+    private const int MostChecks = 4;
+
     // a step of this share of the tolerance is the last, because the next one would be far shorter still. The first try
     // for the derivatives of the conditions moves y as far
     private const double ShortestChange = 0.01;
@@ -45,9 +49,9 @@ public static partial class DifferentialEquation
     /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// The steps from the guess lead to no solution, the conditions do not decide y or have no value for the guess or
-    /// just beside it, slope has no value on the way, or 100,000 intervals are not enough for the tolerance. Or
-    /// rounding moves y by over a hundredth of the tolerance, as with $10^{-15}$ for a y near 1.
+    /// The steps from the guess lead to no solution, the conditions hardly decide y or not at all, or have no value for
+    /// the guess or just beside it, slope has no value on the way, or 100,000 intervals are not enough for the
+    /// tolerance. Or rounding moves y by over a hundredth of the tolerance, as with $10^{-15}$ for a y near 1.
     /// </exception>
     public static Trajectory<Vector<double>> SolveBoundaryValues(
         Func<double, Vector<double>, Vector<double>> slope,
@@ -69,8 +73,10 @@ public static partial class DifferentialEquation
             .. Enumerable.Range(0, FewestSteps + 1)
                 .Select(i => double.Lerp(range.From, range.To, i / (double)FewestSteps))
         ];
-        var (values, reach) = Collocate(slope, conditions, times, ValuesOf(guess, slope, times), tolerance);
+        var (values, lu, reach) = Collocate(
+            slope, conditions, times, ValuesOf(guess, slope, times), tolerance, isGuess: true);
         var curve = new Cubics(slope, times, values);
+        var checks = 0;
 
         while (true)
         {
@@ -84,34 +90,98 @@ public static partial class DifferentialEquation
             // the error falls with the 4th power of the length, to 1/16, so the new one is about 1/15 of that distance
             var isLastCheck = tooLong.Count == 0;
             var (finerTimes, before) = curve.Halve(i => isLastCheck || tooLong.Contains(i));
-            var (after, finerReach) = Collocate(slope, conditions, finerTimes, before, tolerance);
-            curve = new Cubics(slope, finerTimes, after);
-
-            var isClose = before.Zip(after, (old, y) => LargestScaledError(y - old, largest, tolerance)).Max() <= 1;
-            if (isLastCheck && isClose)
+            Vector<double>[] after;
+            BandedLu<double> finerLu;
+            double[] finerReach;
+            try
             {
-                // a * sin(t) is 0 at 0 and at pi for every a, but for the cubics only a = 0 is. As it is their error
-                // that decides y, the reach grows 16 times when that falls. Else it stays about the same
-                if (reach.Zip(finerReach, (old, finer) => finer / old).Max() > 2) throw Undecided();
-
-                return new Trajectory<Vector<double>>(finerTimes, [.. after.Select(y => y[..])], curve.At);
+                (after, finerLu, finerReach) = Collocate(
+                    slope, conditions, finerTimes, before, tolerance, isGuess: false);
+            }
+            catch (CalculationException error) when (checks > 0)
+            {
+                // y was found already, and only its reach had not settled
+                throw HardlyDecided(error);
             }
 
-            reach = finerReach;
+            var finer = new Cubics(slope, finerTimes, after);
+
+            var isClose = before.Zip(after, (old, y) => LargestScaledError(y - old, largest, tolerance)).Max() <= 1;
+            if (isLastCheck && (isClose || checks > 0))
+            {
+                // a * sin(t) is 0 at 0 and at pi for every a, but for the cubics only a = 0 is. As it is their error
+                // that decides y, the reach grows 16 times with each halving. If the conditions decide y, but only
+                // just, it settles after a few
+                var shares = SharesOf(slope, curve, lu, tolerance);
+                var finerShares = SharesOf(slope, finer, finerLu, tolerance);
+                var isSettled = Enumerable.Range(0, reach.Length).All(i =>
+                    finerShares[i] >= 0.5 && finerReach[i] / finerShares[i] <= 2 * reach[i] / Math.Abs(shares[i]));
+                if (isClose && isSettled)
+                    return new Trajectory<Vector<double>>(finerTimes, [.. after.Select(y => y[..])], finer.At);
+
+                checks++;
+                if (checks == MostChecks) throw HardlyDecided();
+            }
+
+            (curve, lu, reach) = (finer, finerLu, finerReach);
         }
     }
 
     /// <summary>
-    /// Finds y at these times so that it meets the conditions and every cubic follows slope, with Newton's method.
-    /// Reach is how far y moves if one condition changes by 1, for each of them.
+    /// How much each condition changes, where J says 1, if every cubic has to follow slope and not only by J. The real
+    /// reach is the one of Collocate divided by this.
     /// </summary>
-    private static (Vector<double>[] Y, double[] Reach) Collocate(
+    private static double[] SharesOf(
+        Func<double, Vector<double>, Vector<double>> slope, Cubics curve, BandedLu<double> lu, double tolerance)
+    {
+        var (y, largest) = (curve.Values, LargestValues(curve.Values));
+
+        return [.. ColumnsForConditions(lu, y).Select(column =>
+        {
+            // by J every cubic still follows slope along this column. But J is made of differences, and only right to
+            // about 1e-8, so a very long column is a guess. Go 1e-4 of y along it both ways, which loses fewer digits.
+            // What the cubics miss there brings y back
+            var length = Enumerable.Range(0, column.Length).Min(i =>
+                Math.Max(1e-4 * largest[i % largest.Length], tolerance) / Math.Abs(column[i]));
+            var misses = Average(MissesAfter(length) / length, MissesAfter(-length) / -length);
+            var i = LargestPart(column, y);
+
+            return 1 + lu.SolveUnchecked(misses)[i] / column[i];
+
+            // the conditions may have no value so far away, and Newton's method has asked them already
+            Vector<double> MissesAfter(double steps) =>
+                Equations(slope, (start, _) => 0 * start, curve.Times, Moved(y, steps * column));
+        })];
+
+        // one of them may have no value, such as a root below 0
+        static Vector<double> Average(Vector<double> ahead, Vector<double> behind) =>
+            !TensorPrimitives.IsFiniteAll(ahead.AsSpan()) ? behind
+            : !TensorPrimitives.IsFiniteAll(behind.AsSpan()) ? ahead
+            : (ahead + behind) / 2;
+    }
+
+    /// <summary>The columns of J^-1 that say how y moves if one condition changes by 1.</summary>
+    private static Vector<double>[] ColumnsForConditions(BandedLu<double> lu, Vector<double>[] y)
+    {
+        var size = y[0].Length;
+
+        return [.. Enumerable.Range(0, size)
+            .Select(j => lu.SolveUnchecked(Vector<double>.Create(size * y.Length, k => k == j ? 1 : 0)))];
+    }
+
+    /// <summary>
+    /// Finds y at these times so that it meets the conditions and every cubic follows slope, with Newton's method.
+    /// Lu is of the last Jacobian, and reach is how far y moves by it if one condition changes by 1, for each of them.
+    /// </summary>
+    private static (Vector<double>[] Y, BandedLu<double> Lu, double[] Reach) Collocate(
         Func<double, Vector<double>, Vector<double>> slope,
         Func<Vector<double>, Vector<double>, Vector<double>> conditions,
         double[] times,
         Vector<double>[] y,
-        double tolerance)
+        double tolerance,
+        bool isGuess)
     {
+        var canCorrect = isGuess;
         for (var step = 0; step < MostNewtonSteps; step++)
         {
             // as in Root.Near: the equations at y + change are about equations(y) + J * change, so make that 0
@@ -121,6 +191,7 @@ public static partial class DifferentialEquation
             // too long a step makes things worse, so halve it until the step after it, with the same J, is shorter, or
             // too short to matter. Of 240 random problems, 19 had no answer with a limit of 1e-4, 14 with 1e-7
             var length = 1.0;
+            var rate = 1.0;
             var (trial, next) = Try(length);
             while (!(LargestChange(next, y, tolerance) < Math.Max(ShortestChange, LargestChange(change, y, tolerance))))
             {
@@ -130,7 +201,20 @@ public static partial class DifferentialEquation
                         "Rounding moves y by more than the tolerance allows, so use a larger one");
 
                 length /= 2;
-                if (length < 1e-7) throw NoSolution("The steps from the guess get stuck");
+                if (length < 1e-7)
+                {
+                    // if J were right, so short a step would bring y closer. For a guess of 0 beside a large number, J
+                    // can be so wrong that change points the other way. So divide it by how much this step really did.
+                    // Once is enough, as J is far better at a y of the right size
+                    var i = LargestPart(change, y);
+                    var measured = (1 - next[i] / change[i]) / (2 * length);
+                    if (!canCorrect || !(Math.Abs(measured - 1) > 0.5))
+                        throw NoSolution("The steps from the guess get stuck");
+
+                    canCorrect = false;
+                    (rate, change, length) = (measured, change / measured, 1);
+                }
+
                 (trial, next) = Try(length);
             }
 
@@ -140,7 +224,7 @@ public static partial class DifferentialEquation
             {
                 var solution = Moved(trial, next);
                 var response = new ConditionsNear(conditions, solution, tolerance).ResponseTo(lu, 100 * move);
-                if (response.IsNearSolution) return (solution, response.Reach);
+                if (response.IsNearSolution) return (solution, lu, response.Reach);
                 if (LargestChange(change, y, tolerance) < ShortestChange) throw Undecided();
             }
 
@@ -149,7 +233,12 @@ public static partial class DifferentialEquation
             (Vector<double>[] Trial, Vector<double> Next) Try(double share)
             {
                 var moved = Moved(y, share * change);
-                return (moved, NewtonStep(lu, Equations(slope, conditions, times, moved)));
+                var left = NewtonStep(lu, Equations(slope, conditions, times, moved));
+                if (rate == 1) return (moved, left);
+
+                // the part along change is as wrong as change was (Broyden's update of J)
+                var i = LargestPart(change, y);
+                return (moved, left + (1 / rate - 1) * left[i] / change[i] * change);
             }
         }
 
@@ -264,6 +353,15 @@ public static partial class DifferentialEquation
         return Enumerable.Range(0, y.Length).Max(i => LargestScaledError(ChangeOf(step, i, y), largest, tolerance));
     }
 
+    /// <summary>The place in a Newton step of its largest change.</summary>
+    private static int LargestPart(Vector<double> step, Vector<double>[] y)
+    {
+        var largest = LargestValues(y);
+
+        return Enumerable.Range(0, step.Length)
+            .MaxBy(i => Math.Abs(step[i]) / Math.Max(1, largest[i % largest.Length]));
+    }
+
     /// <summary>The largest size of each value of y over the whole range.</summary>
     private static Vector<double> LargestValues(Vector<double>[] y) =>
         Vector<double>.Create(y[0].Length, j => y.Max(value => Math.Abs(value[j])));
@@ -308,6 +406,11 @@ public static partial class DifferentialEquation
 
     private static CalculationException Undecided(Exception? innerException = null) => NoSolution(
         "The conditions do not decide y, as if one of them repeats another, or has no value beside it", innerException);
+
+    private static CalculationException HardlyDecided(Exception? innerException = null) => new(
+        "The conditions do not decide y, or so weakly that the error of the intervals hides it. Look for a condition " +
+        "that repeats another, or try a smaller tolerance",
+        innerException);
 
     /// <summary>The conditions for y and for others near it, where 1 is a distance that the tolerance allows.</summary>
     private sealed class ConditionsNear(
@@ -398,10 +501,7 @@ public static partial class DifferentialEquation
         public (double Error, bool IsNearSolution, bool GetsCloser, double[] Reach) ResponseTo(
             BandedLu<double> lu, double length)
         {
-            // column j of J^-1 is how y moves if condition j changes by 1 and every cubic still follows slope
-            var columns = Enumerable.Range(0, _size)
-                .Select(j => lu.SolveUnchecked(Vector<double>.Create(_size * y.Length, k => k == j ? 1 : 0)))
-                .ToArray();
+            var columns = ColumnsForConditions(lu, y);
             var reachByJ = columns.Select(column => LargestChange(column, y, tolerance)).ToArray();
             var changes = columns.Select((column, j) =>
                 DerivativesAlong(column, Math.CopySign(length / reachByJ[j], -_missed[j]))).ToArray();
@@ -457,6 +557,7 @@ public static partial class DifferentialEquation
     {
         private readonly Vector<double>[] _slopes = [.. times.Zip(values, (t, y) => SlopeAt(slope, t, y))];
 
+        public double[] Times => times;
         public Vector<double>[] Values => values;
         public int Intervals => times.Length - 1;
 

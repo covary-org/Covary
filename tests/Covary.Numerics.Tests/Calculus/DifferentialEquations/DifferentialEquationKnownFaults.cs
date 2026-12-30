@@ -92,23 +92,6 @@ public class DifferentialEquationKnownFaults
         }).CountAtNight(usual: 0.92);
 
     [Fact]
-    public void SolveBoundaryValues_WhenYIsAMillion_FindsALineFromAGuessOfZero() =>
-        Property.ForAll(Generate.Between(-9, 9), Generate.Between(1, 9), Generate.Between(4, 8), (y0, tilt, digits) =>
-        {
-            // y = 1e6 * (y0 + tilt * t) on a spring that pushes. It is linear in y, so any guess should do
-            var tolerance = 1 / Math.Pow(10, digits);
-            double Exact(double t) => 1e6 * (y0 + tilt * t);
-            var path = DifferentialEquation.SolveBoundaryValues(
-                (t, y) => [y[1], -9.8 * y[0] + 9.8 * Exact(t)],
-                (start, end) => [start[0] - Exact(0), end[0] - Exact(1)],
-                _ => [0, 0],
-                (0, 1),
-                tolerance);
-
-            Assert.InRange(Math.Abs(path.At(0.5)[0] - Exact(0.5)), 0, 10 * tolerance * 2e7);
-        }).CountAtNight(usual: 0.017);
-
-    [Fact]
     public void SolveAdaptively_OverAJump_StaysWithinAHundredTolerances() =>
         Property.ForAll(HardNumbers.Positive(0, 1), Generate.Between(1, 999), Tolerance, (rate, place, tolerance) =>
         {
