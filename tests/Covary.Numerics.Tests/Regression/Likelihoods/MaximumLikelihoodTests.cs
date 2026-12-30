@@ -99,6 +99,46 @@ public class MaximumLikelihoodTests
         AssertClose([-1.98959648317262, -0.48985718443184, -0.22026247307031], fit.Coefficients, Tolerance);
     }
 
+    [Theory]
+    [InlineData(1.0)]
+    [InlineData(1.0, 0.0)] // an input that never changes
+    [InlineData(1.0, 1.0)] // two that are equal
+    [InlineData(1.0, 2.0, -1.0, 4.0, 3.0)] // fewer points than coefficients
+    public void TryFit_WhenAPenaltyHoldsInputsThatSayNothingNew_SharesTheSlopeOut(params double[] multiples)
+    {
+        // the inputs are multiples w_j of one x, which is 1 at two points and -1 at two. The counts there are 3 and 0,
+        // and 0 and 1, each times large
+        // for a line c + s * x the means are m * (1 + tanh(s)) and m * (1 - tanh(s)), where m = large. The penalty
+        // lambda * sum(b_j^2) / 2 gives the slopes b_j = t * w_j, so that s = t * sum(w_j^2), and at the top
+        //   large * (3 - 1) - 4 * large * tanh(s) = lambda * t
+        // so choose s, and that is lambda
+        const double s = 0.25;
+        foreach (var large in new[] { 1, 1_000_000, 500_000_000 })
+            foreach (var unit in UnitSizes.Units)
+            {
+                double[] w = [.. multiples.Select(multiple => unit * multiple)];
+                var t = s / w.Sum(value => value * value);
+                var lambda = large * (2 - 4 * Math.Tanh(s)) / t;
+                double[] x = [1, 1, -1, -1];
+                int[] y = [3 * large, 0, 0, large];
+                var rows = Matrix<double>.Create(4, w.Length + 1, (i, j) => j == 0 ? 1 : w[j - 1] * x[i]);
+                var likelihood = new LineLikelihood<int>(
+                    rows,
+                    y,
+                    (line, count) => count == 0 ? -Math.Exp(line) : count * line - Math.Exp(line),
+                    (line, count) => (count - Math.Exp(line), Math.Exp(line)));
+                var penalty = Matrix<double>.Create(
+                    w.Length, w.Length + 1, (i, j) => j == i + 1 ? Math.Sqrt(lambda) : 0);
+
+                // the coefficients of the search go along axes of its own
+                var fit = Fit(likelihood, penalty * likelihood.Axes, w.Length + 1);
+                var found = likelihood.Axes * fit.Coefficients;
+
+                Assert.Equal(Math.Log(large / Math.Cosh(s)), found[0], Tolerance);
+                for (var j = 0; j < w.Length; j++) Assert.Equal(t * w[j] * unit, found[j + 1] * unit, Tolerance);
+            }
+    }
+
     [Fact]
     public void TryFit_WhenThePenaltyIsHuge_LeavesTheConstantAlone()
     {

@@ -49,7 +49,8 @@ internal sealed class LineLikelihood<T> : ILikelihood
             !IsPossible(double.NegativeInfinity, value) && !IsPossible(double.PositiveInfinity, value));
         (Axes, _design, _held) = SplitAxes(rows, isHeld);
 
-        _scales = Vector<double>.Create(_design.Columns, j => 1 / LargestMagnitude(_design.Column(j)));
+        var units = Qr<double>.DivideByLargest(_design.Transpose());
+        _scales = Vector<double>.Create(units.Length, j => 1 / units[j]);
         _lengths = Vector<double>.Create(y.Length, i => ScaledRow(i).Norm);
     }
 
@@ -139,10 +140,13 @@ internal sealed class LineLikelihood<T> : ILikelihood
         if (!isHeld.Contains(true)) return (inputs, rows, 0);
         if (!isHeld.Contains(false)) return (inputs, rows, rows.Columns);
 
-        // the inputs can have any units, so divide each by its largest value first
-        var units = Vector<double>.Create(rows.Columns, j => LargestIn(rows, j));
+        // the inputs can have any units, so divide each by its largest value first. A penalty allows fewer points than
+        // inputs, and then rows of 0 make up the number, as Svd gives no more axes than there are rows
+        var units = Qr<double>.DivideByLargest(rows.Transpose());
         var holding = Matrix<double>.Create(
-            rows.Rows, rows.Columns, (i, j) => isHeld[i] ? rows[i, j] / units[j] : 0);
+            Math.Max(rows.Rows, rows.Columns),
+            rows.Columns,
+            (i, j) => i < rows.Rows && isHeld[i] ? rows[i, j] / units[j] : 0);
         if (Qr<double>.TryFactorize(holding, out _) is not null) return (inputs, rows, rows.Columns);
 
         // with those rows = U * S * V^T, a move along column k of V changes the line there by s_k * U_k, which is
@@ -157,7 +161,7 @@ internal sealed class LineLikelihood<T> : ILikelihood
         var design = rows * axes;
         for (var k = held; k < axes.Columns; k++)
         {
-            var largest = LargestIn(design, k);
+            var largest = LargestMagnitude(design.Column(k));
             for (var i = 0; i < design.Rows; i++)
             {
                 if (Math.Abs(design[i, k]) <= OnlyRounding * largest) design[i, k] = 0;
@@ -165,8 +169,5 @@ internal sealed class LineLikelihood<T> : ILikelihood
         }
 
         return (axes, design, held);
-
-        static double LargestIn(Matrix<double> matrix, int column) =>
-            matrix.Column(column).AsSpan().ToArray().Max(Math.Abs);
     }
 }
