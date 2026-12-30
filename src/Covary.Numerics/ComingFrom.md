@@ -8,6 +8,7 @@ In the tables:
 - **Vectors:** `b`, `c`, `start`, `lower` and `upper`, and `w`, which is complex.
 - **Arrays of numbers:** `x`, `y`, `values`, `first`, `second` and `third`.
 - **Functions:** `f` and `cost`.
+- **Times until an event:** `times`, and `censored`, which is true where it had not happened yet. `lasted` is the list made from both in the table, and `others` is one more.
 - **With gaps:** `before` and `after` are equally long, with `null` for a missing value in C#, and NaN in NumPy.
 - **For regression:** `answers` is an array of yes or no, `chances` has a predicted probability of a yes for each of them, and `counts` is one of whole numbers. `errors` has the standard error of each `y`, and `weights` has 1 / error^2.
 - **In Python:** `stats`, `special`, `optimize`, `integrate`, `interpolate` and `differentiate` are modules of SciPy, and `LogisticRegression` and `PoissonRegressor` are from `sklearn.linear_model`. `calibration_curve` is from `sklearn.calibration`, and `roc_auc_score`, `roc_curve`, `brier_score_loss` and `log_loss` are from `sklearn.metrics`.
@@ -67,6 +68,9 @@ In the tables:
 | Fisher's exact test of a 2 by 2 table | None | `stats.fisher_exact(table).pvalue` | `HypothesisTest.FisherExact(table).PValue` |
 | paired yes or no: 7 changed to no, 10 to yes (McNemar) | None | `stats.binomtest(7, 17).pvalue` | `HypothesisTest.McNemar(7, 10).PValue` |
 | 95% interval for a share, from 30 of 1,000 | None | `stats.binomtest(30, 1000).proportion_ci()` | `ConfidenceInterval.ForProportion(30, 1000, 0.95)` |
+| times of which some are censored | None | `stats.CensoredData.right_censored(times, censored)` | `times.Zip(censored, (t, c) => c ? SurvivalTime.CensoredAt(t) : SurvivalTime.EventAt(t)).ToArray()` |
+| survival function (Kaplan-Meier), here at 5 | None | `stats.ecdf(lasted).sf.evaluate(5)` | `KaplanMeier.Fit(lasted).ProbabilityAbove(5)` |
+| log-rank test | None | `stats.logrank(lasted, others).pvalue` | `HypothesisTest.LogRank([lasted, others]).PValue` |
 
 ## Distributions
 
@@ -210,6 +214,7 @@ int[] counts = [1, 0, 3, 2, 5];
 - **Errors of points**. Only their ratios count, as with `sigma` in `curve_fit`. There is no `absolute_sigma=True`: divide `StandardErrorOfSlope`, or `StandardErrorOfParameter`, by `ResidualStandardDeviation` for the same number. A `sigma` that is a covariance matrix has no counterpart.
 - **Readings in groups.** `MixedEffectsRegression.Fit(x, y, groups, varyingSlopes: [])` is the model of `lmer(y ~ x + (1 | g))` in R, of `MixedLM(y, sm.add_constant(x), g)` in statsmodels, and of `fitlme(t, 'y ~ x + (1 | g)')` in MATLAB. These three calls are from their manuals, and were not run. With `[0]` it is that of `(x | g)`. It uses REML, the default of the first two. For MATLAB, that is `'FitMethod', 'REML'`. The intervals and p-values count groups and not readings, so with few groups they are wider than those of lmerTest, and of statsmodels, which uses a normal curve. lme4 gives none. There is one kind of group, so `(1 | school) + (1 | teacher)` has no counterpart.
 - **Bayesian regression.** `BayesianRidge` in scikit-learn is something else: it takes no prior for a slope, and finds one width for all of them from the data. `BayesianLinearRegression` takes yours. In R, `stan_glm(y ~ x, prior = normal(2, 1))` of rstanarm has the same prior for the slope, and others for the noise and the intercept, so with few points the numbers differ a little.
+- **The median of a survival curve** is the first time at which it is 1/2 or less. For events at 1, 2, 3 and 4, `Quantile(0.5)` is 2, and `survfit` in R gives 2.5, the middle of the flat part.
 - **Differential equations** take a slope of (t, y), as `solve_ivp` does, and `odeint` has y first. `(y, t) => -y` compiles here too, and solves y' = -t.
 - **Linear programming** in SciPy keeps every input at 0 or above unless you say otherwise. Here you always write `lower`, and `[]` means no limit. `AtMost` needs `using static Covary.Numerics.Optimization.LinearConstraint;`.
 - **Optimisers** do not throw when they stop early. Check `Reason`, as you would check `success` in SciPy. `NonlinearRegression.Fit` does throw if it does not converge.
