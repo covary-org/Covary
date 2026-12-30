@@ -93,6 +93,24 @@ let DensityEstimate_WithAndWithoutABandwidth_IsHighestInTheMiddle () =
     Assert.Equal(0.5, given.Bandwidth)
 
 [<Fact>]
+let KaplanMeier_WhenSomeAreCensored_FallsAtTheEvents () =
+    // 3 of 4 get past 1, and then 1 of the 2 that are left gets past 3
+    let censored = [ false; true; false; true ]
+    let times =
+        [| for time, isCensored in Seq.zip x censored ->
+               if isCensored then SurvivalTime.CensoredAt time else SurvivalTime.EventAt time |]
+    let curve = KaplanMeier.Fit times
+    let interval = curve.ConfidenceIntervalAt(3.0, confidence = 0.95)
+
+    Assert.Equal(0.375, curve.ProbabilityAbove 3.5, 1e-12)
+    Assert.Equal(sqrt (21.0 / 256.0), curve.StandardErrorAt 3.5, 1e-12)
+    Assert.Equal((2, 3.0), (curve.AtRisk 3.0, curve.Quantile(probability = 0.5)))
+    Assert.True(interval.Lower < 0.375 && 0.375 < interval.Upper)
+    Assert.Equal(1.0, curve.ConfidenceIntervalForQuantile(0.5, confidence = 0.95).Lower)
+    Assert.Equal(KaplanMeierStep(1.0, 4, 1, 0.75, curve.StandardErrorAt 1.0), curve.Steps[0])
+    Assert.Equal((1.0, 4, 1, 0.75, curve.StandardErrorAt 1.0), curve.Steps[0].Deconstruct())
+
+[<Fact>]
 let PrincipalComponents_OfPointsOnALine_HaveOneDirection () =
     // the points are on y = 2x, so the first direction holds everything
     let points = Matrix<float>.Create(5, 2, fun i j -> if j = 0 then x[i] else y[i])

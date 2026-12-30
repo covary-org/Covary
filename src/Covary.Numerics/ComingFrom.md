@@ -8,9 +8,10 @@ In the tables:
 - **Vectors:** `b`, `c`, `start`, `lower` and `upper`, and `w`, which is complex.
 - **Arrays of numbers:** `x`, `y`, `values`, `first`, `second` and `third`.
 - **Functions:** `f` and `cost`.
+- **Times until an event:** `times`, and `censored`, which is true where it had not happened yet. `lasted` is the list made from both in the table, and `others` is one more.
 - **With gaps:** `before` and `after` are equally long, with `null` for a missing value in C#, and NaN in NumPy.
-- **For regression:** `answers` is an array of yes or no, and `counts` is one of whole numbers. `errors` has the standard error of each `y`, and `weights` has 1 / error^2.
-- **In Python:** `stats`, `special`, `optimize`, `integrate`, `interpolate` and `differentiate` are modules of SciPy, and `LogisticRegression` and `PoissonRegressor` are from `sklearn.linear_model`.
+- **For regression:** `answers` is an array of yes or no, `chances` has a predicted probability of a yes for each of them, and `counts` is one of whole numbers. `errors` has the standard error of each `y`, and `weights` has 1 / error^2.
+- **In Python:** `stats`, `special`, `optimize`, `integrate`, `interpolate` and `differentiate` are modules of SciPy, and `LogisticRegression` and `PoissonRegressor` are from `sklearn.linear_model`. `calibration_curve` is from `sklearn.calibration`, and `roc_auc_score`, `roc_curve`, `brier_score_loss` and `log_loss` are from `sklearn.metrics`.
 
 ## Linear algebra
 
@@ -52,6 +53,11 @@ In the tables:
 | fit a line | `Fit.Line(x, y).B` | `stats.linregress(x, y).slope` | `LinearRegression.Fit(x, y).Slopes[0]` |
 | fit a line to points with errors | `WeightedRegression.Weighted(x.Select(v => new[] { v }).ToArray(), y, weights, true)[1]` | `optimize.curve_fit(lambda x, a, b: a + b * x, x, y, sigma=errors)[0][1]` | `LinearRegression.Fit(x, y, errors).Slopes[0]` |
 | logistic regression | None | `LogisticRegression(C=np.inf).fit(np.c_[x], answers).coef_[0, 0]` | `LogisticRegression.Fit(x, answers).Slopes[0]` |
+| area under the ROC curve (AUC). `Gini` is 2 * AUC - 1 | None | `roc_auc_score(answers, chances)` | `RocCurve.Of(chances, answers).Auc` |
+| the ROC curve itself | None | `roc_curve(answers, chances, drop_intermediate=False)` | `RocCurve.Of(chances, answers).Points` |
+| calibration, in groups of equal size | None | `calibration_curve(answers, chances, n_bins=2, strategy="quantile")` | `Calibration.ByCount(chances, answers, groups: 2)` |
+| Brier score | None | `brier_score_loss(answers, chances)` | `ScoringRule.Brier(chances, answers)` |
+| log loss, or cross-entropy | None | `log_loss(answers, chances)` | `ScoringRule.LogLoss(chances, answers)` |
 | Poisson regression, for counts | None | `PoissonRegressor(alpha=0).fit(np.c_[x], counts).coef_[0]` | `PoissonRegression.Fit(x, counts).Slopes[0]` |
 | fit a curve | `Fit.Curve(x, y, (a, b, x) => a * Math.Exp(-b * x), 5, 0.5).P0` | `optimize.curve_fit(lambda x, a, b: a * np.exp(-b * x), x, y, [5, 0.5])[0][0]` | `NonlinearRegression.Fit(x, y, (x, p) => p[0] * Dual.Exp(-p[1] * x), [5, 0.5]).Parameters[0]` |
 | t-test of two groups | None | `stats.ttest_ind(first, second, equal_var=False).pvalue` | `HypothesisTest.WelchT(first, second).PValue` |
@@ -62,6 +68,9 @@ In the tables:
 | Fisher's exact test of a 2 by 2 table | None | `stats.fisher_exact(table).pvalue` | `HypothesisTest.FisherExact(table).PValue` |
 | paired yes or no: 7 changed to no, 10 to yes (McNemar) | None | `stats.binomtest(7, 17).pvalue` | `HypothesisTest.McNemar(7, 10).PValue` |
 | 95% interval for a share, from 30 of 1,000 | None | `stats.binomtest(30, 1000).proportion_ci()` | `ConfidenceInterval.ForProportion(30, 1000, 0.95)` |
+| times of which some are censored | None | `stats.CensoredData.right_censored(times, censored)` | `times.Zip(censored, (t, c) => c ? SurvivalTime.CensoredAt(t) : SurvivalTime.EventAt(t)).ToArray()` |
+| survival function (Kaplan-Meier), here at 5 | None | `stats.ecdf(lasted).sf.evaluate(5)` | `KaplanMeier.Fit(lasted).ProbabilityAbove(5)` |
+| log-rank test | None | `stats.logrank(lasted, others).pvalue` | `HypothesisTest.LogRank([lasted, others]).PValue` |
 
 ## Distributions
 
@@ -179,6 +188,7 @@ int[] counts = [1, 0, 3, 2, 5];
 | scikit-learn has a penalty in logistic regression, which pulls the slopes towards 0, unless you pass `C=np.inf` | None | `LogisticRegression().fit(np.c_[x], answers).coef_[0, 0]` is 0.63 | `LogisticRegression.Fit(x, answers).Slopes[0]` is 1.09 |
 | The same for counts, unless you pass `alpha=0` | None | `PoissonRegressor().fit(np.c_[x], counts).coef_[0]` is 0.39 | `PoissonRegression.Fit(x, counts).Slopes[0]` is 0.50 |
 | So it also gives a slope where x separates yes from no, and none is the most likely | None | `LogisticRegression().fit([[1], [2], [3], [4]], [0, 0, 1, 1]).coef_[0, 0]` is 0.96 | `LogisticRegression.Fit([1, 2, 3, 4], [false, false, true, true])` throws |
+| Log loss of a yes that was given a probability of 0. scikit-learn moves the 0 up to 2.2e-16 | None | `log_loss([True, False], [0, 0.5])` is 18.4 | `ScoringRule.LogLoss([0, 0.5], [true, false])` is infinity |
 | A normal or log-normal fitted by Math.NET divides by n - 1 | `Normal.Estimate(values).StdDev` is 2.75 | `stats.norm.fit(values)[1]` is 2.57 | `Normal.Fit(values).StandardDeviation` is 2.57 |
 | SciPy also fits a shift to a gamma, Weibull, log-normal, exponential, Pareto or beta, unless you pass `floc=0`. A beta needs `fscale=1` too | `Weibull.Estimate(first).Shape` is 7.26 | `stats.weibull_min.fit(first)[0]` is 3.76 | `Weibull.Fit(first).Shape` is 7.26 |
 | An inverse Gaussian takes the mean and the shape here. SciPy takes mean / shape, and then the shape as its scale: `invgauss(2 / 3, scale=3)` for these two | `InverseGaussian.CDF(2, 3, 1.5)` is 0.496 | `stats.invgauss.cdf(1.5, 2)` is 0.627 | `new InverseGaussian(mean: 2, shape: 3).CumulativeProbability(1.5)` is 0.496 |
@@ -204,6 +214,7 @@ int[] counts = [1, 0, 3, 2, 5];
 - **Errors of points**. Only their ratios count, as with `sigma` in `curve_fit`. There is no `absolute_sigma=True`: divide `StandardErrorOfSlope`, or `StandardErrorOfParameter`, by `ResidualStandardDeviation` for the same number. A `sigma` that is a covariance matrix has no counterpart.
 - **Readings in groups.** `MixedEffectsRegression.Fit(x, y, groups, varyingSlopes: [])` is the model of `lmer(y ~ x + (1 | g))` in R, of `MixedLM(y, sm.add_constant(x), g)` in statsmodels, and of `fitlme(t, 'y ~ x + (1 | g)')` in MATLAB. These three calls are from their manuals, and were not run. With `[0]` it is that of `(x | g)`. It uses REML, the default of the first two. For MATLAB, that is `'FitMethod', 'REML'`. The intervals and p-values count groups and not readings, so with few groups they are wider than those of lmerTest, and of statsmodels, which uses a normal curve. lme4 gives none. There is one kind of group, so `(1 | school) + (1 | teacher)` has no counterpart.
 - **Bayesian regression.** `BayesianRidge` in scikit-learn is something else: it takes no prior for a slope, and finds one width for all of them from the data. `BayesianLinearRegression` takes yours. In R, `stan_glm(y ~ x, prior = normal(2, 1))` of rstanarm has the same prior for the slope, and others for the noise and the intercept, so with few points the numbers differ a little.
+- **The median of a survival curve** is the first time at which it is 1/2 or less. For events at 1, 2, 3 and 4, `Quantile(0.5)` is 2, and `survfit` in R gives 2.5, the middle of the flat part.
 - **Differential equations** take a slope of (t, y), as `solve_ivp` does, and `odeint` has y first. `(y, t) => -y` compiles here too, and solves y' = -t.
 - **Linear programming** in SciPy keeps every input at 0 or above unless you say otherwise. Here you always write `lower`, and `[]` means no limit. `AtMost` needs `using static Covary.Numerics.Optimization.LinearConstraint;`.
 - **Optimisers** do not throw when they stop early. Check `Reason`, as you would check `success` in SciPy. `NonlinearRegression.Fit` does throw if it does not converge.

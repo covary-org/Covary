@@ -92,6 +92,15 @@ internal static class ValueChecks
         }
     }
 
+    public static void CheckFromZeroToOne(ReadOnlySpan<double> values, string name)
+    {
+        for (var i = 0; i < values.Length; i++)
+        {
+            if (values[i] is not (>= 0 and <= 1))
+                throw new ArgumentException($"{name}[{i}] is {values[i]}, but must be from 0 to 1", name);
+        }
+    }
+
     /// <summary>Checks a frequency that samples at this rate can hold, and the rate itself.</summary>
     public static void CheckCutoff(double cutoff, double sampleRate, string name)
     {
