@@ -24,6 +24,9 @@ public class GraphTests
         Assert.Equal((Math.Sqrt(2), 2), (line[^1].X, line[^1].Y), Within(1e-4));
         Assert.All(line, point => Assert.Equal(point.X * point.X, point.Y, 1e-4));
         Assert.Equal((0, 1), (graph.Center.X, graph.Center.Y), Within(1e-9)); // the middle of what one sees
+
+        // of nothing it is the middle of the axes
+        Near.Equal((4, 0), _scene.Axes((3, 5), (-1, 1)).Function(_ => double.NaN).Center);
     }
 
     [Fact]

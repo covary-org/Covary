@@ -17,7 +17,7 @@ internal sealed class EasingFunction(Func<double, double> ease, string name, Mom
     public string Description => $"easing of {name}";
 
     /// <summary>Whether somebody wrote it, and not Covary, whose own always give the same.</summary>
-    public static bool IsOwn(Func<double, double> ease) => ease.Method.DeclaringType != typeof(Easing);
+    public static bool IsFromScript(Func<double, double> ease) => ease.Method.DeclaringType != typeof(Easing);
 
     public double Ease(double fraction) => clock.Ask(this, ease, fraction);
 

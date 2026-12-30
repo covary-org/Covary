@@ -195,6 +195,18 @@ public class CorrespondenceTests
         Near.Equal((1, 0), toDashes.At(Square, circle, 0.5)[0]);
     }
 
+    [Theory]
+    [InlineData(1, 0, -1)] // forwards along the lower side
+    [InlineData(3, -1, 0)] // back along the left one, and not over the three others
+    public void At_ForDashesThatStartAtAnotherCorner_MovesTheStartTheShorterWay(int start, double x, double y)
+    {
+        Point[] other = [.. Square[start..], .. Square[..start]];
+        var correspondence =
+            Correspondence.Between(new(Square, true), new(other, true), fromIsOrdered: true, toIsOrdered: true);
+
+        Near.Equal((x, y), correspondence.At(Square, other, 0.5)[0]);
+    }
+
     [Fact]
     public void At_ForManyShapes_IsEachOfThemAtItsEnd()
     {

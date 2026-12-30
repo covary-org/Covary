@@ -45,6 +45,20 @@ public class PixelPictureTests
         Assert.Equal("xxxxxxx.....xxxxxxx.", row);
     }
 
+    [Theory]
+    [InlineData(32, true)] // the last dash begins 120 pixels along the 128 and goes on round the corner
+    [InlineData(34, false)] // the last one is over 2 pixels before the 136
+    public void Draw_WhenAnOutlineIsDashed_HasARoundCornerWhereTheLastDashMeetsTheFirst(int side, bool isRound)
+    {
+        // a line of 4 pixels, with dashes of 14 and gaps of 10. It begins at the lower left corner
+        _scene.Add(_scene.Rectangle((0, 0), side / 10.0, side / 10.0, outline: Rust, lineWidth: 48, dashed: true));
+
+        // the pixel beyond the corner, on both of its outer sides
+        var corner = ColorOf(Draw(), 80 - side / 2 - 1, 45 + side / 2);
+
+        Assert.Equal(Seen(isRound ? Rust : Background), corner);
+    }
+
     [Fact]
     public void Draw_WhenAShapeWithAnOutlineFades_FadesBothAsOne()
     {

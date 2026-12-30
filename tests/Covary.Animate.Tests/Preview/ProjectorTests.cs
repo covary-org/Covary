@@ -35,7 +35,11 @@ public class ProjectorTests
 
         var head = Encoding.UTF8.GetString(page.ToBytes()).Split("\r\n\r\n")[0];
         Assert.Contains("default-src 'none'; connect-src 'self';", head);
+        Assert.Contains("frame-ancestors 'none'\r\n", head + "\r\n");
         Assert.Contains("\r\nCross-Origin-Resource-Policy: same-origin\r\n", head);
+
+        // the address stays the same when the program starts again with a newer page
+        Assert.Contains("\r\nCache-Control: no-store\r\n", head);
     }
 
     [Fact]

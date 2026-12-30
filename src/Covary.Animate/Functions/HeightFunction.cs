@@ -29,8 +29,7 @@ internal sealed class HeightFunction(
         if (!owner.IsForOnePicture) owner.Stage.Functions.Add(this);
     }
 
-    public bool IsNeededAt(Moment time) =>
-        _start <= time && (owner.Followers.Any || owner.Stage.Cast.IsAnythingThere(owner, time));
+    public bool IsNeededAt(Moment time) => _start <= time && owner.IsNeededAt(time);
 
     public int FindFingerprint()
     {

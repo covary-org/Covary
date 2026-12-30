@@ -17,6 +17,7 @@ internal sealed class Edges(double width, double height, Similarity toScene)
     private readonly Similarity _toAxes = toScene.Inverse;
     private readonly double _right = width / 2;
     private readonly double _top = height / 2;
+    private readonly Box _box = new(-width / 2, -height / 2, width / 2, height / 2);
 
     /// <summary>
     /// What is left of a piece on the scene. If that is nothing, it is the whole piece with an opacity of 0, so that it
@@ -104,7 +105,7 @@ internal sealed class Edges(double width, double height, Similarity toScene)
         for (var i = 1; i < line.Count; i++)
         {
             var (from, to) = (line[i - 1], line[i]);
-            if (FindInside(from, to) is not var (enters, leaves))
+            if (Polyline.FindInside(from, to, _box, Tolerance) is not var (enters, leaves))
             {
                 open = null;
                 continue;
@@ -125,33 +126,6 @@ internal sealed class Edges(double width, double height, Similarity toScene)
 
         // one that only touches an edge has no length
         return [.. parts.Where(part => part.Points.Any(point => point != part.Points[0]))];
-    }
-
-    /// <summary>
-    /// The part of a straight line that is inside, as two fractions of it, by Liang and Barsky: at each of the four
-    /// edges it either comes in, which moves the start on, or goes out, which moves the end back.
-    /// </summary>
-    private (double Enters, double Leaves)? FindInside(Point from, Point to)
-    {
-        var (enters, leaves) = (0.0, 1.0);
-        ReadOnlySpan<(double Room, double Way)> edges =
-        [
-            (_right - from.X, to.X - from.X),
-            (_right + from.X, from.X - to.X),
-            (_top - from.Y, to.Y - from.Y),
-            (_top + from.Y, from.Y - to.Y),
-        ];
-
-        foreach (var (room, way) in edges)
-        {
-            if (Math.Max(-room, way - room) <= Tolerance) continue; // both ends are on this side
-
-            if (way > 0) leaves = Math.Min(leaves, room / way);
-            else if (way < 0) enters = Math.Max(enters, room / way);
-            else return null;
-        }
-
-        return enters < leaves ? (enters, leaves) : null;
     }
 
     /// <summary>

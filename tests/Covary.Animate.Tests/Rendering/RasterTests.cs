@@ -9,6 +9,16 @@ public class RasterTests
     private static readonly PlotColor Black = new(0, 0, 0);
 
     [Fact]
+    public void Raster_WhenThereAreMorePixelsThanAnArrayCanHold_SaysHowMany()
+    {
+        // 53333 * 30000 * 4 is more than twice what an int can count, and would come out as a small number
+        var error = Assert.Throws<ArgumentException>(() => new Raster(53333, 30000));
+
+        Assert.Contains("53333 by 30000 pixels is too large", error.Message);
+        Assert.Throws<ArgumentException>(() => new Raster(1, Array.MaxLength / 4 + 1));
+    }
+
+    [Fact]
     public void Fill_WhenAnEdgeIsBetweenTwoPixels_ColorsAllOfOneAndNoneOfTheOther()
     {
         var pixels = OnWhite(6, 4);

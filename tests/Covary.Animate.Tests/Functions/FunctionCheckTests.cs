@@ -207,6 +207,21 @@ public class FunctionCheckTests
     }
 
     [Fact]
+    public void PictureAt_WhenASecondApplyReadsAVariable_AsksItWhereTheFirstHasTakenThePlane()
+    {
+        // the plane is 1 wide, and only 10 further on does the variable matter
+        var value = 0.0;
+        var plane = _scene.Plane(x: (0, 1), y: (0, 1));
+        _scene.Add(plane);
+        _scene.Play(plane.Apply((x, y) => (x + 10, y)));
+        _scene.Play(plane.Apply((x, y) => (x > 5 ? x + value : x, y)));
+
+        value = 1;
+
+        Assert.Contains(Advice, Assert.Throws<InvalidOperationException>(() => _scene.PictureAt(1.5)).Message);
+    }
+
+    [Fact]
     public void Wait_WhenAFunctionDrawsRandomNumbers_Throws()
     {
         var random = new Random(1);

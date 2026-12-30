@@ -72,6 +72,17 @@ public sealed class SaveChecksTests : IDisposable
     }
 
     [Fact]
+    public void Save_WhenThereIsAFolderWithTheNameOfTheVideo_SaysSo()
+    {
+        Directory.CreateDirectory(_folder["film.mp4"]);
+
+        var error = Assert.Throws<IOException>(() => Second().Save(_folder["film.mp4"]));
+
+        Assert.Contains("film.mp4 is a folder", error.Message);
+        Directory.Delete(_folder["film.mp4"]); // throws if anything is in it
+    }
+
+    [Fact]
     public void Save_WhenTheFolderOfAVideoIsMissing_NamesIt()
     {
         var error = Assert.Throws<DirectoryNotFoundException>(() => Second().Save(_folder["nowhere/film.mp4"]));

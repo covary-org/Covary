@@ -93,6 +93,28 @@ public sealed class PictureFolderTests : IDisposable
         Assert.Equal(["picture-00099.png"], _folder.Names);
     }
 
+    [Fact]
+    public void Save_WhenAnotherFilmGoesIntoTheSameNewFolderMeanwhile_LeavesThatAlone()
+    {
+        // it is asked once before there is a folder, and after that while the pictures are drawn side by side
+        var isWritten = 0;
+        var scene = new Scene();
+        scene.Add(scene.Live(() =>
+        {
+            if (!Directory.Exists(_folder["film"])) return scene.Dot((0, 0));
+
+            if (Interlocked.Exchange(ref isWritten, 1) == 0)
+                File.WriteAllText(_folder["film/picture-of-me.png"], "not from a film");
+            throw new FormatException("no such dot");
+        }));
+        scene.Wait();
+
+        Assert.Throws<FormatException>(() => scene.Save(_folder["film/"], height: 18, framesPerSecond: 4));
+
+        Assert.Equal(
+            ["picture-of-me.png"], Directory.GetFileSystemEntries(_folder["film"]).Select(Path.GetFileName));
+    }
+
     private static Scene MovingDot(double seconds = 1)
     {
         var scene = new Scene();

@@ -98,8 +98,14 @@ public sealed class PreviewServerTests : IDisposable
     [InlineData("GET / HTTP/1.1\r\n\r\n")]
     public async Task Serve_WhenTheRestOfARequestDoesNotCome_ClosesTheConnection(string text)
     {
-        _server.Patience = TimeSpan.FromSeconds(0.1);
-        _ = _server.Serve(_ => new Answer(200, "text/plain", "yes"));
+        // a request in full may take its time to get here, and only what comes after it is waited for in vain
+        var isWhole = text.EndsWith("\r\n\r\n");
+        if (!isWhole) BeImpatient();
+        _ = _server.Serve(_ =>
+        {
+            BeImpatient();
+            return new Answer(200, "text/plain", "yes");
+        });
         using var client = new TcpClient();
         await client.ConnectAsync(IPEndPoint.Parse(_server.Host), TestContext.Current.CancellationToken);
         await using var stream = client.GetStream();
@@ -109,8 +115,11 @@ public sealed class PreviewServerTests : IDisposable
         using var reader = new StreamReader(stream);
         var answer = await reader.ReadToEndAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal(text.EndsWith("\r\n\r\n"), answer.EndsWith("yes"));
+        Assert.Equal(isWhole, answer.EndsWith("yes"));
+        _server.Patience = TimeSpan.FromSeconds(10);
         Assert.Equal("yes", await Get("/"));
+
+        void BeImpatient() => _server.Patience = TimeSpan.FromSeconds(0.1);
     }
 
     [Fact]
