@@ -95,3 +95,12 @@ let MultipleTesting_WithTwoPValues_MakesThemLarger () =
 
     Assert.Equal(0.02, MultipleTesting.Holm(pValues)[0], 1e-12)
     Assert.Equal(0.04, MultipleTesting.BenjaminiHochberg(pValues)[1], 1e-12)
+
+[<Fact>]
+let LogRank_ForGroupsOfSurvivalTimes_ComparesThem () =
+    let first = [| SurvivalTime.EventAt 1.0; SurvivalTime.CensoredAt 3.0 |]
+    let second = [| SurvivalTime.EventAt 2.0; SurvivalTime.EventAt 4.0 |]
+    let both = [| first; second |] // F# turns an array with a name into a span, and not one written in the call
+    let result = HypothesisTest.LogRank both
+
+    Assert.Equal(1.0 / 17.0, result.Statistic, 1e-12)
