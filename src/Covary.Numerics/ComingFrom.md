@@ -10,7 +10,7 @@ In the tables:
 - **Functions:** `f` and `cost`.
 - **Times until an event:** `times`, and `censored`, which is true where it had not happened yet. `lasted` is the list made from both in the table, and `others` is one more.
 - **With gaps:** `before` and `after` are equally long, with `null` for a missing value in C#, and NaN in NumPy.
-- **For regression:** `answers` is an array of yes or no, `chances` has a predicted probability of a yes for each of them, and `counts` is one of whole numbers. `errors` has the standard error of each `y`, and `weights` has 1 / error^2.
+- **For regression:** `answers` is an array of yes or no, `chances` has a predicted probability of a yes for each of them, `ways` is one of three words, and `counts` is one of whole numbers. `errors` has the standard error of each `y`, and `weights` has 1 / error^2.
 - **In Python:** `stats`, `special`, `optimize`, `integrate`, `interpolate` and `differentiate` are modules of SciPy, and `LogisticRegression` and `PoissonRegressor` are from `sklearn.linear_model`. `calibration_curve` is from `sklearn.calibration`, and `roc_auc_score`, `roc_curve`, `brier_score_loss` and `log_loss` are from `sklearn.metrics`.
 
 ## Linear algebra
@@ -58,6 +58,7 @@ In the tables:
 | calibration, in groups of equal size | None | `calibration_curve(answers, chances, n_bins=2, strategy="quantile")` | `Calibration.ByCount(chances, answers, groups: 2)` |
 | Brier score | None | `brier_score_loss(answers, chances)` | `ScoringRule.Brier(chances, answers)` |
 | log loss, or cross-entropy | None | `log_loss(answers, chances)` | `ScoringRule.LogLoss(chances, answers)` |
+| multinomial regression, for more than two outcomes | None | `m = LogisticRegression(C=np.inf).fit(np.c_[x], ways).coef_; m[2, 0] - m[1, 0]` | `MultinomialRegression.Fit(x, ways, ["bus", "car", "bike"]).Slopes("car")[0]` |
 | Poisson regression, for counts | None | `PoissonRegressor(alpha=0).fit(np.c_[x], counts).coef_[0]` | `PoissonRegression.Fit(x, counts).Slopes[0]` |
 | fit a curve | `Fit.Curve(x, y, (a, b, x) => a * Math.Exp(-b * x), 5, 0.5).P0` | `optimize.curve_fit(lambda x, a, b: a * np.exp(-b * x), x, y, [5, 0.5])[0][0]` | `NonlinearRegression.Fit(x, y, (x, p) => p[0] * Dual.Exp(-p[1] * x), [5, 0.5]).Parameters[0]` |
 | t-test of two groups | None | `stats.ttest_ind(first, second, equal_var=False).pvalue` | `HypothesisTest.WelchT(first, second).PValue` |
@@ -172,6 +173,7 @@ double[] first = [4.1, 5.0, 5.2, 5.6, 5.9, 6.3, 6.4, 7.2];
 double[] second = [5.8, 6.6, 7.0, 7.1, 7.5, 7.9, 8.3, 11.6];
 double[] withNaN = [1, 2, double.NaN];
 bool[] answers = [false, true, false, true, true];
+string[] ways = ["bus", "car", "bus", "bike", "car"];
 int[] counts = [1, 0, 3, 2, 5];
 ```
 
@@ -186,7 +188,8 @@ int[] counts = [1, 0, 3, 2, 5];
 | A t-test in SciPy assumes equal variances by default, as `PooledT` does | None | `stats.ttest_ind(first, second).pvalue` is 0.0126 | `HypothesisTest.WelchT(first, second).PValue` is 0.0157 |
 | SciPy applies Yates's correction to a 2 by 2 table | None | `stats.chi2_contingency(table).pvalue` is 0.100 | `HypothesisTest.ChiSquaredIndependence(table).PValue` is 0.061 |
 | scikit-learn has a penalty in logistic regression, which pulls the slopes towards 0, unless you pass `C=np.inf` | None | `LogisticRegression().fit(np.c_[x], answers).coef_[0, 0]` is 0.63 | `LogisticRegression.Fit(x, answers).Slopes[0]` is 1.09 |
-| The same for counts, unless you pass `alpha=0` | None | `PoissonRegressor().fit(np.c_[x], counts).coef_[0]` is 0.39 | `PoissonRegression.Fit(x, counts).Slopes[0]` is 0.50 |
+| With three outcomes or more, scikit-learn gives each a slope, in the order of the alphabet, and they add up to 0. Covary compares the others with the first in your list | None | `LogisticRegression(C=np.inf).fit(np.c_[x], ways).coef_[0, 0]` is 0.58 | `MultinomialRegression.Fit(x, ways, ["bus", "car", "bike"]).Slopes("bike")[0]` is 1.36 |
+| The same penalty for counts, unless you pass `alpha=0` | None | `PoissonRegressor().fit(np.c_[x], counts).coef_[0]` is 0.39 | `PoissonRegression.Fit(x, counts).Slopes[0]` is 0.50 |
 | So it also gives a slope where x separates yes from no, and none is the most likely | None | `LogisticRegression().fit([[1], [2], [3], [4]], [0, 0, 1, 1]).coef_[0, 0]` is 0.96 | `LogisticRegression.Fit([1, 2, 3, 4], [false, false, true, true])` throws |
 | Log loss of a yes that was given a probability of 0. scikit-learn moves the 0 up to 2.2e-16 | None | `log_loss([True, False], [0, 0.5])` is 18.4 | `ScoringRule.LogLoss([0, 0.5], [true, false])` is infinity |
 | A normal or log-normal fitted by Math.NET divides by n - 1 | `Normal.Estimate(values).StdDev` is 2.75 | `stats.norm.fit(values)[1]` is 2.57 | `Normal.Fit(values).StandardDeviation` is 2.57 |

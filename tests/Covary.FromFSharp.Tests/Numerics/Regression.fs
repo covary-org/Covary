@@ -106,6 +106,36 @@ let LogisticRegression_WithMoreYesLaterOn_HasARisingChance () =
             surrounds (fit.Predict 3.0) (interval.Lower, interval.Upper)
 
 [<Fact>]
+let MultinomialRegression_WithMoreTrainsLaterOn_HasARisingChance () =
+    let ways = [| "bus"; "car"; "bus"; "train"; "car"; "train"; "bus"; "train" |]
+    let outcomes = [| "bus"; "car"; "train" |]
+    let once = Array.create 8 1
+    let fits =
+        [ MultinomialRegression.Fit(x, ways, outcomes)
+          MultinomialRegression.Fit(table, ways, outcomes)
+          MultinomialRegression.Fit(x, ways, outcomes, once)
+          MultinomialRegression.Fit(table, ways, outcomes, repeats = once) ]
+
+    for fit in fits do
+        Assert.Equal<string[]>(outcomes, fit.Outcomes)
+        Assert.True(fit.Slopes("train")[0] > 0.0)
+        Assert.True(fit.Intercept "train" < 0.0)
+        Assert.True(fit.LogLikelihood < 0.0)
+        Assert.True(fit.Predict(0.0)[2] < fit.Predict(7.0)[2])
+        Assert.Equal(fit.Predict(3.0)[1], fit.Predict(point)[1], 1e-12)
+        Assert.True(fit.StandardErrorOfSlope("train", 0) > 0.0)
+        Assert.InRange(fit.TestSlope("train", 0).PValue, 0.0, 1.0)
+        Assert.InRange(fit.TestSlopes(Range(0, 1)).PValue, 0.0, 1.0)
+        let slope = fit.ConfidenceIntervalForSlope("train", 0, 0.95)
+        surrounds (fit.Slopes("train")[0]) (slope.Lower, slope.Upper)
+
+    let model (a: float[]) (b: string[]) =
+        let fit = MultinomialRegression.Fit(a, b, outcomes)
+        Func<float, Vector<float>>(fun point -> fit.Predict point)
+    let predicted = CrossValidation.Predict<string>(x, ways, 8, Random 1, model)
+    Assert.Equal(1.0, predicted[0, 0] + predicted[0, 1] + predicted[0, 2], 1e-12)
+
+[<Fact>]
 let PoissonRegression_WithCountsThatDouble_HasTheSlopeLog2 () =
     let counts = [| 1; 2; 4; 8; 16; 32; 64; 128 |]
     let hours = Array.create 8 1.0

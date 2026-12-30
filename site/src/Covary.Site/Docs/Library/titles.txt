@@ -98,6 +98,7 @@ MissingValues = Missing values
 MixedEffectsRegression = Linear mixed-effects models
 MonotoneSpline = Monotone cubic interpolation (PCHIP)
 Multinomial = Multinomial distribution
+MultinomialRegression = Multinomial logistic regression
 MultipleTesting = Multiple testing correction
 MultivariateNormal = Multivariate normal distribution
 NegativeBinomial = Negative binomial distribution

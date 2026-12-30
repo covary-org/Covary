@@ -1411,6 +1411,23 @@ namespace Covary.Numerics.Regression
         public static Covary.Numerics.Regression.MixedEffectsRegression Fit(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<double> y, System.ReadOnlySpan<string> groups, System.ReadOnlySpan<int> varyingSlopes) { }
         public static Covary.Numerics.Regression.MixedEffectsRegression Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y, System.ReadOnlySpan<string> groups, System.ReadOnlySpan<int> varyingSlopes) { }
     }
+    public sealed class MultinomialRegression
+    {
+        public double LogLikelihood { get; }
+        public string[] Outcomes { get; }
+        public Covary.Numerics.Statistics.ConfidenceInterval ConfidenceIntervalForSlope(string outcome, int input, double confidence) { }
+        public double Intercept(string outcome) { }
+        public Covary.Numerics.LinearAlgebra.Vector<double> Predict(System.ReadOnlySpan<double> x) { }
+        public Covary.Numerics.LinearAlgebra.Vector<double> Predict(double x) { }
+        public Covary.Numerics.LinearAlgebra.Vector<double> Slopes(string outcome) { }
+        public double StandardErrorOfSlope(string outcome, int input) { }
+        public Covary.Numerics.HypothesisTests.HypothesisTestResult<Covary.Numerics.Distributions.Normal> TestSlope(string outcome, int input) { }
+        public Covary.Numerics.HypothesisTests.HypothesisTestResult<Covary.Numerics.Distributions.ChiSquared> TestSlopes(System.Range inputs) { }
+        public static Covary.Numerics.Regression.MultinomialRegression Fit(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<string> y, System.ReadOnlySpan<string> outcomes) { }
+        public static Covary.Numerics.Regression.MultinomialRegression Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<string> y, System.ReadOnlySpan<string> outcomes) { }
+        public static Covary.Numerics.Regression.MultinomialRegression Fit(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<string> y, System.ReadOnlySpan<string> outcomes, System.ReadOnlySpan<int> repeats) { }
+        public static Covary.Numerics.Regression.MultinomialRegression Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<string> y, System.ReadOnlySpan<string> outcomes, System.ReadOnlySpan<int> repeats) { }
+    }
     public sealed class NonlinearRegression
     {
         public int DegreesOfFreedom { get; }
