@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Covary.Numerics.Distributions;
 using Covary.Numerics.HypothesisTests;
 using Covary.Numerics.LinearAlgebra;
@@ -5,6 +6,7 @@ using Covary.Numerics.Statistics;
 using static Covary.Numerics.LinearAlgebra.MatrixChecks;
 using static Covary.Numerics.Regression.PointErrors;
 using static Covary.Numerics.Regression.RegressionChecks;
+using static Covary.Numerics.Regression.Repeats;
 using static Covary.Numerics.ValueChecks;
 
 namespace Covary.Numerics.Regression;
@@ -29,13 +31,13 @@ public sealed class PoissonRegression
 {
     private readonly MaximumLikelihoodLine _line;
     private readonly Matrix<double> _x;
-    private readonly (int Count, double Exposure)[] _y;
+    private readonly (int Count, double Exposure, int Repeats)[] _y;
     private readonly int _degreesOfFreedom;
 
     private PoissonRegression(
         MaximumLikelihoodLine line,
         Matrix<double> x,
-        (int Count, double Exposure)[] y,
+        (int Count, double Exposure, int Repeats)[] y,
         double dispersion,
         int degreesOfFreedom,
         bool isQuasiPoisson)
@@ -101,6 +103,29 @@ public sealed class PoissonRegression
     }
 
     /// <summary>
+    /// Fits the curve to a table that was already counted, where a row stands for several equal points (frequency
+    /// weights). Every answer is that of the rows written out.
+    /// </summary>
+    /// <param name="x">Where each row was measured.</param>
+    /// <param name="y">The count of a single point of each row, in the same order as x.</param>
+    /// <param name="exposures">
+    /// Null, or the time, the distance or the number of people behind the count of a single point.
+    /// </param>
+    /// <param name="repeats">
+    /// How often each row was seen, with this count. A row with 0 is left out, and may hold anything. Null is once
+    /// each.
+    /// </param>
+    /// <inheritdoc cref="Fit(Matrix{double}, ReadOnlySpan{int})" path="/exception" />
+    [OverloadResolutionPriority(-1)] // so that an array of exposures goes to the overload above, as a span does
+    public static PoissonRegression Fit(
+        ReadOnlySpan<double> x, ReadOnlySpan<int> y, double[]? exposures = null, int[]? repeats = null)
+    {
+        CheckFinite(Blank(x, repeats, 0), nameof(x));
+
+        return Fit(Matrix<double>.FromColumns(x.ToArray()), y, exposures, repeats);
+    }
+
+    /// <summary>
     /// Fits several inputs at once, with one row in x for each point and one column for each input. Do not add a
     /// column of ones, because the intercept is fitted for you. It needs at least two more points than inputs.
     /// </summary>
@@ -119,28 +144,57 @@ public sealed class PoissonRegression
     /// </summary>
     /// <inheritdoc cref="Fit(ReadOnlySpan{double}, ReadOnlySpan{int}, ReadOnlySpan{double})" path="/param" />
     /// <inheritdoc cref="Fit(Matrix{double}, ReadOnlySpan{int})" path="/exception" />
-    public static PoissonRegression Fit(Matrix<double> x, ReadOnlySpan<int> y, ReadOnlySpan<double> exposures)
+    public static PoissonRegression Fit(Matrix<double> x, ReadOnlySpan<int> y, ReadOnlySpan<double> exposures) =>
+        FitTable(x, y, exposures, AllOnce(y.Length));
+
+    /// <summary>
+    /// Fits several inputs at once to a table that was already counted, where a row stands for several equal points
+    /// (frequency weights). Every answer is that of the rows written out.
+    /// </summary>
+    /// <inheritdoc cref="Fit(ReadOnlySpan{double}, ReadOnlySpan{int}, double[], int[])" path="/param" />
+    /// <inheritdoc cref="Fit(Matrix{double}, ReadOnlySpan{int})" path="/exception" />
+    [OverloadResolutionPriority(-1)]
+    public static PoissonRegression Fit(
+        Matrix<double> x, ReadOnlySpan<int> y, double[]? exposures = null, int[]? repeats = null) =>
+        FitTable(x, y, exposures ?? AllOne(y.Length), repeats ?? AllOnce(y.Length));
+
+    private static PoissonRegression FitTable(
+        Matrix<double> x, ReadOnlySpan<int> y, ReadOnlySpan<double> exposures, ReadOnlySpan<int> repeats)
     {
         CheckSameCount(x, y);
-        if (x.Rows < x.Columns + 2)
+        var points = CountPoints(repeats, y.Length);
+        if (points < x.Columns + 2)
             throw new ArgumentException(
-                $"At least {x.Columns + 2} points are required, but there are {x.Rows}. With fewer, the curve passes " +
+                $"At least {x.Columns + 2} points are required, but there are {points}. With fewer, the curve passes " +
                 "through all of them, and nothing is left to estimate the noise from", nameof(x));
-        CheckFinite(x, nameof(x));
-        CheckNotNegative(y, nameof(y));
+        var seen = RowsSeen(repeats);
+        CheckFinite(Blank(x, seen), nameof(x));
+        CheckNotNegative(Blank(y, repeats, 0), nameof(y));
         if (exposures.Length != y.Length)
             throw new ArgumentException(
                 $"y has {y.Length} counts, but exposures has {exposures.Length}. Give one for each count",
                 nameof(exposures));
-        CheckFinite(exposures, nameof(exposures));
-        CheckPositive(exposures, nameof(exposures));
-        if (!y.ContainsAnyExcept(0))
+        double[] known = Blank(exposures, repeats, 1);
+        CheckFinite(known, nameof(exposures));
+        CheckPositive(known, nameof(exposures));
+
+        (int Count, double Exposure, int Repeats)[] values =
+            [.. Pick(y, seen).Zip(Pick(exposures, seen), Pick(repeats, seen))];
+        if (values.All(value => value.Count == 0))
             throw new ArgumentException("y is 0 at every point, but needs at least one count above 0", nameof(y));
+
+        return FitRows(Pick(x, seen), values);
+    }
+
+    /// <summary>The fit to rows that were each seen at least once.</summary>
+    private static PoissonRegression FitRows(Matrix<double> x, (int Count, double Exposure, int Repeats)[] values)
+    {
         CheckIndependent(x);
 
         // start with the same rate at every point: all the counts over all the exposure
-        var start = Math.Log(y.Mean() / exposures.Mean());
-        (int Count, double Exposure)[] values = [.. y.ToArray().Zip(exposures.ToArray())];
+        double[] counts = [.. values.Select(value => (double)value.Repeats * value.Count)];
+        double[] exposures = [.. values.Select(value => value.Repeats * value.Exposure)];
+        var start = Math.Log(counts.Mean() / exposures.Mean());
         var line = MaximumLikelihoodLine.TryFit(x, values, start, LogLikelihood, Derivatives, out var separating)
             ?? throw new CalculationException(
                 $"Input {separating} separates some zeros from the rest, alone or with others, so no slope is the " +
@@ -148,11 +202,12 @@ public sealed class PoissonRegression
 
         // a Poisson has a variance equal to its mean, so dispersion = sum_i((y_i - mean_i)^2 / mean_i) / degrees of
         // freedom. The floor avoids 0 / 0, where a count of 0 has a mean that rounds to 0
-        var degreesOfFreedom = x.Rows - x.Columns - 1;
-        var means = values.Select((value, i) => value.Exposure * Math.Exp(line.At(x.Row(i))));
-        var sum = y.ToArray()
-            .Zip(means, (count, mean) => (count - mean) * (count - mean) / Math.Max(mean, 1e-300))
-            .Sum();
+        var degreesOfFreedom = values.Sum(value => value.Repeats) - x.Columns - 1;
+        var sum = values.Select((value, i) =>
+        {
+            var mean = value.Exposure * Math.Exp(line.At(x.Row(i)));
+            return value.Repeats * ((value.Count - mean) * (value.Count - mean) / Math.Max(mean, 1e-300));
+        }).Sum();
 
         return new PoissonRegression(line, x, values, sum / degreesOfFreedom, degreesOfFreedom, isQuasiPoisson: false);
     }
@@ -254,7 +309,7 @@ public sealed class PoissonRegression
 
         // take the difference at each point, because the sums of large counts are large, and lose its digits
         var others = WithoutInputs(_x, first, count);
-        var without = Fit(others, [.. _y.Select(y => y.Count)], [.. _y.Select(y => y.Exposure)]);
+        var without = FitRows(others, _y);
         var lost = 2 * _y.Select((value, i) =>
             LogLikelihood(_line.At(_x.Row(i)), value) - LogLikelihood(without._line.At(others.Row(i)), value)).Sum();
         lost = Math.Max(lost, 0); // rounding could take it below 0
@@ -307,21 +362,24 @@ public sealed class PoissonRegression
 
     // ----- how likely a count is ------
 
-    /// <summary>The log of the probability of a count, without the parts that the line does not change.</summary>
-    private static double LogLikelihood(double line, (int Count, double Exposure) y)
+    /// <summary>
+    /// The log of the probability of the counts of a row, without the parts that the line does not change.
+    /// </summary>
+    private static double LogLikelihood(double line, (int Count, double Exposure, int Repeats) y)
     {
         // the probability is mean^count * exp(-mean) / count!, and mean = exposure * exp(line)
         // for a count of 0 and a line of minus infinity, count * line would be NaN
         var mean = y.Exposure * Math.Exp(line);
 
-        return y.Count == 0 ? -mean : y.Count * line - mean;
+        return y.Repeats * (y.Count == 0 ? -mean : y.Count * line - mean);
     }
 
     /// <summary>The first derivative of that log for the line, and minus the second.</summary>
-    private static (double Residual, double Weight) Derivatives(double line, (int Count, double Exposure) y)
+    private static (double Residual, double Weight) Derivatives(
+        double line, (int Count, double Exposure, int Repeats) y)
     {
         var mean = y.Exposure * Math.Exp(line);
 
-        return (y.Count - mean, mean);
+        return (y.Repeats * (y.Count - mean), y.Repeats * mean);
     }
 }

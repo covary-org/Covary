@@ -218,3 +218,32 @@ let CrossValidation_WithEveryInput_PredictsTheLeftOutPoints () =
 
     for predicted in predictions do
         nearSeven predicted[3]
+
+[<Fact>]
+let Repeats_OfEveryRowTwice_LeaveTheSlopesAndNarrowTheErrors () =
+    let twice = Array.create 8 2
+    let passed = [| false; false; true; false; true; false; true; true |]
+    let counts = [| 1; 5; 2; 9; 12; 40; 50; 140 |]
+
+    // a third list is still that of the errors or the exposures
+    Assert.Equal(6, LinearRegression.Fit(x, y, errors).DegreesOfFreedom)
+
+    for fit in
+        [ LinearRegression.Fit(x, y, repeats = twice)
+          LinearRegression.Fit(table, y, repeats = twice)
+          LinearRegression.Fit(x, y, standardErrors = errors, repeats = twice)
+          LinearRegression.Fit(table, y, errors, twice) ] do
+        Assert.Equal(14, fit.DegreesOfFreedom)
+        Assert.Equal(LinearRegression.Fit(x, y).Slopes[0], fit.Slopes[0], 1e-12)
+
+    for fit in [ LogisticRegression.Fit(x, passed, twice); LogisticRegression.Fit(table, passed, repeats = twice) ] do
+        let once = LogisticRegression.Fit(x, passed)
+        Assert.Equal(once.Slopes[0], fit.Slopes[0], 1e-9)
+        Assert.Equal(once.StandardErrorOfSlope 0, sqrt 2.0 * fit.StandardErrorOfSlope 0, 1e-9)
+
+    for fit in
+        [ PoissonRegression.Fit(x, counts, repeats = twice)
+          PoissonRegression.Fit(table, counts, exposures = Array.create 8 1.0, repeats = twice) ] do
+        let once = PoissonRegression.Fit(x, counts)
+        Assert.Equal(once.Slopes[0], fit.Slopes[0], 1e-9)
+        Assert.Equal(once.StandardErrorOfSlope 0, sqrt 2.0 * fit.StandardErrorOfSlope 0, 1e-9)
