@@ -1716,6 +1716,13 @@ namespace Covary.Numerics.Statistics
         public double UndoSpread(double standardDeviation) { }
         public static Covary.Numerics.Statistics.Scaling Fit(System.ReadOnlySpan<double> values) { }
     }
+    public readonly struct SurvivalTime : System.IEquatable<Covary.Numerics.Statistics.SurvivalTime>
+    {
+        public bool IsEvent { get; }
+        public double Time { get; }
+        public static Covary.Numerics.Statistics.SurvivalTime CensoredAt(double time) { }
+        public static Covary.Numerics.Statistics.SurvivalTime EventAt(double time) { }
+    }
 }
 namespace Covary.Numerics.TimeSeries
 {
