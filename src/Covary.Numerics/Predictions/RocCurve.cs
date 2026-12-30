@@ -103,8 +103,8 @@ public sealed class RocCurve
     /// for a model and the same one with an input more, fitted to these points.
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// There are fewer than two yeses or two nos. Or the scores differ by as much at every point, such as when both
-    /// have the same order, so nothing shows how much the difference varies.
+    /// There are fewer than two yeses or two nos. Or the two shares of pairs won differ by as much for every yes,
+    /// and for every no, such as when both scores have the same order, so nothing shows how much the difference varies.
     /// </exception>
     public static ConfidenceInterval ConfidenceIntervalForDifference(
         ReadOnlySpan<double> first, ReadOnlySpan<double> second, ReadOnlySpan<bool> y, double confidence)
@@ -118,8 +118,8 @@ public sealed class RocCurve
         var standardError = difference.StandardError();
         if (standardError == 0)
             throw new CalculationException(
-                $"The two areas differ by {difference.Auc}, and by as much at every point, such as for two scores in " +
-                "the same order, so nothing shows how far off that may be");
+                $"The two areas differ by {difference.Auc}, and the shares of pairs won by as much for every yes and " +
+                "every no, such as for two scores in the same order, so nothing shows how far off that may be");
 
         var margin = Normal.Standard.Quantile((1 + confidence) / 2) * standardError;
 
@@ -173,8 +173,16 @@ public sealed class RocCurve
             var (yes, no) = (0, 0);
             for (var i = 0; i < ranks.Length; i++)
             {
-                if (answers[i]) yesRanks[yes] = ranks[i] - yesRanks[yes++];
-                else noRanks[no] = yeses.Length - (ranks[i] - noRanks[no++]);
+                if (answers[i])
+                {
+                    yesRanks[yes] = ranks[i] - yesRanks[yes];
+                    yes++;
+                }
+                else
+                {
+                    noRanks[no] = yeses.Length - (ranks[i] - noRanks[no]);
+                    no++;
+                }
             }
 
             return new PairCounts(yesRanks, noRanks);

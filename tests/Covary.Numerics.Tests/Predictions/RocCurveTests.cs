@@ -289,6 +289,8 @@ public class RocCurveTests
             "second", () => RocCurve.ConfidenceIntervalForDifference([1, 2], [1, double.NaN], y, 0.95));
         Assert.Throws<ArgumentException>(
             "y", () => RocCurve.ConfidenceIntervalForDifference([1, 2], [1, 2, 3], y, 0.95));
+        Assert.Throws<ArgumentException>(
+            "y", () => RocCurve.ConfidenceIntervalForDifference([1, 2], [2, 1], [true, true], 0.95));
         foreach (var confidence in new[] { 0, 1, double.NaN })
         {
             Assert.Throws<ArgumentOutOfRangeException>(
