@@ -295,6 +295,20 @@ public class PoissonRegressionTests
     }
 
     [Fact]
+    public void Fit_WhenOnlyZerosDecideASlopeBesideABillion_KeepsItsStandardError()
+    {
+        // the counts above 0 are at (0, 1) and (-2, -1), so a move along (-1, 1) from there says nothing about them.
+        // From mpmath, with 40 digits
+        var x = Matrix<double>.From([[0, 1], [-2, -1], [0, 2], [2, 1], [-1, 0]]);
+
+        var fit = PoissonRegression.Fit(x, [1, 1_000_000_000, 0, 0, 0], exposures: [1, 0.001, 0.1, 1, 100]);
+
+        AssertClose([-11.5129254646369, -20.0301186557198], fit.Slopes, Tolerance);
+        Assert.Equal(1, fit.StandardErrorOfSlope(0) / 2_041_241_450_618.282, Tolerance);
+        Assert.Equal(1, fit.StandardErrorOfSlope(1) / 2_041_241_450_618.282, Tolerance);
+    }
+
+    [Fact]
     public void Fit_WhenCountsAboveZeroLieOnALine_SaysWhichInputSeparatesTheZeros()
     {
         // both inputs are the same at every count above 0, so only the zero at (2, 1) says how they differ
