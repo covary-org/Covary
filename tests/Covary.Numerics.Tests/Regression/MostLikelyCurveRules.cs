@@ -38,21 +38,9 @@ public class MostLikelyCurveRules
             return;
         }
 
-        // beside a count of a million, very few are refused although they have an answer. That is a known fault, which
-        // MostLikelyCurveKnownFaults counts
-        (Func<ReadOnlySpan<double>, double>, Func<int, double>) fit = default;
-        var isKnownFault = false;
-        try
-        {
-            fit = Fit(x, points, isYesOrNo);
-        }
-        catch (CalculationException error) when (HasAMillion(points) && error.Message.StartsWith("No answer was found"))
-        {
-            isKnownFault = true;
-        }
-
-        Property.Assume(!isKnownFault);
-        var (predict, standardError) = fit;
+        var fit = FitUnlessKnownFault(x, points, isYesOrNo);
+        Property.Assume(fit is not null);
+        var (predict, standardError) = fit!.Value;
 
         double[][] rows = [.. points.Select(point => new double[] { 1, point.A, point.B })];
         double[] y = [.. points.Select(p => isYesOrNo ? Math.Min(p.Count, 1) : (double)p.Count)];
@@ -140,6 +128,23 @@ public class MostLikelyCurveRules
                     (1, Generate.Elements(1_000_000, 100_000_000, 1_000_000_000))),
                 Generate.Elements(1, 0.001, 0.1, 10, 1000),
                 (x, count, exposure) => (x, count, exposure)).Array(length, length));
+
+    /// <summary>
+    /// The fit, or null where the search does not end beside a count of a million, although there is an answer. That is
+    /// very rare, and MostLikelyCurveKnownFaults counts it.
+    /// </summary>
+    private static (Func<ReadOnlySpan<double>, double> Mean, Func<int, double> StandardError)? FitUnlessKnownFault(
+        Matrix<double> x, Point[] points, bool isYesOrNo)
+    {
+        try
+        {
+            return Fit(x, points, isYesOrNo);
+        }
+        catch (CalculationException error) when (HasAMillion(points) && error.Message.StartsWith("No answer was found"))
+        {
+            return null;
+        }
+    }
 
     internal static bool HasAMillion(Point[] points) => points.Any(point => point.Count >= 1_000_000);
 
