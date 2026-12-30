@@ -1270,6 +1270,43 @@ namespace Covary.Numerics.Optimization
         NoFurtherProgress = 3,
     }
 }
+namespace Covary.Numerics.Predictions
+{
+    public static class Calibration
+    {
+        public static Covary.Numerics.Predictions.CalibrationGroup[] ByCount(System.ReadOnlySpan<double> predictions, System.ReadOnlySpan<bool> y, int groups) { }
+        public static Covary.Numerics.Predictions.CalibrationGroup[] ByCuts(System.ReadOnlySpan<double> predictions, System.ReadOnlySpan<bool> y, System.ReadOnlySpan<double> cuts) { }
+    }
+    public readonly struct CalibrationGroup : System.IEquatable<Covary.Numerics.Predictions.CalibrationGroup>
+    {
+        public CalibrationGroup(double MeanPrediction, double ActualShare, int Yeses, int Count) { }
+        public double ActualShare { get; init; }
+        public int Count { get; init; }
+        public double MeanPrediction { get; init; }
+        public int Yeses { get; init; }
+    }
+    public sealed class RocCurve
+    {
+        public double Auc { get; }
+        public double Gini { get; }
+        public System.Collections.Generic.IReadOnlyList<Covary.Numerics.Predictions.RocPoint> Points { get; }
+        public Covary.Numerics.Statistics.ConfidenceInterval ConfidenceIntervalForAuc(double confidence) { }
+        public static Covary.Numerics.Statistics.ConfidenceInterval ConfidenceIntervalForDifference(System.ReadOnlySpan<double> first, System.ReadOnlySpan<double> second, System.ReadOnlySpan<bool> y, double confidence) { }
+        public static Covary.Numerics.Predictions.RocCurve Of(System.ReadOnlySpan<double> scores, System.ReadOnlySpan<bool> y) { }
+    }
+    public readonly struct RocPoint : System.IEquatable<Covary.Numerics.Predictions.RocPoint>
+    {
+        public RocPoint(double Threshold, double FalsePositiveRate, double TruePositiveRate) { }
+        public double FalsePositiveRate { get; init; }
+        public double Threshold { get; init; }
+        public double TruePositiveRate { get; init; }
+    }
+    public static class ScoringRule
+    {
+        public static double Brier(System.ReadOnlySpan<double> predictions, System.ReadOnlySpan<bool> y) { }
+        public static double LogLoss(System.ReadOnlySpan<double> predictions, System.ReadOnlySpan<bool> y) { }
+    }
+}
 namespace Covary.Numerics.Regression
 {
     public sealed class BayesianLinearRegression
