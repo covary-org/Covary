@@ -253,6 +253,84 @@ public sealed class LinearRegression
             meanX, meanY, centeredX, qr, slopes, scaledResiduals, residuals, seen.Errors, seen.Repeats, rSquared);
     }
 
+    /// <summary>
+    /// Fits a line whose slope is pulled towards 0 (ridge). It makes the sum of the squared residuals and the penalty
+    /// as small as possible, as <see cref="RidgeFit"/> says.
+    /// </summary>
+    /// <param name="x">Where each point was measured.</param>
+    /// <param name="y">What was measured there, in the same order as x.</param>
+    /// <param name="penalty">
+    /// How hard the slopes are pulled, above 0. For none, use Fit. With more points, the same penalty pulls less.
+    /// </param>
+    /// <param name="standardize">
+    /// Whether to pull each slope as if its input had a standard deviation of 1, so that units do not matter. The
+    /// slopes come back in the units of x either way.
+    /// </param>
+    /// <param name="standardErrors">
+    /// The standard error of each y, or null for 1. Their size counts here, and not only their ratios, because the
+    /// penalty has a size too.
+    /// </param>
+    /// <param name="repeats">How often each row was seen, or null for once each. A row with 0 is left out.</param>
+    public static RidgeFit FitRidge(
+        ReadOnlySpan<double> x,
+        ReadOnlySpan<double> y,
+        double penalty,
+        bool standardize,
+        double[]? standardErrors = null,
+        int[]? repeats = null)
+    {
+        CheckFinite(Blank(x, repeats, 0), nameof(x));
+
+        return FitRidge(Matrix<double>.FromColumns(x.ToArray()), y, penalty, standardize, standardErrors, repeats);
+    }
+
+    /// <summary>
+    /// Fits several inputs at once, with slopes that are pulled towards 0 (ridge), as <see cref="RidgeFit"/> says.
+    /// There can be more inputs than points, and an input can be a linear combination of others.
+    /// </summary>
+    /// <inheritdoc
+    /// cref="FitRidge(ReadOnlySpan{double}, ReadOnlySpan{double}, double, bool, double[], int[])"
+    /// path="/param" />
+    /// <exception cref="CalculationException">
+    /// An input is a linear combination of the others, to within about 5e-8 of its spread, and the penalty is below
+    /// about 1e-15 for each point, or 1e-15 / error^2, so only rounding decides how they share the slope. That is for
+    /// inputs with a mean near 0 and a standard deviation of 1. It grows with the square of their size, or with
+    /// mean / deviation if they are standardised.
+    /// </exception>
+    public static RidgeFit FitRidge(
+        Matrix<double> x,
+        ReadOnlySpan<double> y,
+        double penalty,
+        bool standardize,
+        double[]? standardErrors = null,
+        int[]? repeats = null)
+    {
+        repeats ??= SeenOnce(y.Length);
+        RidgeFit.CheckArguments(x, y, penalty, repeats);
+        var seen = SeenRows(x, y, standardErrors ?? AllOne(y.Length), repeats);
+
+        // least squares again, for the constant and the slopes together, with one more row for each slope:
+        //   root(penalty) * s * slope should be close to 0. Its square is what the penalty adds
+        // everything is measured from the means, so that large values keep their digits
+        var meanX = Vector<double>.Create(x.Columns, j => seen.X.Column(j).AsSpan().Mean());
+        var meanY = seen.Y.AsSpan().Mean();
+        var pulls = RidgeFit.PenaltyRows(seen.X, seen.Repeats, penalty, standardize);
+        var points = seen.X.Rows;
+        var roots = Vector<double>.Create(points, i => Math.Sqrt(seen.Repeats[i]) / seen.Errors[i]);
+        var rows = Matrix<double>.Create(points + pulls.Rows, x.Columns + 1, (i, j) =>
+            i >= points ? pulls[i - points, j] : roots[i] * (j == 0 ? 1 : seen.X[i, j - 1] - meanX[j - 1]));
+        var target = Vector<double>.Create(rows.Rows, i => i >= points ? 0 : roots[i] * (seen.Y[i] - meanY));
+
+        var qr = Qr<double>.TryFactorize(rows, out _) ?? throw RidgeFit.NotHeld(penalty);
+        var closest = qr.SolveClosest(target);
+        RidgeFit.CheckIsHeld(seen.X, meanX, roots.PointwiseMultiply(roots), VarianceOf, penalty);
+
+        return new RidgeFit(meanX, meanY + closest[0], closest[1..], line => line);
+
+        double VarianceOf(int input) =>
+            qr.Leverage(Vector<double>.Create(rows.Columns, j => j == input + 1 ? 1 : 0));
+    }
+
     /// <summary>The rows of a table that were seen, once all of it is checked.</summary>
     private static (Matrix<double> X, Vector<double> Y, Vector<double> Errors, int[] Repeats) SeenRows(
         Matrix<double> x, ReadOnlySpan<double> y, ReadOnlySpan<double> standardErrors, ReadOnlySpan<int> repeats)

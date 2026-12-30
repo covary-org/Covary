@@ -1358,6 +1358,8 @@ namespace Covary.Numerics.Regression
         public static Covary.Numerics.Regression.LinearRegression Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y, System.ReadOnlySpan<double> standardErrors) { }
         public static Covary.Numerics.Regression.LinearRegression Fit(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<double> y, double[]? standardErrors, System.ReadOnlySpan<int> repeats) { }
         public static Covary.Numerics.Regression.LinearRegression Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y, double[]? standardErrors, System.ReadOnlySpan<int> repeats) { }
+        public static Covary.Numerics.Regression.RidgeFit FitRidge(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<double> y, double penalty, bool standardize, double[]? standardErrors = null, int[]? repeats = null) { }
+        public static Covary.Numerics.Regression.RidgeFit FitRidge(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y, double penalty, bool standardize, double[]? standardErrors = null, int[]? repeats = null) { }
     }
     public sealed class LogisticRegression
     {
@@ -1376,6 +1378,8 @@ namespace Covary.Numerics.Regression
         public static Covary.Numerics.Regression.LogisticRegression Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<bool> y) { }
         public static Covary.Numerics.Regression.LogisticRegression Fit(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<bool> y, System.ReadOnlySpan<int> repeats) { }
         public static Covary.Numerics.Regression.LogisticRegression Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<bool> y, System.ReadOnlySpan<int> repeats) { }
+        public static Covary.Numerics.Regression.RidgeFit FitRidge(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<bool> y, double penalty, bool standardize, int[]? repeats = null) { }
+        public static Covary.Numerics.Regression.RidgeFit FitRidge(System.ReadOnlySpan<double> x, System.ReadOnlySpan<bool> y, double penalty, bool standardize, int[]? repeats = null) { }
     }
     public sealed class MixedEffectsRegression
     {
@@ -1439,6 +1443,15 @@ namespace Covary.Numerics.Regression
         public static Covary.Numerics.Regression.PoissonRegression Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<int> y, System.ReadOnlySpan<double> exposures) { }
         public static Covary.Numerics.Regression.PoissonRegression Fit(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<int> y, double[]? exposures, System.ReadOnlySpan<int> repeats) { }
         public static Covary.Numerics.Regression.PoissonRegression Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<int> y, double[]? exposures, System.ReadOnlySpan<int> repeats) { }
+        public static Covary.Numerics.Regression.RidgeFit FitRidge(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<int> y, double penalty, bool standardize, double[]? exposures = null, int[]? repeats = null) { }
+        public static Covary.Numerics.Regression.RidgeFit FitRidge(System.ReadOnlySpan<double> x, System.ReadOnlySpan<int> y, double penalty, bool standardize, double[]? exposures = null, int[]? repeats = null) { }
+    }
+    public sealed class RidgeFit
+    {
+        public double Intercept { get; }
+        public Covary.Numerics.LinearAlgebra.Vector<double> Slopes { get; }
+        public double Predict(System.ReadOnlySpan<double> x) { }
+        public double Predict(double x) { }
     }
 }
 namespace Covary.Numerics.Sampling

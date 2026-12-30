@@ -198,11 +198,8 @@ public sealed class PoissonRegression
     {
         CheckIndependent(x);
 
-        // start with the same rate at every point: all the counts over all the exposure
-        double[] counts = [.. values.Select(value => (double)value.Repeats * value.Count)];
-        double[] exposures = [.. values.Select(value => value.Repeats * value.Exposure)];
-        var start = Math.Log(counts.Mean() / exposures.Mean());
-        var line = MaximumLikelihoodLine.TryFit(x, values, start, LogLikelihood, Derivatives, out var separating)
+        var line = MaximumLikelihoodLine.TryFit(
+            x, values, StartOf(values), LogLikelihood, Derivatives, penalty: null, out var separating)
             ?? throw new CalculationException(
                 $"Input {separating} separates some zeros from the rest, alone or with others, so no slope is the " +
                 "most likely. Leave it out, or merge a category of zeros, which may have no column");
@@ -217,6 +214,74 @@ public sealed class PoissonRegression
         }).Sum();
 
         return new PoissonRegression(line, x, values, sum / degreesOfFreedom, degreesOfFreedom, isQuasiPoisson: false);
+    }
+
+    /// <summary>
+    /// Fits the curve with a slope that is pulled towards 0 (ridge), as <see cref="RidgeFit"/> says. It also has an
+    /// answer if x separates some counts of 0 from the rest.
+    /// </summary>
+    /// <param name="x">Where each count was made.</param>
+    /// <param name="y">The counts, in the same order as x. At least one has to be above 0.</param>
+    /// <param name="penalty">
+    /// How hard the slopes are pulled, above 0. For none, use Fit. With more points, the same penalty pulls less.
+    /// </param>
+    /// <param name="standardize">
+    /// Whether to pull each slope as if its input had a standard deviation of 1, so that units do not matter. The
+    /// slopes come back in the units of x either way.
+    /// </param>
+    /// <param name="exposures">
+    /// The time, the distance or the number of people behind each count, or null for 1. Predict is then for 1.
+    /// </param>
+    /// <param name="repeats">How often each row was seen, or null for once each. A row with 0 is left out.</param>
+    public static RidgeFit FitRidge(
+        ReadOnlySpan<double> x,
+        ReadOnlySpan<int> y,
+        double penalty,
+        bool standardize,
+        double[]? exposures = null,
+        int[]? repeats = null)
+    {
+        CheckFinite(Blank(x, repeats, 0), nameof(x));
+
+        return FitRidge(Matrix<double>.FromColumns(x.ToArray()), y, penalty, standardize, exposures, repeats);
+    }
+
+    /// <summary>
+    /// Fits several inputs at once, with slopes that are pulled towards 0 (ridge), as <see cref="RidgeFit"/> says. The
+    /// inputs can separate some counts of 0 from the rest, there can be more of them than points, and one can be a
+    /// linear combination of others.
+    /// </summary>
+    /// <inheritdoc
+    /// cref="FitRidge(ReadOnlySpan{double}, ReadOnlySpan{int}, double, bool, double[], int[])"
+    /// path="/param" />
+    /// <exception cref="CalculationException">
+    /// An input is a linear combination of the others, to within about 5e-8 of its spread, and the penalty is below
+    /// about 1e-15 times the sum of the counts, so only rounding decides how they share the slope. That is for
+    /// inputs with a mean near 0 and a standard deviation of 1. It grows with the square of their size, or with
+    /// mean / deviation if they are standardised.
+    /// </exception>
+    public static RidgeFit FitRidge(
+        Matrix<double> x,
+        ReadOnlySpan<int> y,
+        double penalty,
+        bool standardize,
+        double[]? exposures = null,
+        int[]? repeats = null)
+    {
+        repeats ??= SeenOnce(y.Length);
+        RidgeFit.CheckArguments(x, y, penalty, repeats);
+        var seen = SeenRows(x, y, exposures ?? AllOne(y.Length), repeats);
+
+        return RidgeFit.Fit(
+            seen.X,
+            seen.Y,
+            [.. seen.Y.Select(value => value.Repeats)],
+            penalty,
+            standardize,
+            StartOf(seen.Y),
+            LogLikelihood,
+            Derivatives,
+            Math.Exp);
     }
 
     /// <summary>
@@ -368,6 +433,16 @@ public sealed class PoissonRegression
     }
 
     // ----- how likely a count is ------
+
+    /// <summary>The line where the search starts, which has the same rate at every point.</summary>
+    private static double StartOf((int Count, double Exposure, int Repeats)[] y)
+    {
+        // all the counts over all the exposure
+        double[] counts = [.. y.Select(value => (double)value.Repeats * value.Count)];
+        double[] exposures = [.. y.Select(value => value.Repeats * value.Exposure)];
+
+        return Math.Log(counts.Mean() / exposures.Mean());
+    }
 
     /// <summary>
     /// The log of the probability of the counts of a row, without the parts that the line does not change.

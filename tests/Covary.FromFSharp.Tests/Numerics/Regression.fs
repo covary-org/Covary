@@ -247,3 +247,33 @@ let Repeats_OfEveryRowTwice_LeaveTheSlopesAndNarrowTheErrors () =
         let once = PoissonRegression.Fit(x, counts)
         Assert.Equal(once.Slopes[0], fit.Slopes[0], 1e-9)
         Assert.Equal(once.StandardErrorOfSlope 0, sqrt 2.0 * fit.StandardErrorOfSlope 0, 1e-9)
+
+[<Fact>]
+let Ridge_WithATinyPenalty_IsThePlainFit () =
+    let passed = [| false; false; true; false; true; false; true; true |]
+    let counts = [| 1; 5; 2; 9; 12; 40; 50; 140 |]
+    let ones = Array.create 8 1.0
+    let once = Array.create 8 1
+
+    for fit in
+        [ LinearRegression.FitRidge(x, y, 1e-9, true)
+          LinearRegression.FitRidge(table, y, penalty = 1e-9, standardize = false)
+          LinearRegression.FitRidge(x, y, 1e-9, true, repeats = once)
+          LinearRegression.FitRidge(table, y, 1e-9, true, ones, once) ] do
+        Assert.Equal(LinearRegression.Fit(x, y).Predict 7.0, fit.Predict 7.0, 1e-6)
+
+    for fit in
+        [ LogisticRegression.FitRidge(x, passed, 1e-9, true)
+          LogisticRegression.FitRidge(table, passed, 1e-9, true, once) ] do
+        Assert.Equal(LogisticRegression.Fit(x, passed).Slopes[0], fit.Slopes[0], 1e-6)
+
+    for fit in
+        [ PoissonRegression.FitRidge(x, counts, 1e-9, true)
+          PoissonRegression.FitRidge(table, counts, 1e-9, true, exposures = ones, repeats = once) ] do
+        Assert.Equal(PoissonRegression.Fit(x, counts).Slopes[0], fit.Slopes[0], 1e-6)
+
+    // the penalty is chosen by points that were left out
+    let ridge (a: float[]) (b: bool[]) = Func<float, float>(LogisticRegression.FitRidge(a, b, 1.0, true).Predict)
+    let predicted = CrossValidation.Predict<bool>(x, passed, folds = 4, random = Random 1, fit = ridge)
+
+    Assert.True(predicted |> Array.forall (fun p -> p > 0.0 && p < 1.0))

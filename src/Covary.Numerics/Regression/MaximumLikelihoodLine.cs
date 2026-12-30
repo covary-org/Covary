@@ -14,7 +14,6 @@ namespace Covary.Numerics.Regression;
 internal sealed class MaximumLikelihoodLine
 {
     // the constant and then the slopes, for inputs measured from their means
-    private readonly Vector<double> _meanX;
     private readonly Vector<double> _coefficients;
 
     // the fit goes along axes of its own, which are the columns of this
@@ -23,7 +22,7 @@ internal sealed class MaximumLikelihoodLine
 
     private MaximumLikelihoodLine(Vector<double> meanX, MaximumLikelihood fit, Matrix<double> axes)
     {
-        _meanX = meanX;
+        MeanX = meanX;
         _fit = fit;
         _axes = axes;
         _coefficients = axes * fit.Coefficients;
@@ -35,6 +34,10 @@ internal sealed class MaximumLikelihoodLine
     public double Intercept { get; }
     public Vector<double> Slopes { get; }
 
+    /// <summary>The mean of each input, and the value of the line there.</summary>
+    public Vector<double> MeanX { get; }
+    public double AtMean => _coefficients[0];
+
     /// <summary>
     /// Finds the line. It gives null if an input separates the points, so that no line is the most likely, and says
     /// which one.
@@ -44,6 +47,10 @@ internal sealed class MaximumLikelihoodLine
     /// <param name="start">The line to start from, the same at every point.</param>
     /// <param name="logLikelihood">The log of the probability of one y, as in <see cref="LineLikelihood{T}"/>.</param>
     /// <param name="derivatives">Its first derivative for the line, and minus the second.</param>
+    /// <param name="penalty">
+    /// Null, or a matrix P that takes |P * b|^2 / 2 from the log likelihood, where b is the constant and then the
+    /// slopes. If it pulls every slope, no input can separate the points.
+    /// </param>
     /// <param name="separating">The input that separates the points, or -1.</param>
     public static MaximumLikelihoodLine? TryFit<T>(
         Matrix<double> x,
@@ -51,6 +58,7 @@ internal sealed class MaximumLikelihoodLine
         double start,
         Func<double, T, double> logLikelihood,
         Func<double, T, (double Residual, double Weight)> derivatives,
+        Matrix<double>? penalty,
         out int separating)
     {
         // measured from their means, large inputs such as timestamps keep their digits
@@ -61,7 +69,8 @@ internal sealed class MaximumLikelihoodLine
 
         // start with the constant alone: it goes as far along each axis as that axis goes along the constant
         var constant = Vector<double>.Create(rows.Columns, k => start * likelihood.Axes[0, k]);
-        var fit = MaximumLikelihood.TryFit(likelihood, constant, penalty: null, out var endless);
+        var alongAxes = penalty is null ? null : penalty * likelihood.Axes;
+        var fit = MaximumLikelihood.TryFit(likelihood, constant, alongAxes, out var endless);
 
         separating = endless is null ? -1 : InputThatMoves(rows, likelihood.Axes * endless);
 
@@ -90,10 +99,10 @@ internal sealed class MaximumLikelihoodLine
     /// <summary>A row like those of the design: a one for the constant, and then the inputs from their means.</summary>
     private Vector<double> FromMean(ReadOnlySpan<double> x)
     {
-        CheckInputCount(x, _meanX.Length);
+        CheckInputCount(x, MeanX.Length);
         CheckFinite(x, nameof(x));
 
-        return Vector<double>.Concat(Vector<double>.From([1]), Vector<double>.From(x) - _meanX);
+        return Vector<double>.Concat(Vector<double>.From([1]), Vector<double>.From(x) - MeanX);
     }
 
     /// <summary>The input that moves the line most over its own spread.</summary>
