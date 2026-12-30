@@ -178,7 +178,7 @@ public sealed class LogisticRegression
     /// path="/param" />
     /// <exception cref="CalculationException">
     /// An input is a linear combination of the others, to within about 5e-8 of its spread, and the penalty is below
-    /// about 1e-15 for each point, so only rounding decides how they share the slope. Or the inputs separate true from
+    /// about 2e-16 for each point, so only rounding decides how they share the slope. Or the inputs separate true from
     /// false, and the penalty is below about 1e-7. Both are for inputs with a mean near 0 and a standard deviation of
     /// 1. They grow with the square of their size, and the first with mean / deviation if they are standardised.
     /// </exception>
