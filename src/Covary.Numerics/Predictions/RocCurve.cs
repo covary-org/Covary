@@ -60,23 +60,28 @@ public sealed class RocCurve
     /// <summary>
     /// A confidence interval for the AUC of the population, from DeLong's standard error of the log of the odds
     /// $\log(A / (1 - A))$ of the area A, so it stays between 0 and 1. The points must be independent.
+    /// It throws if $\min(A, 1 - A)$ times the number of yeses, or of nos if there are fewer, is below 1. So with 10
+    /// yeses and 100 nos, A has to be from 0.1 to 0.9.
     /// </summary>
     /// <remarks>
-    /// It is too narrow if the AUC is near 1 and there are few yeses or nos: with 10 yeses, 1,000
-    /// nos and an AUC of 0.99, a 95% interval contains it in about 74% of samples.
+    /// If the AUC of the population is beyond that limit, the few samples that pass are those whose own AUC is far too
+    /// low, and the interval often is too. For 0.95 with 10 yeses and 100 nos, a 95% interval contains it in about 71%
+    /// of the samples that pass.
     /// </remarks>
-    /// <exception cref="CalculationException">
-    /// There are fewer than two yeses or two nos. Or the scores separate yes from no, or all are equal, so nothing
-    /// shows how much the area varies.
-    /// </exception>
+    /// <exception cref="CalculationException">The area is beyond that limit, or all scores are equal.</exception>
     public ConfidenceInterval ConfidenceIntervalForAuc(double confidence)
     {
         CheckInsideZeroToOne(confidence, nameof(confidence));
 
+        if (!_counts.ShowHowMuchTheAreaVaries())
+            throw new CalculationException(
+                $"The AUC is {Auc}, too near 0 or 1 for an interval from {_counts.NosBelow.Length} yeses and " +
+                $"{_counts.YesesAbove.Length} nos. min(AUC, 1 - AUC) times the smaller of the two must be at least " +
+                "1, so more points may help");
+
         var standardError = _counts.StandardError();
         if (standardError == 0)
-            throw new CalculationException(
-                $"The AUC is {Auc}, and no yes or no differs from the others, so nothing shows how far off it may be");
+            throw new CalculationException("All scores are equal, so nothing shows how far off the AUC may be");
 
         // the derivative of log(A / (1 - A)) is 1 / (A * (1 - A)), so a small error of A grows by that
         // an area near 1 has more room below it than above, and the log of the odds has as much on both sides
@@ -91,7 +96,8 @@ public sealed class RocCurve
     /// <summary>
     /// A confidence interval for how much higher the AUC of one score is than that of another, the first minus the
     /// second, on the same points. It is that of DeLong's test, so 0 is outside if the p-value is below
-    /// <c>1 - confidence</c>.
+    /// <c>1 - confidence</c>. It throws if both areas are too near 0 or 1: for at least one area A,
+    /// $\min(A, 1 - A)$ times the number of yeses, or of nos if there are fewer, has to be 1 or more.
     /// </summary>
     /// <param name="first">The scores of one model, one for each answer.</param>
     /// <param name="second">The scores of the other model, in the same order.</param>
@@ -99,12 +105,13 @@ public sealed class RocCurve
     /// <param name="confidence">How often the method works, such as 0.95.</param>
     /// <remarks>
     /// Two scores of the same points are right and wrong together, so their difference is surer than their own
-    /// intervals suggest. Near an AUC of 1 with few yeses or nos it is too narrow, as for one score. It does not hold
-    /// for a model and the same one with an input more, fitted to these points.
+    /// intervals suggest. It does not hold for a model and the same one with an input more, fitted to these points.
+    /// With few yeses it is a little too narrow: for areas of 0.95 and 0.6, with 10 yeses and 1,000 nos, a 95% interval
+    /// contains the difference in about 91% of samples.
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// There are fewer than two yeses or two nos. Or the two shares of pairs won differ by as much for every yes,
-    /// and for every no, such as when both scores have the same order, so nothing shows how much the difference varies.
+    /// Both areas are beyond that limit. Or the two shares of pairs won differ by as much for every yes, and for every
+    /// no, such as when both scores have the same order, so nothing shows how much the difference varies.
     /// </exception>
     public static ConfidenceInterval ConfidenceIntervalForDifference(
         ReadOnlySpan<double> first, ReadOnlySpan<double> second, ReadOnlySpan<bool> y, double confidence)
@@ -114,7 +121,17 @@ public sealed class RocCurve
         CheckBothOutcomes(y);
         CheckInsideZeroToOne(confidence, nameof(confidence));
 
-        var difference = PairCounts.Of(first, y).Minus(PairCounts.Of(second, y));
+        var firstCounts = PairCounts.Of(first, y);
+        var secondCounts = PairCounts.Of(second, y);
+
+        // the area nearer 0.5 varies more, and most of the variance of the difference comes from it
+        if (!firstCounts.ShowHowMuchTheAreaVaries() && !secondCounts.ShowHowMuchTheAreaVaries())
+            throw new CalculationException(
+                $"The AUCs are {firstCounts.Auc} and {secondCounts.Auc}, both too near 0 or 1 for an interval from " +
+                $"{firstCounts.NosBelow.Length} yeses and {firstCounts.YesesAbove.Length} nos. For one of them, " +
+                "min(AUC, 1 - AUC) times the smaller of the two must be at least 1, so more points may help");
+
+        var difference = firstCounts.Minus(secondCounts);
         var standardError = difference.StandardError();
         if (standardError == 0)
             throw new CalculationException(
@@ -157,7 +174,10 @@ public sealed class RocCurve
     private sealed record PairCounts(double[] NosBelow, double[] YesesAbove)
     {
         // the counts are whole or end in .5, so their sum has no rounding
-        public double Auc => NosBelow.Sum() / ((double)NosBelow.Length * YesesAbove.Length);
+        private double Won => NosBelow.Sum();
+        private double Pairs => (double)NosBelow.Length * YesesAbove.Length;
+
+        public double Auc => Won / Pairs;
 
         public static PairCounts Of(ReadOnlySpan<double> scores, ReadOnlySpan<bool> y)
         {
@@ -191,13 +211,20 @@ public sealed class RocCurve
         public PairCounts Minus(PairCounts other) => new(
             [.. NosBelow.Zip(other.NosBelow, (a, b) => a - b)], [.. YesesAbove.Zip(other.YesesAbove, (a, b) => a - b)]);
 
+        /// <summary>
+        /// Whether enough pairs are lost to show how much the area A varies, or enough won for an area below 0.5.
+        /// </summary>
+        public bool ShowHowMuchTheAreaVaries()
+        {
+            // min(yeses, nos) * min(A, 1 - A) >= 1, multiplied by max(yeses, nos). That leaves counts, which do not
+            // round, and 10 yeses and 10 nos with an area of 0.9 lose 10 pairs. One yes or one no never passes
+            return Math.Min(Won, Pairs - Won) >= Math.Max(NosBelow.Length, YesesAbove.Length);
+        }
+
         /// <summary>The standard error of the area by DeLong, DeLong and Clarke-Pearson (1988).</summary>
         public double StandardError()
         {
             var (yeses, nos) = (NosBelow.Length, YesesAbove.Length);
-            if (yeses < 2 || nos < 2)
-                throw new CalculationException(
-                    $"At least two yeses and two nos are required, but there are {yeses} and {nos}");
 
             // the area is the mean over the yeses of the share of nos below each. Other yeses would move it by the
             // variance of those shares / yeses, and other nos by that of theirs / nos

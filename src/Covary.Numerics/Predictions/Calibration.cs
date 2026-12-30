@@ -108,7 +108,7 @@ public static class Calibration
 
 /// <summary>Some predictions of about the same size, and how often a yes came true.</summary>
 /// <param name="MeanPrediction">The mean of the predicted probabilities, or NaN if there are none.</param>
-/// <param name="ActualShare">The share that were a yes, to compare with the mean prediction. NaN if there are none.</param>
+/// <param name="ActualShare">The share that were a yes, or NaN if there are none.</param>
 /// <param name="Yeses">How many were a yes.</param>
 /// <param name="Count">How many predictions there are.</param>
 /// <remarks>
