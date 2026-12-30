@@ -28,10 +28,13 @@ namespace Covary.Numerics.LinearAlgebra;
 /// <typeparam name="T">double, float, Half or Complex.</typeparam>
 public sealed class Lu<T> where T : INumberBase<T>
 {
+    // how many unknowns are eliminated before the columns to their right follow
+    private const int PanelSize = 48;
+
     // both share one matrix: before the diagonal is L, without its 1s, and the rest is U
     private readonly Matrix<T> _lu;
 
-    // the rows stay where they were in A, and this lists them in the order they were used
+    // row i of L * U is row _order[i] of A
     private readonly int[] _order;
 
     // a copy, so that Solve can put its answer back into the equations
@@ -85,29 +88,38 @@ public sealed class Lu<T> where T : INumberBase<T>
         var determinant = T.One;
         var isSingular = false;
 
-        // for each unknown k, swap the best row for removing it into place k, then take multiples of that row from
-        // the ones below. Entry k of the chosen row is the pivot, and choosing the largest is partial pivoting
-        for (var k = 0; k < n; k++)
+        // a panel is a few neighbouring columns. A small matrix is a single panel
+        var panelSize = BlockProduct.IsSupported<T>() ? PanelSize : n;
+        for (var start = 0; start < n; start += panelSize)
         {
-            var best = FindPivot(lu, order, k);
-            if (best != k)
+            var end = Math.Min(start + panelSize, n);
+
+            // for each unknown k, swap the best row for removing it into place k, then take multiples of that row from
+            // the ones below. Entry k of the chosen row is the pivot, and choosing the largest is partial pivoting
+            for (var k = start; k < end; k++)
             {
-                // swapping two rows sends (x, y) to (y, x). That is a reflection, so the sign changes
-                (order[k], order[best]) = (order[best], order[k]);
-                determinant = -determinant;
+                var best = FindPivot(lu, k);
+                if (best != k)
+                {
+                    // swapping two rows sends (x, y) to (y, x). That is a reflection, so the sign changes
+                    SwapRows(lu, k, best);
+                    (order[k], order[best]) = (order[best], order[k]);
+                    determinant = -determinant;
+                }
+
+                // if even the best is 0, unknown k is already gone from every row that is left, so no pivot can be
+                // found
+                if (lu[k, k] == T.Zero) return new Lu<T>(a, lu, order, T.Zero, isSingular: true);
+                isSingular |= IsRoundingError(lu, k);
+
+                EliminateBelow(lu, k, end);
+
+                // elimination is a shear, which keeps every area, so det(A) is the product of the pivots, up to the
+                // sign
+                determinant *= lu[k, k];
             }
 
-            // if even the best is 0, unknown k is already gone from every row that is left, so no pivot can be found
-            if (lu[order[k], k] == T.Zero) return new Lu<T>(a, lu, order, T.Zero, isSingular: true);
-            isSingular |= IsRoundingError(lu, order, k);
-
-            for (var i = k + 1; i < n; i++)
-            {
-                Eliminate(lu, order[k], order[i], k);
-            }
-
-            // elimination is a shear, which keeps every area, so det(A) is the product of the pivots, up to the sign
-            determinant *= lu[order[k], k];
+            if (end < n) EliminateRight(lu, start, end);
         }
 
         return new Lu<T>(a, lu, order, determinant, isSingular);
@@ -253,7 +265,7 @@ public sealed class Lu<T> where T : INumberBase<T>
         var y = new Vector<T>(b.Length);
         for (var i = 0; i < y.Length; i++)
         {
-            var row = _lu.Row(_order[i]);
+            var row = _lu.Row(i);
             y[i] = b[_order[i]] - TensorPrimitives.Dot(row[..i], y.AsSpan()[..i]);
         }
 
@@ -262,7 +274,7 @@ public sealed class Lu<T> where T : INumberBase<T>
         var x = new Vector<T>(b.Length);
         for (var i = x.Length - 1; i >= 0; i--)
         {
-            var row = _lu.Row(_order[i]);
+            var row = _lu.Row(i);
             x[i] = (y[i] - TensorPrimitives.Dot(row[(i + 1)..], x.AsSpan()[(i + 1)..])) / row[i];
         }
 
@@ -277,7 +289,7 @@ public sealed class Lu<T> where T : INumberBase<T>
         var y = Vector<T>.From(b.AsSpan());
         for (var i = 0; i < y.Length; i++)
         {
-            var row = _lu.Row(_order[i]);
+            var row = _lu.Row(i);
             y[i] /= row[i];
 
             var below = y.AsWritableSpan()[(i + 1)..];
@@ -291,56 +303,98 @@ public sealed class Lu<T> where T : INumberBase<T>
             x[_order[i]] = y[i];
 
             var above = y.AsWritableSpan()[..i];
-            Entries.MultiplyAdd(_lu.Row(_order[i])[..i], -y[i], above, above);
+            Entries.MultiplyAdd(_lu.Row(i)[..i], -y[i], above, above);
         }
 
         return x;
     }
 
     /// <summary>
-    /// Finds the unused row whose entry in column k has the largest magnitude, |x|: its distance from 0.
+    /// Finds the row, from k down, whose entry in column k has the largest magnitude, |x|: its distance from 0.
     /// </summary>
-    private static int FindPivot(Matrix<T> lu, int[] order, int k)
+    private static int FindPivot(Matrix<T> lu, int k)
     {
         // a tiny pivot loses digits. Take 1e-20 * x + y = 1 and x + y = 2, where x and y are both almost exactly 1
         // without a swap, the second becomes (1 - 1e20) * y = 2 - 1e20, and both sides round to -1e20
         // the 2 is lost: y = 1, then 1e-20 * x = 1 - 1 gives x = 0
         var best = k;
-        for (var i = k + 1; i < order.Length; i++)
+        for (var i = k + 1; i < lu.Rows; i++)
         {
-            if (Magnitude(lu[order[i], k]) > Magnitude(lu[order[best], k])) best = i;
+            if (Magnitude(lu[i, k]) > Magnitude(lu[best, k])) best = i;
         }
 
         return best;
     }
 
-    /// <summary>Takes a multiple of the pivot row from another row, so that unknown k disappears from it.</summary>
-    private static void Eliminate(Matrix<T> lu, int pivotRow, int otherRow, int k)
+    private static void SwapRows(Matrix<T> lu, int first, int second)
     {
-        var multiple = lu[otherRow, k] / lu[pivotRow, k];
+        var x = lu.WritableRow(first);
+        var y = lu.WritableRow(second);
+        for (var j = 0; j < x.Length; j++) (x[j], y[j]) = (y[j], x[j]);
+    }
 
-        var pivotRest = lu.Row(pivotRow)[(k + 1)..];
-        var otherRest = lu.WritableRow(otherRow)[(k + 1)..];
-        Entries.MultiplyAdd(pivotRest, -multiple, otherRest, otherRest);
+    /// <summary>
+    /// Takes a multiple of row k from each row below, so that unknown k disappears from them. It stops before column
+    /// end.
+    /// </summary>
+    private static void EliminateBelow(Matrix<T> lu, int k, int end)
+    {
+        var pivot = lu[k, k];
+        var pivotRest = lu.Row(k)[(k + 1)..end];
 
-        // entry k is now 0, so its place is free to hold the multiple, which is an entry of L
-        lu[otherRow, k] = multiple;
+        for (var i = k + 1; i < lu.Rows; i++)
+        {
+            var row = lu.WritableRow(i);
+            var multiple = row[k] / pivot;
+
+            var rest = row[(k + 1)..end];
+            Entries.MultiplyAdd(pivotRest, -multiple, rest, rest);
+
+            // entry k is now 0, so its place is free to hold the multiple, which is an entry of L
+            row[k] = multiple;
+        }
+    }
+
+    /// <summary>
+    /// Takes the same multiples in the columns to the right of the panel from start to end, which has its L already.
+    /// </summary>
+    private static void EliminateRight(Matrix<T> lu, int start, int end)
+    {
+        //              panel
+        //   [ U   U     U   ]
+        //   [ L  L\U    B   ]    B becomes U: a row still lacks the multiples of those above it in the panel
+        //   [ L   L     C   ]    C becomes C - L * U: every row lacks a multiple of each row of the panel
+        for (var i = start + 1; i < end; i++)
+        {
+            var rest = lu.WritableRow(i)[end..];
+            for (var k = start; k < i; k++)
+            {
+                Entries.MultiplyAdd(lu.Row(k)[end..], -lu[i, k], rest, rest);
+            }
+        }
+
+        // one product for the whole panel, in place of one step for each unknown, is what makes this fast
+        BlockProduct.Add(
+            new Block<T>(lu, end.., end..),
+            -T.One,
+            new Block<T>(lu, end.., start..end),
+            new Block<T>(lu, start..end, end..));
     }
 
     /// <summary>True if pivot k may be only the rounding error of the subtractions that made it.</summary>
-    private static bool IsRoundingError(Matrix<T> lu, int[] order, int k)
+    private static bool IsRoundingError(Matrix<T> lu, int k)
     {
         // the pivot is an entry of A after taking away L_{k,j} * U_{j,k} for each j < k
         // in [0.3, 0.9; 0.1, 0.3] that is 0.3 - (0.1 / 0.3) * 0.9, which should be 0, but rounding leaves about -6e-17
         var taken = 0.0;
         for (var j = 0; j < k; j++)
         {
-            taken += Magnitude(lu[order[k], j] * lu[order[j], k]);
+            taken += Magnitude(lu[k, j] * lu[j, k]);
         }
 
         // each step rounds by about epsilon * taken
         // allow 10 times that, because what is taken away has errors from earlier steps
         var error = 10 * Rounding.MachineEpsilonAsDouble<T>() * taken;
-        return Conditioning.IsTooUncertain(error, Magnitude(lu[order[k], k]));
+        return Conditioning.IsTooUncertain(error, Magnitude(lu[k, k]));
     }
 }
