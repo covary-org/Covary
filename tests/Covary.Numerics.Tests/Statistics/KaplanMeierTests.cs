@@ -197,6 +197,17 @@ public class KaplanMeierTests
     }
 
     [Fact]
+    public void ConfidenceIntervalForQuantile_WhenOnlyTheEndOfTheCurveIsLowEnough_HasNoUpperEnd()
+    {
+        // S is 1/2 from 1 on, with an interval down to 0.006, and 0 at 2, where there is none. R gives 1 and NA
+        var curve = KaplanMeier.Fit(Read("1 2"));
+
+        Assert.Equal(2, curve.Quantile(0.9));
+        Assert.Equal(
+            new ConfidenceInterval(1, double.PositiveInfinity, 0.95), curve.ConfidenceIntervalForQuantile(0.9, 0.95));
+    }
+
+    [Fact]
     public void ConfidenceIntervals_WhenOnlyZeroAndOneAreReached_Throw()
     {
         var curve = KaplanMeier.Fit(Read("3 3"));
