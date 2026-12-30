@@ -80,7 +80,10 @@ public sealed class CoxRegression
     /// </summary>
     /// <param name="x">The input of each row.</param>
     /// <param name="times">The time of each row, in the same order as x.</param>
-    /// <param name="repeats">How often each row was seen. A row with 0 is left out, and may hold anything.</param>
+    /// <param name="repeats">
+    /// How often each row was seen. A row with 0 is left out, and may hold anything. Beside rows that were seen 1,000
+    /// times or more, single ones can be too light for the search to end, and then this throws.
+    /// </param>
     /// <remarks>
     /// A row with an event that was seen 3 times is 3 events at the same time, and the time that the fit takes grows
     /// with the number of events.
