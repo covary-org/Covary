@@ -15,9 +15,8 @@ internal sealed class LineLikelihood<T> : ILikelihood
     // the points along the axes
     private readonly Matrix<double> _design;
 
-    // 1 / the largest value along each axis, which takes out its unit, and the length of each row after that
+    // 1 / the largest value along each axis, which takes out its unit
     private readonly Vector<double> _scales;
-    private readonly Vector<double> _lengths;
 
     private readonly T[] _y;
     private readonly Func<double, T, double> _logLikelihood;
@@ -50,7 +49,6 @@ internal sealed class LineLikelihood<T> : ILikelihood
 
         var units = Qr<double>.DivideByLargest(_design.Transpose());
         _scales = Vector<double>.Create(units.Length, j => 1 / units[j]);
-        _lengths = Vector<double>.Create(y.Length, i => ScaledRow(i).Norm);
     }
 
     /// <summary>
@@ -87,19 +85,12 @@ internal sealed class LineLikelihood<T> : ILikelihood
         // point, each repeat makes y more likely, and no line is the most likely
         var scaled = Vector<double>.Create(move.Length, j => move[j] / _scales[j]);
 
-        return EndlessMove.PartOf(scaled, part => LinesAt(part.PointwiseMultiply(_scales)), WrongRow)
+        return EndlessMove.PartOf(scaled, part => LinesAt(part.PointwiseMultiply(_scales)), WrongRows)
             ?.PointwiseMultiply(_scales);
 
-        Vector<double>? WrongRow(
-            Vector<double> part, Vector<double> moves, Func<double, double, bool> isMoreThanRounding)
-        {
-            var wrong = Enumerable.Range(0, _y.Length).FirstOrDefault(
-                i => isMoreThanRounding(Math.Abs(moves[i]), _lengths[i] * part.Norm)
-                    && !IsPossible(moves[i] > 0 ? double.PositiveInfinity : double.NegativeInfinity, _y[i]),
-                defaultValue: -1);
-
-            return wrong < 0 ? null : ScaledRow(wrong);
-        }
+        IEnumerable<Vector<double>> WrongRows(Vector<double> moves) => Enumerable.Range(0, _y.Length)
+            .Where(i => !IsPossible(moves[i] > 0 ? double.PositiveInfinity : double.NegativeInfinity, _y[i]))
+            .Select(ScaledRow);
     }
 
     private Vector<double> ScaledRow(int point) => Vector<double>.From(_design.Row(point)).PointwiseMultiply(_scales);

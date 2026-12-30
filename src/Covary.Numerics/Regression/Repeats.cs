@@ -11,12 +11,15 @@ internal static class Repeats
     /// <summary>Rows that were each seen once.</summary>
     public static int[] SeenOnce(int count) => Enumerable.Repeat(1, count).ToArray();
 
-    /// <summary>How many points there are, once the repeats are checked. The name is that of the parameter.</summary>
-    public static int CountPoints(ReadOnlySpan<int> repeats, int rows)
+    /// <summary>How many points there are, once the repeats are checked.</summary>
+    /// <param name="repeats">How often each row was seen, under the same name as in the public methods.</param>
+    /// <param name="rows">How many rows the table has.</param>
+    /// <param name="list">The name of the list that has a value for each row.</param>
+    public static int CountPoints(ReadOnlySpan<int> repeats, int rows, string list = "y")
     {
         if (repeats.Length != rows)
             throw new ArgumentException(
-                $"y has {rows} values, but repeats has {repeats.Length}. Give one for each row", nameof(repeats));
+                $"{list} has {rows} values, but repeats has {repeats.Length}. Give one for each row", nameof(repeats));
 
         var points = 0L;
         for (var i = 0; i < repeats.Length; i++)

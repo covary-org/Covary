@@ -127,15 +127,14 @@ internal sealed class MultinomialLikelihood(Matrix<double> rows, (int Outcome, i
     {
         // repeated for ever, a move takes p_y at a point to 0 if another line rises above that of y, and else never
         // lowers it. If that holds at every point and some line moves, no coefficients are the most likely
-        return EndlessMove.PartOf(move, LinesAt, RiseAboveY);
+        return EndlessMove.PartOf(move, LinesAt, RisesAboveY);
     }
 
     /// <summary>
-    /// The row whose dot product with a move is how far another line rises above that of y at a point, for the first
-    /// point where one does, or null.
+    /// For each point where another line rises above that of y, the row whose dot product with a move is how far the
+    /// highest one does, for how far the move takes each line.
     /// </summary>
-    private Vector<double>? RiseAboveY(
-        Vector<double> move, Vector<double> moves, Func<double, double, bool> isMoreThanRounding)
+    private IEnumerable<Vector<double>> RisesAboveY(Vector<double> moves)
     {
         for (var i = 0; i < y.Length; i++)
         {
@@ -143,17 +142,15 @@ internal sealed class MultinomialLikelihood(Matrix<double> rows, (int Outcome, i
             if (AtPoint(moves, i)[highest] <= AtPoint(moves, i)[y[i].Outcome]) continue;
 
             // line k has the coefficients of outcome k, and the reference has none
-            var rise = new Vector<double>(move.Length);
+            var rise = new Vector<double>((outcomes - 1) * rows.Columns);
             for (var j = 0; j < rows.Columns; j++)
             {
                 if (highest > 0) rise[(highest - 1) * rows.Columns + j] = rows[i, j];
                 if (y[i].Outcome > 0) rise[(y[i].Outcome - 1) * rows.Columns + j] = -rows[i, j];
             }
 
-            if (isMoreThanRounding(rise.Dot(move), rise.Norm * move.Norm)) return rise;
+            yield return rise;
         }
-
-        return null;
     }
 
     private static double LogProbability(ReadOnlySpan<double> lines, int outcome)

@@ -21,7 +21,8 @@ namespace Covary.Numerics.Regression;
 /// <para>
 /// If the inputs separate true from false, <see cref="Fit(Matrix{double}, ReadOnlySpan{bool})"/> throws. For one
 /// number, such as a dose, compare the doses of the two groups with <see cref="HypothesisTest.MannWhitney"/>. For a
-/// group where all say yes, use <see cref="ConfidenceInterval.ForProportion"/>, or leave the input out and say so.
+/// group where all say yes, use <see cref="ConfidenceInterval.ForProportion"/>, or leave the input out and say so. To
+/// predict, use <see cref="FitRidge(Matrix{double}, ReadOnlySpan{bool}, double, bool, int[])"/>.
 /// </para>
 /// </remarks>
 public sealed class LogisticRegression
@@ -68,8 +69,9 @@ public sealed class LogisticRegression
     /// <param name="x">Where each row was measured.</param>
     /// <param name="y">The answer there, in the same order as x. For a place with both answers, give two rows.</param>
     /// <param name="repeats">
-    /// How often each row was seen. A row with 0 is left out, and may hold anything. Rarely, beside rows that
-    /// were seen 1,000 times or more, single ones are too light for the search to end, and then this throws.
+    /// How often each row was seen. A row with 0 is left out, and may hold anything. Beside rows that were seen 1,000
+    /// times or more, single ones can be too light for the search to end, and then this throws: rarely at 1,000, more
+    /// often at millions.
     /// </param>
     /// <inheritdoc cref="Fit(Matrix{double}, ReadOnlySpan{bool})" path="/exception" />
     public static LogisticRegression Fit(ReadOnlySpan<double> x, ReadOnlySpan<bool> y, ReadOnlySpan<int> repeats)
@@ -131,10 +133,8 @@ public sealed class LogisticRegression
     {
         CheckIndependent(x);
 
-        // start with the same probability at every point
-        var share = values.Sum(value => value.IsTrue ? value.Repeats : 0) / (double)values.Sum(value => value.Repeats);
         var line = MaximumLikelihoodLine.TryFit(
-            x, values, Curve.Quantile(share), LogProbability, Derivatives, out var separating)
+            x, values, StartOf(values), LogProbability, Derivatives, penalty: null, out var separating)
             ?? throw new CalculationException(
                 $"Input {separating} separates true from false, alone or with others, so no slope is the most " +
                 "likely. Leave it out, or merge a category where all agree, which may have no column");
@@ -142,6 +142,64 @@ public sealed class LogisticRegression
         var logLikelihood = values.Select((value, i) => LogProbability(line.At(x.Row(i)), value)).Sum();
 
         return new LogisticRegression(line, x, values, logLikelihood);
+    }
+
+    /// <summary>
+    /// Fits the curve with a slope that is pulled towards 0 (ridge), as <see cref="RidgeFit"/> says. It also has an
+    /// answer if x separates true from false.
+    /// </summary>
+    /// <param name="x">Where each point was measured.</param>
+    /// <param name="y">The answer there, in the same order as x. It needs at least one true and one false.</param>
+    /// <param name="penalty">
+    /// How hard the slopes are pulled, above 0. For none, use Fit. With more points, the same penalty pulls less.
+    /// </param>
+    /// <param name="standardize">
+    /// Whether to pull each slope as if its input had a standard deviation of 1, so that units do not matter. The
+    /// slopes come back in the units of x either way.
+    /// </param>
+    /// <param name="repeats">How often each row was seen, or null for once each. A row with 0 is left out.</param>
+    /// <exception cref="CalculationException">
+    /// x separates true from false, and the penalty is below about 1e-7 for an x with a standard deviation of 1.
+    /// </exception>
+    public static RidgeFit FitRidge(
+        ReadOnlySpan<double> x, ReadOnlySpan<bool> y, double penalty, bool standardize, int[]? repeats = null)
+    {
+        CheckFinite(Blank(x, repeats, 0), nameof(x));
+
+        return FitRidge(Matrix<double>.FromColumns(x.ToArray()), y, penalty, standardize, repeats);
+    }
+
+    /// <summary>
+    /// Fits several inputs at once, with slopes that are pulled towards 0 (ridge), as <see cref="RidgeFit"/> says. The
+    /// inputs can separate true from false, there can be more of them than points, and one can be a linear combination
+    /// of others.
+    /// </summary>
+    /// <inheritdoc
+    /// cref="FitRidge(ReadOnlySpan{double}, ReadOnlySpan{bool}, double, bool, int[])"
+    /// path="/param" />
+    /// <exception cref="CalculationException">
+    /// An input is a linear combination of the others, to within about 5e-8 of its spread, and the penalty is below
+    /// about 2e-16 for each point, so only rounding decides how they share the slope. Or the inputs separate true from
+    /// false, and the penalty is below about 1e-7. Both are for inputs with a mean near 0 and a standard deviation of
+    /// 1. They grow with the square of their size, and the first with mean / deviation if they are standardised.
+    /// </exception>
+    public static RidgeFit FitRidge(
+        Matrix<double> x, ReadOnlySpan<bool> y, double penalty, bool standardize, int[]? repeats = null)
+    {
+        repeats ??= SeenOnce(y.Length);
+        RidgeFit.CheckArguments(x, y, penalty, repeats);
+        var seen = SeenRows(x, y, repeats);
+
+        return RidgeFit.Fit(
+            seen.X,
+            seen.Y,
+            [.. seen.Y.Select(value => value.Repeats)],
+            penalty,
+            standardize,
+            StartOf(seen.Y),
+            LogProbability,
+            Derivatives,
+            Curve.CumulativeProbability);
     }
 
     /// <summary>The probability of true at x.</summary>
@@ -236,6 +294,10 @@ public sealed class LogisticRegression
     }
 
     // ----- how likely an answer is ------
+
+    /// <summary>The line where the search starts, which has the same probability at every point.</summary>
+    private static double StartOf((bool IsTrue, int Repeats)[] y) =>
+        Curve.Quantile(y.Sum(value => value.IsTrue ? value.Repeats : 0) / (double)y.Sum(value => value.Repeats));
 
     /// <summary>
     /// The log of the probability of a row: for each of its points log(p) for a true, and log(1 - p) for a false.
