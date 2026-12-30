@@ -235,6 +235,39 @@ public class NonlinearRegressionTests
         Assert.Equal(0, fit.StandardErrorOfParameter(1), 1e-14);
     }
 
+    [Theory]
+    [InlineData(1e-6)]
+    [InlineData(1)]
+    [InlineData(1e6)]
+    public void StandardErrors_WhenThereIsNoNoise_CountTheRoundingOfY(double unit)
+    {
+        // the mean of four times 2. Half a gap between doubles is 1.1e-16 of 2, for y and again for the parameter, so
+        // the noise is 4.4e-16, and the mean of four has half of that
+        var fit = NonlinearRegression.Fit(
+            [1, 2, 3, 4], [2 * unit, 2 * unit, 2 * unit, 2 * unit], (x, p) => p[0], [unit]);
+
+        Assert.Equal(0, fit.ResidualStandardDeviation);
+        Assert.Equal(1, fit.StandardErrorOfParameter(0) / unit / Math.Pow(2, -52), 1e-12);
+        Assert.Equal(1, fit.StandardErrorAt(9) / unit / Math.Pow(2, -52), 1e-12);
+    }
+
+    [Theory]
+    [InlineData(56, 5.6, 100, 10, new[] { 2.1, 58.8, 5.65 })]
+    [InlineData(65.9, 6.1, 0, 9, new[] { 2.1, 65, 6.2 })]
+    public void StandardErrors_WhenAnSJumpsWithoutNoise_ShowThatTheRateIsNotKnown(
+        double rate, double middle, double constant, int points, double[] initial)
+    {
+        // many pairs of a rate and a middle go through these points. The rates found are 61 and 46, and used to have
+        // errors of 0 and 1.8
+        double[] x = [.. Enumerable.Range(0, points).Select(i => (double)i)];
+        double[] y = [.. x.Select(t => 2 / (1 + Math.Exp(-rate * (t - middle))) + constant)];
+
+        var fit = NonlinearRegression.Fit(x, y, (t, p) => S(t, p[0], p[1], p[2]) + constant, initial);
+
+        Assert.InRange(fit.StandardErrorOfParameter(1), fit.Parameters[1] / 2, double.MaxValue);
+        Assert.Equal(rate, fit.Parameters[1], fit.StandardErrorOfParameter(1));
+    }
+
     [Fact]
     public void Intervals_WhenTheCurvePassesThroughEveryPoint_ThrowWherePredictDoesNot()
     {
@@ -478,6 +511,23 @@ public class NonlinearRegressionTests
     }
 
     [Fact]
+    public void Fit_WhenAConstantIsHiddenInTheCurve_CanStopAtTheAnswerAndThrow()
+    {
+        // -3 * exp(-t) + 10000. Written as curve - y = 0, Fit sees only 0, and not that 10000 is rounded. This is the
+        // limit in the remarks. Written as curve = y, the same fit is found
+        double[] x = [0, 1, 2, 3, 4, 5, 6];
+        double[] y = [.. x.Select(t => -3 * Math.Exp(-t) + 10000)];
+        double[] start = [-2.7, 1 / 0.9];
+        static Dual Curve(double t, Vector<Dual> p) => p[0] * Dual.Exp(-p[1] * t) + 10000;
+
+        AssertClose([-3, 1], NonlinearRegression.Fit(x, y, Curve, start).Parameters, 1e-11);
+
+        var error = Assert.Throws<CalculationException>(
+            () => NonlinearRegression.Fit(x, new double[7], (t, p) => Curve(t, p) - y[(int)t], start));
+        Assert.StartsWith("The fit did not converge, and stopped near [-3, 1]", error.Message);
+    }
+
+    [Fact]
     public void Fit_WhenEveryTermIsZeroAtTheAnswer_FindsIt()
     {
         // 0.1 + 0.2 - 0.3 = 0, so no slope brings p * x + 1 closer to 0. In doubles that sum is 5.6e-17, and p = 0
@@ -540,8 +590,8 @@ public class NonlinearRegressionTests
     [InlineData(100)]
     public void Fit_WhenTheInterceptIsZero_FindsItFromAnyStart(int points)
     {
-        // y = x. Near the answer, only the point at 0 still shows the intercept, and each step leaves a share of it:
-        // 0.68 with 11 points, which is 1e-324 after 1,945 steps, and 0.71 with 12, which would need 2,132
+        // y = x. Near the answer, only the point at 0 still shows the intercept, and each step leaves a share of it,
+        // such as 0.71 with 12 points. So the search has to stop where rounding hides the rest
         foreach (var (unitOfX, unitOfY) in new[] { (1.0, 1.0), (1e-6, 1e6), (1e6, 1e-6) })
         {
             double[] x = [.. Enumerable.Range(0, points).Select(i => i * unitOfX)];
@@ -558,21 +608,44 @@ public class NonlinearRegressionTests
     }
 
     [Theory]
-    [InlineData(1e-12)]
-    [InlineData(1e-17)]
-    [InlineData(-1e-30)]
-    public void Fit_WhenTheInterceptIsTiny_KeepsItsDigits(double intercept)
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(5)]
+    public void Fit_WhenReadingsOnALineThroughZeroRepeat_FindsItInFewSteps(int readings)
     {
-        // added to 1 or more, 1e-17 is lost, but the point at 0 shows it exactly
+        // y = x / 2. With three readings or more at each x, the intercept used to shrink to 5e-324 and never end
+        foreach (var (unitOfX, unitOfY) in new[] { (1.0, 1.0), (1e-6, 1e6), (1e6, 1e-6) })
+        {
+            double[] x = [.. Enumerable.Range(0, 18 * readings).Select(i => i / readings * unitOfX)];
+            double[] y = [.. Enumerable.Range(0, 18 * readings).Select(i => i / readings * unitOfY / 2)];
+            var calls = 0;
+
+            var p = NonlinearRegression.Fit(x, y, (t, p) =>
+            {
+                calls++;
+                return p[0] + p[1] * t;
+            }, [unitOfY, unitOfY / unitOfX]).Parameters;
+
+            AssertClose([0, 0.5], [p[0] / unitOfY, p[1] * unitOfX / unitOfY], 1e-15);
+            Assert.InRange(calls, 1, 200 * x.Length); // it was 8,000 for each point
+        }
+    }
+
+    [Fact]
+    public void Fit_WhenTheInterceptIsTiny_FindsThatOfTheClosestLine()
+    {
+        // y is rounded after 1e-12 is added, so the closest line, here in fractions, has 5e-16 more or less. This
+        // no longer asks for an intercept of 1e-17: only the first point shows it, and the closest line has 0.3 of it
         foreach (var points in new[] { 5, 11, 12, 30 })
         {
             double[] x = [.. Enumerable.Range(0, points).Select(i => (double)i)];
+            double[] y = [.. x.Select(t => 1e-12 + t)];
+            var closest = NonlinearRegressionRules.LineInFractions(x, y, [.. x.Select(_ => 1.0)]).HeightAt(0);
 
-            var fit = NonlinearRegression.Fit(
-                x, [.. x.Select(t => intercept + t)], (t, p) => p[0] + p[1] * t, [0, 0]);
+            var fit = NonlinearRegression.Fit(x, y, (t, p) => p[0] + p[1] * t, [0, 0]);
 
-            var tolerance = intercept == 1e-12 ? 1e-3 : 1e-14; // 1e-12 changes the others too, but is rounded there
-            Assert.Equal(1, fit.Parameters[0] / intercept, tolerance);
+            Assert.Equal(closest, fit.Parameters[0], 1e-16 * y[^1]);
         }
     }
 
@@ -638,19 +711,21 @@ public class NonlinearRegressionTests
     }
 
     [Fact]
-    public void Fit_WhenTheDerivativeIsInfiniteWhereAParameterIsZero_SaysSo()
+    public void Fit_WhenTheDerivativeIsInfiniteWhereAParameterIsZero_StopsBesideIt()
     {
-        // y = x again, but this curve has no derivative where p0 is exactly 0, which is the answer
+        // y = x again, but this curve has no derivative where p0 is exactly 0, which is the answer. The search used to
+        // go on until it was there, and throw. Now it stops where rounding hides the rest, within a standard error
         double[] x = [.. Enumerable.Range(0, 12).Select(i => (double)i)];
 
-        var error = Assert.Throws<CalculationException>(() => NonlinearRegression.Fit(
+        var fit = NonlinearRegression.Fit(
             x,
             x,
             (t, p) => p[0] + p[1] * t + (p[0].Value == 0 ? Dual.Sqrt(p[1] - p[1].Value) : 0),
-            [1, 2]));
+            [1, 2]);
 
-        Assert.StartsWith(
-            $"The derivative of the curve is {double.PositiveInfinity} at point 0, for parameter 1", error.Message);
+        Assert.Equal(0, fit.Parameters[0], fit.StandardErrorOfParameter(0));
+        Assert.Equal(1, fit.Parameters[1], fit.StandardErrorOfParameter(1));
+        Assert.InRange(fit.StandardErrorOfParameter(0), 0, 1e-15);
     }
 
     // ----- when x is far from 0 ------
@@ -987,8 +1062,8 @@ public class NonlinearRegressionTests
         var fit = NonlinearRegression.Fit(
             [0, 1, 2], [1, 0, 1 - 5e-10], (x, p) => x < p[0] ? 0 : x - p[0], [1 - 5e-10]);
 
-        // the mean of 1 and 1 + 5e-10, which the points at 1 and 2 ask for
-        Assert.Equal(2.5e-10, fit.Parameters[0] - 1, 1e-15);
+        // at 1 + 5e-10 the residuals are 1, 0 and 0. Halfway there, the last is 2.5e-10, which is hidden beside 1
+        Assert.InRange(fit.Parameters[0] - 1, 2.5e-10 - 1e-15, 5e-10 + 1e-15);
     }
 
     // ----- points with errors of their own ------
@@ -1247,7 +1322,12 @@ public class NonlinearRegressionTests
             var error = Assert.Throws<CalculationException>(() => NonlinearRegression.Fit(
                 x, [.. x.Select(x => y(x) + constant)], (x, p) => curve(x, p) + constant, initial));
 
-            Assert.Contains("did not converge", error.Message);
+            // beside 0, the drop goes through every point once exp(-b) is below 1e-16. Then no rate above that does
+            // anything, so it is right that the points do not show it, and that the curve needs fewer parameters
+            if (constant == 0 && initial.Length == 2)
+                Assert.StartsWith("Parameter 1 cannot be told apart", error.Message);
+            else
+                Assert.Contains("did not converge", error.Message);
         }
     }
 
@@ -1411,6 +1491,28 @@ public class NonlinearRegressionTests
             {
                 var p = FitS(rate, 6.5, [2.1, rate * start, 6.4], unit).Parameters;
                 AssertClose([2, rate, 6.5], [p[0], p[1] * unit, p[2] / unit], 1e-4);
+            }
+        }
+    }
+
+    [Fact]
+    public void Fit_WhenTheColumnOfTheRateShrinks_StillFindsHowSteepTheSIs()
+    {
+        // from a middle of 2.1 the search passes places where the rate does 1e10 times as much as at the answer. Damped
+        // steps are measured by that, and were 1e-5 of the one needed. The points at 1 and 3 are only 1.4e-11 from 0
+        // and 1, so rounding leaves the fifth digit of a rate of 25 open
+        double[] x = [0, 1, 2, 3, 4];
+        foreach (var unit in new[] { 1e-6, 1, 1e6 })
+        {
+            foreach (var rate in new[] { 10, 20, 25 })
+            {
+                double[] y = [.. x.Select(t => 1 / (1 + Math.Exp(-rate * (t - 2))))];
+
+                var p = NonlinearRegression.Fit(
+                    [.. x.Select(t => t * unit)], y, (t, p) => S(t, p[0], p[1], p[2]),
+                    [1.1, rate / unit, 2.1 * unit]).Parameters;
+
+                AssertClose([1, rate, 2], [p[0], p[1] * unit, p[2] / unit], 5e-4);
             }
         }
     }
