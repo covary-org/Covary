@@ -59,8 +59,7 @@ internal sealed class MaximumLikelihoodLine
             x.Rows, x.Columns + 1, (i, j) => j == 0 ? 1 : x[i, j - 1] - meanX[j - 1]);
         var likelihood = new LineLikelihood<T>(rows, y, logLikelihood, derivatives);
 
-        // start with the constant alone. The axes are orthonormal once the inputs are free of units, and the constant
-        // has no unit, so it goes as far along each axis as that axis goes along the constant
+        // start with the constant alone: it goes as far along each axis as that axis goes along the constant
         var constant = Vector<double>.Create(rows.Columns, k => start * likelihood.Axes[0, k]);
         var fit = MaximumLikelihood.TryFit(likelihood, constant, penalty: null, out var endless);
 
