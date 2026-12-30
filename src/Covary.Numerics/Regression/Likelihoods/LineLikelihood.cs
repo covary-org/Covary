@@ -1,4 +1,5 @@
 using Covary.Numerics.LinearAlgebra;
+using static Covary.Numerics.LinearAlgebra.NumberSize;
 
 namespace Covary.Numerics.Regression.Likelihoods;
 
@@ -8,12 +9,16 @@ namespace Covary.Numerics.Regression.Likelihoods;
 /// </summary>
 internal sealed class LineLikelihood<T> : ILikelihood
 {
-    // a move of the line this much smaller than at another point is only rounding
+    // a sum of products this much smaller than the lengths of its two vectors is only rounding
     private const double OnlyRounding = 1e-12;
 
     // the points along the axes, and how many of the axes move the line at a point that holds it
     private readonly Matrix<double> _design;
     private readonly int _held;
+
+    // 1 / the largest value along each axis, which takes out its unit, and the length of each row after that
+    private readonly Vector<double> _scales;
+    private readonly Vector<double> _lengths;
 
     private readonly T[] _y;
     private readonly Func<double, T, double> _logLikelihood;
@@ -43,6 +48,9 @@ internal sealed class LineLikelihood<T> : ILikelihood
         var isHeld = Array.ConvertAll(y, value =>
             !IsPossible(double.NegativeInfinity, value) && !IsPossible(double.PositiveInfinity, value));
         (Axes, _design, _held) = SplitAxes(rows, isHeld);
+
+        _scales = Vector<double>.Create(_design.Columns, j => 1 / LargestMagnitude(_design.Column(j)));
+        _lengths = Vector<double>.Create(y.Length, i => ScaledRow(i).Norm);
     }
 
     /// <summary>
@@ -74,20 +82,48 @@ internal sealed class LineLikelihood<T> : ILikelihood
 
     public Vector<double>? EndlessPartOf(Vector<double> move)
     {
-        // only a move that leaves the line at the points that hold it can go on for ever
-        var free = Vector<double>.Create(move.Length, j => j < _held ? 0 : move[j]);
+        // repeated for ever, a move takes the line at a point to infinity or minus infinity. The log likelihood bends
+        // down everywhere, so if it is finite even at that end, it never falls on the way. If that holds at every
+        // point, each repeat makes y more likely, and no line is the most likely
+        //
+        // Newton's move is close to such a move, if there is one, but also takes other points a little the wrong way.
+        // So find a point that goes wrong, take out the part of the move along its row, which leaves the line there
+        // alone, and look again. Only the inputs decide what is left, and no rounding of large counts
+        // for a no at 0, and a yes and a no at 1, the move (-2, 4) changes the lines by -2, 2 and 2. The last goes
+        // wrong, so take out 1 times its row (1, 1). The rest, (-3, 3), changes them by -3, 0 and 0, for ever
+        //
+        // the directions taken out are orthonormal, so there is at most one for each axis. The first are the axes that
+        // move the line at the points that hold it
+        var takenOut = Enumerable.Range(0, _held)
+            .Select(held => Vector<double>.Create(move.Length, j => j == held ? 1 : 0)).ToList();
+        var left = TakeOut(Vector<double>.Create(move.Length, j => move[j] / _scales[j]));
+        var rounding = OnlyRounding * left.Norm;
 
-        // repeated for ever, it takes the line at a point to infinity or minus infinity. The log likelihood bends down
-        // everywhere, so if it is finite even at that end, it never falls on the way. If that holds at every point,
-        // each repeat makes y more likely, and no line is the most likely
-        var moves = LinesAt(free);
-        var largest = moves.AsSpan().ToArray().Max(Math.Abs);
-        var isEndless = largest > 0 && Enumerable.Range(0, _y.Length).All(i =>
-            Math.Abs(moves[i]) <= OnlyRounding * largest
-            || IsPossible(moves[i] > 0 ? double.PositiveInfinity : double.NegativeInfinity, _y[i]));
+        while (left.Norm > rounding)
+        {
+            var part = left.PointwiseMultiply(_scales);
+            var moves = LinesAt(part);
+            var wrong = Enumerable.Range(0, _y.Length).FirstOrDefault(
+                i => Math.Abs(moves[i]) > OnlyRounding * _lengths[i] * left.Norm
+                    && !IsPossible(moves[i] > 0 ? double.PositiveInfinity : double.NegativeInfinity, _y[i]),
+                defaultValue: -1);
+            if (wrong < 0) return part;
 
-        return isEndless ? free : null;
+            // what is left is at right angles to all that was taken out, so a row that it moves along is not made of
+            // that alone, and gives a direction of its own
+            var direction = TakeOut(ScaledRow(wrong));
+            takenOut.Add(direction / direction.Norm);
+            left = TakeOut(left);
+        }
+
+        return null;
+
+        // twice, because what the first time leaves can be small beside its rounding
+        Vector<double> TakeOut(Vector<double> from) => takenOut.Concat(takenOut)
+            .Aggregate(from, (rest, direction) => rest - rest.Dot(direction) * direction);
     }
+
+    private Vector<double> ScaledRow(int point) => Vector<double>.From(_design.Row(point)).PointwiseMultiply(_scales);
 
     private bool IsPossible(double line, T value) => double.IsFinite(_logLikelihood(line, value));
 

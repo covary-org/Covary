@@ -59,6 +59,77 @@ public class MostLikelyCurveRules
         Assert.Equal(1, standardError(1) * inputs.UnitB / errorB, 1e-4);
     }
 
+    /// <summary>
+    /// With several inputs, a few zeros can stand apart while a billion elsewhere holds the rest. The refusal speaks of
+    /// that exactly where it is so.
+    /// </summary>
+    [Fact]
+    public void Fit_OfThreeInputsBesideHugeCounts_SpeaksOfSeparationExactlyWhereItIs() =>
+        Property.ForAll(CornerPoints, AssertSpeaksOfSeparationWhereItIs).CheckOn(200);
+
+    private static void AssertSpeaksOfSeparationWhereItIs((int[] X, int Count, double Exposure)[] points)
+    {
+        // if three points stay where they are, the only move left is their cross product, in whole numbers. Where a
+        // move is possible at all, one of these is too
+        int[][] rows = [.. points.Select(point => (int[])[1, .. point.X])];
+        var moves =
+            (from i in Enumerable.Range(0, rows.Length)
+             from j in Enumerable.Range(0, i)
+             from k in Enumerable.Range(0, j)
+             from sign in new[] { -1, 1 }
+             select CrossProduct(rows[i], rows[j], rows[k]).Select(step => sign * step))
+            .Select(move => rows.Select(row => row.Zip(move, (value, step) => value * step).Sum()).ToArray())
+            .Where(changes => changes.Any(change => change != 0)).ToArray();
+        Property.Assume(points.Any(point => point.Count > 0));
+        Property.Assume(moves.Length > 0);
+        var isSeparated = moves.Any(changes =>
+            changes.Zip(points, (change, point) => point.Count == 0 ? change <= 0 : change == 0).All(fits => fits));
+        Property.Cover(isSeparated, 15, "no curve is the most likely");
+        Property.Cover(!isSeparated, 30, "one curve is the most likely");
+
+        var message = "";
+        try
+        {
+            PoissonRegression.Fit(
+                Matrix<double>.Create(points.Length, 3, (i, j) => points[i].X[j]),
+                [.. points.Select(point => point.Count)],
+                [.. points.Select(point => point.Exposure)]);
+        }
+        catch (CalculationException error)
+        {
+            message = error.Message;
+        }
+
+        Property.Assume(!message.Contains("linear combination"));
+        Assert.Equal(isSeparated, message.Contains("separates some zeros"));
+    }
+
+    /// <summary>The vector at right angles to three others, from the determinants without one column each.</summary>
+    private static int[] CrossProduct(int[] a, int[] b, int[] c)
+    {
+        return [Without(0), -Without(1), Without(2), -Without(3)];
+
+        int Without(int column)
+        {
+            int[] left = [.. Enumerable.Range(0, 4).Where(j => j != column)];
+            var (i, j, k) = (left[0], left[1], left[2]);
+
+            return a[i] * (b[j] * c[k] - b[k] * c[j]) - a[j] * (b[i] * c[k] - b[k] * c[i])
+                + a[k] * (b[i] * c[j] - b[j] * c[i]);
+        }
+    }
+
+    private static Generator<(int[] X, int Count, double Exposure)[]> CornerPoints { get; } =
+        Generate.Between(6, 12).SelectMany(length =>
+            Generate.Build(
+                Generate.Between(0, 1).Array(3, 3),
+                Generate.Frequency(
+                    (4, Generate.Constant(0)),
+                    (3, Generate.Between(1, 6)),
+                    (1, Generate.Elements(1_000_000, 100_000_000, 1_000_000_000))),
+                Generate.Elements(1, 0.001, 0.1, 10, 1000),
+                (x, count, exposure) => (x, count, exposure)).Array(length, length));
+
     /// <summary>The mean at a point with two inputs, for an exposure of 1, and the standard error of a slope.</summary>
     private static (Func<ReadOnlySpan<double>, double> Mean, Func<int, double> StandardError) Fit(
         Matrix<double> x, Point[] points, bool isYesOrNo)

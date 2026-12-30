@@ -295,6 +295,40 @@ public class PoissonRegressionTests
     }
 
     [Fact]
+    public void Fit_WhenOneZeroOfSeveralStandsApart_RefusesHoweverLargeTheOtherCountsAre()
+    {
+        // two counts are large, and their effects add up in a square with two zeros: large, 0, 0, large. The answer
+        // there has large / 2 at all four, because the products of its diagonals are equal
+        // the last point is alone with an input, or with several that only move together, and so is the first one. If
+        // nothing happened at the last, its mean can fall for ever. One event gives it a mean of 1
+        double[][][] tables =
+        [
+            [[0, 0, 0, 0], [1, 0, 1, 0], [1, 0, 0, 0], [0, 1, 1, 1], [0, 1, 0, 1], [1, 1, 1, 0]],
+            [[0, 0, 0, 0], [1, 1, 0, 0], [1, 0, 1, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]],
+            [[0, 0, 0, 1], [1, 0, 0, 0], [1, 1, 0, 0], [0, 0, 1, 0], [0, 1, 1, 0], [0, 0, 0, 0]]
+        ];
+
+        foreach (var table in tables)
+            foreach (var unit in UnitSizes.Units)
+                foreach (var large in new[] { 10, 1_000, 1_000_000, 10_000_000, 100_000_000, 2_000_000_000 })
+                {
+                    var x = unit * Matrix<double>.From(table);
+
+                    var error = Assert.Throws<CalculationException>(
+                        () => PoissonRegression.Fit(x, [1, large, 0, 0, large, 0]));
+                    Assert.Contains("separates some zeros", error.Message);
+
+                    var fit = PoissonRegression.Fit(x, [1, large, 0, 0, large, 1]);
+                    double[] means = [1, large / 2, large / 2, large / 2, large / 2, 1];
+                    for (var i = 0; i < means.Length; i++)
+                    {
+                        // the residuals of the large counts cancel, which leaves about 1e-16 of them
+                        Assert.Equal(1, fit.Predict(x.Row(i)) / means[i], Tolerance + 1e-15 * large);
+                    }
+                }
+    }
+
+    [Fact]
     public void Fit_WhenOnlyZerosDecideASlopeBesideABillion_KeepsItsStandardError()
     {
         // the counts above 0 are at (0, 1) and (-2, -1), so a move along (-1, 1) from there says nothing about them.

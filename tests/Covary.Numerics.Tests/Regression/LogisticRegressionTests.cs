@@ -285,6 +285,29 @@ public class LogisticRegressionTests
     }
 
     [Fact]
+    public void Fit_WhenTwoSeparateBesideAPairThatDisagrees_SaysSoHoweverFarOneIs()
+    {
+        // a yes and a no at the first place hold the line there, and a no at each of the others can fall for ever
+        // with 2 of 3 yes at the second and 1 of 3 at the third, each place just has its share
+        foreach (var unit in UnitSizes.Units)
+            foreach (var far in new[] { 1, 1e3, 1e6, 1e8 })
+            {
+                double[][] places = [[1, 0], [0, far], [1, -2]];
+
+                var separated = unit * Matrix<double>.From([.. new[] { 0, 0, 1, 2 }.Select(i => places[i])]);
+                var error = Assert.Throws<CalculationException>(
+                    () => LogisticRegression.Fit(separated, [true, false, false, false]));
+                Assert.Contains("separates true from false", error.Message);
+
+                var x = unit * Matrix<double>.From([.. new[] { 0, 0, 1, 1, 1, 2, 2, 2 }.Select(i => places[i])]);
+                var fit = LogisticRegression.Fit(x, [true, false, true, true, false, true, false, false]);
+                Assert.Equal(1 / 2.0, fit.Predict(x.Row(0)), Tolerance);
+                Assert.Equal(2 / 3.0, fit.Predict(x.Row(2)), Tolerance);
+                Assert.Equal(1 / 3.0, fit.Predict(x.Row(5)), Tolerance);
+            }
+    }
+
+    [Fact]
     public void Fit_WhenRoundingHidesTheAnswer_DoesNotSpeakOfSeparation()
     {
         // next to 1e10, the other points are one point
