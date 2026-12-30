@@ -9,8 +9,11 @@ namespace Covary.Numerics.Regression.Likelihoods;
 /// </summary>
 internal sealed class LineLikelihood<T> : ILikelihood
 {
-    // a sum of products this much smaller than the lengths of its two vectors is only rounding
+    // a move of the line this much smaller than at another point is only the rounding of the move that was given
     private const double OnlyRounding = 1e-12;
+
+    // and one this much smaller than the lengths of the row and the move is only the rounding of their product here
+    private const double RoundingOfProduct = 1e-14;
 
     // the points along the axes, and how many of the axes move the line at a point that holds it
     private readonly Matrix<double> _design;
@@ -104,8 +107,10 @@ internal sealed class LineLikelihood<T> : ILikelihood
         {
             var part = left.PointwiseMultiply(_scales);
             var moves = LinesAt(part);
+            var largest = LargestMagnitude(moves);
             var wrong = Enumerable.Range(0, _y.Length).FirstOrDefault(
-                i => Math.Abs(moves[i]) > OnlyRounding * _lengths[i] * left.Norm
+                i => Math.Abs(moves[i]) > OnlyRounding * largest
+                    && Math.Abs(moves[i]) > RoundingOfProduct * _lengths[i] * left.Norm
                     && !IsPossible(moves[i] > 0 ? double.PositiveInfinity : double.NegativeInfinity, _y[i]),
                 defaultValue: -1);
             if (wrong < 0) return part;

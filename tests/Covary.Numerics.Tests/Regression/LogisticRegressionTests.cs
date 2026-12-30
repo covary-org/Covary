@@ -187,6 +187,27 @@ public class LogisticRegressionTests
         Assert.Equal(x.Where((_, i) => y[i]).Sum(), x.Zip(p, (value, share) => value * share).Sum(), 1e-5);
     }
 
+    [Theory]
+    [InlineData(1e6)]
+    [InlineData(1e9)]
+    [InlineData(1e12)]
+    [InlineData(1e13)] // they differ by 1e-10 of their size
+    public void Fit_WhenOnlyTheDifferenceOfTwoAlmostEqualInputsMatters_FindsItsSlope(double size)
+    {
+        // input 0 is a, and input 1 is a + u. Each u comes with both signs of a, so a says nothing, and the slopes are
+        // -s and s. A yes at u = -1 and a no at 1 keep the no at -1000 and the yes at 1000 from separating, so
+        //   1000 / (1 + exp(1000 * s)) = 1 / (1 + exp(-s))
+        // which mpmath solves with 40 digits
+        double[] a = [-size, size];
+        var points = a.SelectMany(a => new[] { -1000, -1, 1, 1000 }.Select(u => new[] { a, a + u })).ToArray();
+
+        var fit = LogisticRegression.Fit(
+            Matrix<double>.From(points), [false, true, false, true, false, true, false, true]);
+
+        // the inputs are rounded by about 1e-16 of their size, and the slopes rest on 1000 / size of it
+        AssertClose([-0.0075966093432756, 0.0075966093432756], fit.Slopes, Tolerance + 1e-20 * size);
+    }
+
     [Fact]
     public void Fit_WhenSamplesAreHard_ThrowsForThoseThatAreSeparated()
     {
