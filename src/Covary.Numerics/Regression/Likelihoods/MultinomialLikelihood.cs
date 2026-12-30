@@ -54,47 +54,73 @@ internal sealed class MultinomialLikelihood(Matrix<double> rows, (int Outcome, i
 
     public IEnumerable<LeastSquares> LeastSquaresAt(Vector<double> lines)
     {
-        // each point has a row for every outcome. A block has at least twice as many rows as columns, so that putting
-        // the blocks together costs little more than all rows at once
-        var columns = (outcomes - 1) * rows.Columns;
-        var points = Math.Max(512, 2 * columns) / outcomes + 1;
-        for (var first = 0; first < rows.Rows; first += points)
-            yield return BlockAt(lines, first, Math.Min(points, rows.Rows - first));
+        // at one point, the first derivative of log(p_y) for the lines is e_y - p, where e_k is 1 at outcome k and 0
+        // elsewhere. The second is -(diag(p) - p * p^T), minus the covariance of an outcome drawn with these p. As p
+        // adds up to 1, both are sums over pairs of outcomes:
+        //   e_y - p = sum_m(p_m * (e_y - e_m))
+        //   diag(p) - p * p^T = sum_{k < m}(p_k * p_m * (e_m - e_k) * (e_m - e_k)^T)
+        // so each pair is a small least squares of its own, for how a move changes line m - line k
+        var roots = new Matrix<double>(outcomes, rows.Rows);
+        for (var i = 0; i < rows.Rows; i++)
+        {
+            // where p_k rounds to 0, the floor avoids 0 / 0, and the point has no say
+            var p = Probabilities(AtPoint(lines, i));
+            for (var k = 0; k < outcomes; k++) roots[k, i] = Math.Sqrt(Math.Max(p[k], 1e-300));
+        }
+
+        for (var k = 0; k < outcomes - 1; k++) yield return PairsOf(k, roots);
     }
 
-    /// <summary>The part of that least squares for some of the points.</summary>
-    private LeastSquares BlockAt(Vector<double> lines, int first, int points)
+    /// <summary>The pairs of outcome k with each later one, on top of each other, for all the coefficients.</summary>
+    private LeastSquares PairsOf(int k, Matrix<double> roots)
     {
-        // the first derivative of log(p_y) for the lines is e_y - p, where e_k is 1 at outcome k and 0 elsewhere. The
-        // second is -(diag(p) - p * p^T), and that is minus the covariance of an outcome drawn with these p:
-        //   diag(p) - p * p^T = sum_k(p_k * (e_k - p) * (e_k - p)^T)
-        // so the rows root(p_k) * (e_k - p), one for each k, have the second derivative in A^T * A. With the target
-        // (e_y - p)_k / root(p_k) = 1 / root(p_y) at y and 0 elsewhere, minus root(p_k), A^T * t is the first
-        var a = new Matrix<double>(points * outcomes, (outcomes - 1) * rows.Columns);
+        LeastSquares[] pairs = [.. Enumerable.Range(k + 1, outcomes - 1 - k).Select(m => PairOf(k, m, roots))];
+        var height = pairs[0].Rows.Rows;
+        var a = new Matrix<double>(pairs.Length * height, (outcomes - 1) * rows.Columns);
         var target = new Vector<double>(a.Rows);
-        for (var i = 0; i < points; i++)
+        for (var i = 0; i < a.Rows; i++)
         {
-            var x = rows.Row(first + i);
-            var (outcome, repeats) = y[first + i];
-            var p = Probabilities(AtPoint(lines, first + i));
-            for (var k = 0; k < outcomes; k++)
-            {
-                // 1 - p_k from the others keeps its digits where p_k is almost 1
-                var others = p.Where((_, m) => m != k).Sum();
-
-                // where p_k rounds to 0, the floor avoids 0 / 0, and the row has no say
-                var root = Math.Sqrt(repeats * Math.Max(p[k], 1e-300));
-                var row = i * outcomes + k;
-                target[row] = repeats * (k == outcome ? others : -p[k]) / root;
-                for (var m = 1; m < outcomes; m++)
-                {
-                    var factor = root * (m == k ? others : -p[m]);
-                    Entries.Multiply(x, factor, CoefficientsOf(m, a.WritableRow(row)));
-                }
-            }
+            // line m - line k has the coefficients of m, less those of k. The reference has none
+            var (pair, m) = (pairs[i / height], k + 1 + i / height);
+            var row = pair.Rows.Row(i % height);
+            row.CopyTo(CoefficientsOf(m, a.WritableRow(i)));
+            if (k > 0) Entries.Multiply(row, -1, CoefficientsOf(k, a.WritableRow(i)));
+            target[i] = pair.Target[i % height];
         }
 
         return new LeastSquares(a, target);
+    }
+
+    /// <summary>
+    /// The least squares of one pair, whose unknowns are the coefficients of line m - line k. The roots are those of
+    /// the probabilities, with a row for each outcome.
+    /// </summary>
+    private LeastSquares PairOf(int k, int m, Matrix<double> roots)
+    {
+        // a point has the row root(p_k * p_m) * x. The target is root(p_k / p_m) where y is m and -root(p_m / p_k)
+        // where y is k, so that row * target is the p_k * x or -p_m * x of the first derivative
+        //
+        // with many more points in a block than columns, folding the blocks costs little more than all points at once
+        var size = 8 * rows.Columns;
+        LeastSquares? pair = null;
+        for (var first = 0; first < rows.Rows; first += size)
+        {
+            var a = new Matrix<double>(Math.Min(size, rows.Rows - first), rows.Columns);
+            var target = new Vector<double>(a.Rows);
+            for (var i = 0; i < a.Rows; i++)
+            {
+                var (rootK, rootM) = (roots[k, first + i], roots[m, first + i]);
+                var (outcome, repeats) = y[first + i];
+                var times = Math.Sqrt(repeats);
+                Entries.Multiply(rows.Row(first + i), times * rootK * rootM, a.WritableRow(i));
+                target[i] = outcome == m ? times * rootK / rootM : outcome == k ? -times * rootM / rootK : 0;
+            }
+
+            var block = new LeastSquares(a, target);
+            pair = pair?.And(block) ?? block;
+        }
+
+        return pair!; // there is at least one point
     }
 
     public Vector<double>? EndlessPartOf(Vector<double> move)

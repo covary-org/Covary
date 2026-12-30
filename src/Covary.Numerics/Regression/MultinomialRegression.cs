@@ -96,8 +96,8 @@ public sealed class MultinomialRegression
     /// <param name="y">The outcome there, in the same order as x.</param>
     /// <param name="outcomes">The name of every outcome, once each. The others are compared with the first.</param>
     /// <remarks>
-    /// Each must occur in y. The order changes the slopes, but no prediction. The time grows with the number of points,
-    /// the cube of the number of outcomes and the square of the number of inputs.
+    /// Each must occur in y. The order changes the slopes, but no prediction. The time grows with the number of points
+    /// and the squares of the numbers of outcomes and inputs.
     /// </remarks>
     /// <exception cref="CalculationException">
     /// The inputs separate an outcome from others, so steeper lines are always more likely, and none are the most

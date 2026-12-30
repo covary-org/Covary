@@ -108,6 +108,41 @@ public class MultinomialRegressionTests
         Assert.Equal(slopes[0] + 1.959963984540054 * errors[0], interval.Upper * unitA, 1e-7);
     }
 
+    [Fact]
+    public void Results_WhenTwoInputsAreAlmostEqual_KeepTheirDigits()
+    {
+        // the a and b of the test above, now as a and a + b / 1e6. That is the same model, where the second slope is
+        // 1e6 times that of b. Squaring these inputs would leave 4 digits of its standard error
+        int[] a = [2, 3, 5, 1, 7, 4, 3, 6, 2, 8, 4, 6, 1, 7];
+        int[] b = [7, 1, 4, 3, 2, 8, 5, 6, 2, 3, 5, 1, 6, 7];
+        string[] y = [.. "abacbcabcabcac".Select(letter => $"{letter}")];
+        var x = Matrix<double>.Create(a.Length, 2, (i, j) => j == 0 ? a[i] : a[i] + 1e-6 * b[i]);
+
+        var fit = MultinomialRegression.Fit(x, y, Abc);
+
+        Assert.Equal(-0.29671801359232877, 1e-6 * fit.Slopes("b")[1], Tolerance);
+        Assert.Equal(-0.16437098628229416, 1e-6 * fit.Slopes("c")[1], Tolerance);
+        Assert.Equal(0.32620924658310553, 1e-6 * fit.StandardErrorOfSlope("b", 1), Tolerance);
+        Assert.Equal(0.29285933980945084, 1e-6 * fit.StandardErrorOfSlope("c", 1), Tolerance);
+    }
+
+    [Fact]
+    public void Fit_WhenOnePointIsAsGoodAsImpossible_StillFindsTheSlopes()
+    {
+        // the last point is an a at 1000, where the others make a chance of about e^-12,400 for it. That rounds to 0
+        double[] x = [0, 0, 0, 1, 1, 1, 1000];
+        string[] y = ["a", "b", "c", "a", "b", "c", "a"];
+        int[] repeats = [1_000_000, 1_000, 2_000, 1_000, 1_000_000, 500_000, 1];
+
+        var fit = MultinomialRegression.Fit(x, y, Abc, repeats);
+
+        // from mpmath, with 60 digits
+        Assert.Equal(12.427716322219399, fit.Slopes("b")[0], Tolerance);
+        Assert.Equal(11.735069516951355, fit.Slopes("c")[0], Tolerance);
+        Assert.Equal(0.031658365814781585, fit.StandardErrorOfSlope("b", 0), Tolerance);
+        Assert.Equal(0, fit.Predict(1000)[0]);
+    }
+
     // ----- the same model in other words ------
 
     [Fact]
@@ -240,7 +275,7 @@ public class MultinomialRegressionTests
     [Fact]
     public void Fit_WhenPointsNeedSeveralBlocks_CountsEachOfThemOnce()
     {
-        // the two groups of WaysToWork with 10 times the people. A block has at most 171 of these 1,150 points
+        // the two groups of WaysToWork with 10 times the people. A block has 16 of these 1,150 points
         double[] x = [.. Enumerable.Repeat(0.0, 600), .. Enumerable.Repeat(1.0, 550)];
         string[] y = [.. x.Select((_, i) => i switch
         {
@@ -365,6 +400,25 @@ public class MultinomialRegressionTests
         var error = Assert.Throws<CalculationException>(() => MultinomialRegression.Fit(x, y, Abc, repeats));
 
         Assert.StartsWith("Input 0 separates 'a' from another outcome", error.Message);
+    }
+
+    [Fact]
+    public void Fit_WhenTheInputsAreAlmostEqualAndSeparate_StillNamesTheOutcome()
+    {
+        // c has the only place where the inputs are equal, so what they differ by separates it from a. b is there too
+        double[] first = [2, 8, 3, 9, 1, 3, 9];
+        double[] second = [2.00007, 8.00001, 3.00008, 9, 1.00005, 3.00009, 9];
+        string[] y = ["a", "a", "a", "b", "b", "b", "c"];
+
+        // rounding differs with the order of the points
+        for (var turn = 0; turn < y.Length; turn++)
+        {
+            T[] Turned<T>(T[] values) => [.. values[turn..], .. values[..turn]];
+            var x = Matrix<double>.FromColumns(Turned(first), Turned(second));
+
+            var error = Assert.Throws<CalculationException>(() => MultinomialRegression.Fit(x, Turned(y), Abc));
+            Assert.Contains("separates 'c' from another outcome", error.Message);
+        }
     }
 
     [Fact]
