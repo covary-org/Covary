@@ -77,7 +77,10 @@ public sealed class MultinomialRegression
     /// <param name="x">Where each row was measured.</param>
     /// <param name="y">The outcome there, in the same order as x. Give a row for each outcome that a place had.</param>
     /// <param name="outcomes">The name of every outcome, once each. The others are compared with the first.</param>
-    /// <param name="repeats">How often each row was seen. A row with 0 is left out, and may hold anything.</param>
+    /// <param name="repeats">
+    /// How often each row was seen. A row with 0 is left out, and may hold anything. Beside rows that were seen 1,000
+    /// times or more, single ones can be too light for the search to end, and then this throws.
+    /// </param>
     /// <inheritdoc cref="Fit(Matrix{double}, ReadOnlySpan{string}, ReadOnlySpan{string})" path="/exception" />
     public static MultinomialRegression Fit(
         ReadOnlySpan<double> x, ReadOnlySpan<string> y, ReadOnlySpan<string> outcomes, ReadOnlySpan<int> repeats)
