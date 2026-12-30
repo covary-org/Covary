@@ -75,9 +75,9 @@ internal sealed record KnownTarget(KnownTarget.Unknown[] Unknowns, double Consta
     private static double Limit(Unknown x, double limit, int side)
     {
         // a limit that no draw comes near, in place of infinity. With two of them, doubles near the middle have to be
-        // close enough. Those beyond 1e280 are in SamplerKnownFaults
+        // close enough
         if (x.HasFarLimits && double.IsInfinity(limit))
-            return x.Shape.IsFree ? x.Shift + side * 1e10 * x.Unit : side * 1e280;
+            return x.Shape.IsFree ? x.Shift + side * 1e10 * x.Unit : side * double.MaxValue;
 
         return x.Shift + x.Unit * limit;
     }

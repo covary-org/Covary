@@ -239,6 +239,65 @@ public class PoissonRegressionTests
     }
 
     [Fact]
+    public void Fit_WhenZerosDecideASlopeBesideAMillion_FindsTheCurve()
+    {
+        // the counts above 0 are at (1, 0) and (1, 2), so they say nothing about input 0. Four zeros at 0 and at 2 do,
+        // where the means at the answer are about 1e-15. From mpmath, with 40 digits
+        var x = Matrix<double>.From([[0, -1], [1, 1], [0, 0], [1, 0], [0, 0], [2, -1], [1, 2]]);
+
+        var fit = PoissonRegression.Fit(x, [0, 0, 0, 2, 0, 0, 1_000_000], exposures: [1, 1000, 1, 1, 1, 1, 1]);
+
+        Assert.Equal(-34.873488722899, fit.Intercept, Tolerance);
+        AssertClose([10.015058329196, 19.336969475833], fit.Slopes, Tolerance);
+        Assert.Equal(1, fit.StandardErrorOfSlope(0) / 18_691_831.7183, Tolerance);
+        Assert.Equal(0.500000999999, fit.StandardErrorOfSlope(1), Tolerance);
+    }
+
+    [Fact]
+    public void Fit_WhenOneZeroStandsApart_RefusesHoweverLargeTheOtherCountsAre()
+    {
+        // input 0 is -2 at every count above 0, so the mean of the last point can fall for ever. One event there is
+        // enough for an answer: the last point has a mean of 1, and the others have the same curve as without it
+        foreach (var unit in UnitSizes.Units)
+            foreach (var offset in new[] { 0, 1e3, 1e6 })
+                foreach (var large in new[] { 4, 4_000, 400_000, 4_000_000, 2_000_000_000 })
+                {
+                    double[] inputs = [-2, -2, -2, 2];
+                    var x = Matrix<double>.FromColumns(
+                        [.. inputs.Select(value => unit * (offset + value))], [2, 1, 1, -2]);
+                    double[] exposures = [1, 1000, 1, 1];
+
+                    var error = Assert.Throws<CalculationException>(
+                        () => PoissonRegression.Fit(x, [2, 5, large, 0], exposures));
+                    Assert.StartsWith("Input 0 separates some zeros", error.Message);
+
+                    // the residuals of 5 and of the large count cancel, which leaves about 1e-16 of the large one
+                    var tolerance = 1e-9 + 1e-15 * large;
+                    var fit = PoissonRegression.Fit(x, [2, 5, large, 1], exposures);
+                    Assert.Equal(2, fit.Predict(x.Row(0)), tolerance);
+                    Assert.Equal(1, fit.Predict(x.Row(1)) * 1001 / (5.0 + large), tolerance);
+                    Assert.Equal(1, fit.Predict(x.Row(3)), tolerance);
+                }
+    }
+
+    [Fact]
+    public void Fit_WhenCountsAboveZeroLieOnALine_SaysWhichInputSeparatesTheZeros()
+    {
+        // both inputs are the same at every count above 0, so only the zero at (2, 1) says how they differ
+        var same = Matrix<double>.From([[1, 1], [2, 1], [-2, -2], [-1, -1], [2, 2], [2, 2]]);
+        var error = Assert.Throws<CalculationException>(
+            () => PoissonRegression.Fit(same, [2, 0, 2, 5, 4_000_000, 2], exposures: [2, 1, 1000, 2, 2, 1]));
+        Assert.StartsWith("Input 0 separates some zeros", error.Message);
+
+        // here input 1 is 3 times input 0, but for the zero at (-0.1, 0.3)
+        var threeTimes = Matrix<double>.From(
+            [[-0.2, -0.6], [-0.2, -0.6], [0.2, 0.6], [-0.1, 0.3], [-0.1, -0.3], [0.1, 0.3]]);
+        error = Assert.Throws<CalculationException>(() => PoissonRegression.Fit(
+            threeTimes, [4_000_000, 1_000_000, 2, 0, 5, 0], exposures: [1, 1000, 1, 2, 1000, 1]));
+        Assert.StartsWith("Input 1 separates some zeros", error.Message);
+    }
+
+    [Fact]
     public void Fit_WhenSamplesAreHard_ThrowsForThoseThatAreSeparated()
     {
         // linear programming (scipy.optimize.linprog) found these samples to be separated, and the others not

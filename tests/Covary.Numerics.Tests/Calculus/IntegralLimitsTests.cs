@@ -76,6 +76,40 @@ public class IntegralLimitsTests
         }
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2020)]
+    [InlineData(1.7e9)]
+    public void Between_ForAStaircaseWithAnyNumberOfSteps_FindsTheArea(double start)
+    {
+        // floor(k * x) climbs by 1 at 1/k, 2/k and so on, and the n-th step is 1 - n/k wide. Two steps in one strip can
+        // look alike from its middle, as for k = 38.5
+        for (var k = 1.1; k <= 120; k += start == 0 ? 0.1 : 0.5)
+        {
+            var area = Enumerable.Range(1, (int)k).Sum(n => 1 - n / k);
+            var gap = Math.BitIncrement(start) - start;
+
+            var found = Integral.Between(x => Math.Floor(k * (x - start)), start, start + 1);
+
+            Assert.True(
+                Math.Abs(found - area) <= 1e-10 * (1 + area) + 2 * gap * k, $"{k} steps: {found:R}, not {area:R}");
+        }
+    }
+
+    [Fact]
+    public void Between_WhenEqualStepsAreAtRandomPlaces_FindsTheArea()
+    {
+        // of all steps, those of one size hide best, as their heights add up to the same on both sides of a strip
+        var random = new Random(1);
+        for (var i = 0; i < 500; i++)
+        {
+            double[] places = [.. Enumerable.Range(0, 1 + i % 40).Select(_ => random.NextDouble())];
+            var area = places.Sum(place => 1 - place);
+
+            Assert.Equal(area, Integral.Between(x => places.Count(place => place <= x), 0, 1), 1e-10 * (1 + area));
+        }
+    }
+
     [Fact]
     public void Between_WhenOnlyALittleOfARangeCounts_FindsItToTheGapBetweenDoubles()
     {
@@ -191,6 +225,50 @@ public class IntegralLimitsTests
                 double Step(double x) => x is < 739_000 or > 739_001 ? double.NaN : x < jump ? 1 : 3;
                 Assert.Equal(jump - 739_000 + 3 * (739_001 - jump), Integral.Between(Step, 739_000, 739_001), 1e-9);
             }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2020)]
+    [InlineData(-739_000)]
+    [InlineData(1.7e9)]
+    [InlineData(1e12)]
+    public void Between_WhenADecayToInfinityStartsFarFromZero_FindsItsArea(double start)
+    {
+        // e^(-s / life) from s = 0 on has the area life. The second one jumps from 0 to 1 at s = life, and the third is
+        // the first with every other life left out: life * (1 - 1/e) * (1 + 1/e^2 + 1/e^4 + ...) = life / (1 + 1/e)
+        var gap = Math.BitIncrement(Math.Abs(start)) - Math.Abs(start);
+        foreach (var life in new[] { 1, 100, 86_400 })
+        {
+            void AssertArea(double area, Func<double, double> f)
+            {
+                // the curves climb and fall by at most 3 in all
+                var tolerance = 1e-9 * life + 2 * 3 * gap;
+                Assert.Equal(area, Integral.Between(x => f(x - start), start, Infinity), tolerance);
+                Assert.Equal(area, Integral.Between(x => f(start - x), -Infinity, start), tolerance);
+            }
+
+            AssertArea(life, s => Math.Exp(-s / life));
+            AssertArea(life, s => s < life ? 0 : Math.Exp(1 - s / life));
+            AssertArea(life / (1 + 1 / Math.E), s => Math.Floor(s / life) % 2 == 0 ? Math.Exp(-s / life) : 0);
+        }
+    }
+
+    [Theory]
+    [InlineData(1e-6)]
+    [InlineData(1)]
+    [InlineData(1e6)]
+    [InlineData(1.7e9)]
+    public void Between_WhenADecayLastsForFewDoubles_ThrowsFromAGapOfOnePercent(double start)
+    {
+        // the curve falls by 1 in all, so the rounding of x can move the area by 1 gap
+        var gap = Math.BitIncrement(start) - start;
+        double Area(int gaps) =>
+            Integral.Between(x => Math.Exp(-(x - start) / (gaps * gap)), start, Infinity) / gap;
+
+        Assert.Equal(200, Area(200), 2.0);
+        var error = Assert.Throws<CalculationException>(() => Area(50));
+        Assert.Contains("The rounding of x can move the area", error.Message);
     }
 
     [Fact]

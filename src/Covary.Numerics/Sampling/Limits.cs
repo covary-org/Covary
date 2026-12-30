@@ -67,31 +67,39 @@ internal sealed class Limits
         }
     }
 
-    /// <summary>Whether every value is finite, and inside its limits but not on one.</summary>
-    public bool Contain(Vector<double> x)
+    /// <summary>Brings a value beyond a limit back inside, as a wall reflects a ball. One inside stays.</summary>
+    public Vector<double> Reflect(Vector<double> x) => Vector<double>.Create(x.Length, i =>
     {
-        for (var i = 0; i < x.Length; i++)
-        {
-            if (!double.IsFinite(x[i]) || x[i] <= _lower[i] || x[i] >= _upper[i]) return false;
-        }
+        if (_lower[i] < x[i] && x[i] < _upper[i]) return x[i];
 
-        return true;
-    }
+        // between two walls the ball is back in the same place after twice the width. From 0 to 1, 1.3 ends at 0.7,
+        // and so does 3.3. With one wall the width is infinite, and the remainder is the distance itself
+        var width = _upper[i] - _lower[i];
+        var isBelow = x[i] <= _lower[i];
+        var distance = (isBelow ? _lower[i] - x[i] : x[i] - _upper[i]) % (2 * width);
+        if (distance > width) distance = 2 * width - distance;
+
+        // 2 would end on the other wall, and the density is never asked there
+        var inside = isBelow ? _lower[i] + distance : _upper[i] - distance;
+        return Math.Clamp(inside, Math.BitIncrement(_lower[i]), Math.BitDecrement(_upper[i]));
+    });
 
     public Vector<double> ToFree(Vector<double> x) => Vector<double>.Create(x.Length, i => KindOf(i) switch
     {
         Kind.None => x[i],
         Kind.Lower => Math.Log(x[i] - _lower[i]),
         Kind.Upper => Math.Log(_upper[i] - x[i]),
-        _ => Math.Log((x[i] - _lower[i]) / (_upper[i] - x[i]))
+
+        // not the log of their ratio, which overflows if one limit is double.MaxValue
+        _ => Math.Log(x[i] - _lower[i]) - Math.Log(_upper[i] - x[i])
     });
 
-    /// <summary>Undoes <see cref="ToFree"/>.</summary>
+    /// <summary>Undoes <see cref="ToFree"/>. A value is always inside its limits, and never on one.</summary>
     public Vector<double> FromFree(Vector<double> y) => Vector<double>.Create(y.Length, i => KindOf(i) switch
     {
         Kind.None => y[i],
-        Kind.Lower => _lower[i] + Math.Exp(y[i]),
-        Kind.Upper => _upper[i] - Math.Exp(y[i]),
+        Kind.Lower => AboveLower(Math.Exp(y[i]), i),
+        Kind.Upper => BelowUpper(Math.Exp(y[i]), i),
         _ => BetweenLimits(y[i], i)
     });
 
@@ -100,21 +108,37 @@ internal sealed class Limits
         // x = lower + width / (1 + e^-y), which is also upper - width / (1 + e^y)
         // count from the nearer limit, or rounding would lose a small distance to it. Written with e^-|y|, which cannot
         // overflow, that distance is width * e^-|y| / (1 + e^-|y|)
-        var small = Math.Exp(-Math.Abs(y));
-        var distance = (_upper[unknown] - _lower[unknown]) * (small / (1 + small));
+        // for a distance of 1e-15 in a width of 1e308, e^-|y| is 1e-323 and has lost its digits. Its root has not, so
+        // multiply by that twice
+        var root = Math.Exp(-Math.Abs(y) / 2);
+        var distance = (_upper[unknown] - _lower[unknown]) * root / (1 + root * root) * root;
 
-        return y < 0 ? _lower[unknown] + distance : _upper[unknown] - distance;
+        return y < 0 ? AboveLower(distance, unknown) : BelowUpper(distance, unknown);
     }
 
+    // 273 + 1e-15 is rounded to 273, where the density need not exist, so take the nearest double inside. The density
+    // of y still falls towards the limit as it should, because its factor dx / dy comes from y itself
+    private double AboveLower(double distance, int unknown) =>
+        Math.Max(_lower[unknown] + distance, Math.BitIncrement(_lower[unknown]));
+
+    private double BelowUpper(double distance, int unknown) =>
+        Math.Min(_upper[unknown] - distance, Math.BitDecrement(_upper[unknown]));
+
+    /// <summary>Whether x is the last double before a limit, which stands for every place that is nearer.</summary>
+    public bool IsNextToLimit(double x, int unknown) =>
+        x == Math.BitIncrement(_lower[unknown]) || x == Math.BitDecrement(_upper[unknown]);
+
     /// <summary>
-    /// The log density of y, from the caller's function of x. It is minus infinity where x is outside the limits.
+    /// The log density of y, from the caller's function of x. It is minus infinity where x is too large for a double.
     /// </summary>
     /// <exception cref="CalculationException">The function fails, or gives NaN or infinity.</exception>
     public double LogDensityAt(Func<Vector<double>, double> logDensity, Vector<double> y)
     {
-        // a value can round onto its limit, where a standard deviation of 0 has no density, or to infinity
         var x = FromFree(y);
-        if (!Contain(x)) return double.NegativeInfinity;
+        for (var i = 0; i < x.Length; i++)
+        {
+            if (!double.IsFinite(x[i])) return double.NegativeInfinity;
+        }
 
         double value;
         try

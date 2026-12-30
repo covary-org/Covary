@@ -18,9 +18,6 @@ namespace Covary.Numerics.TimeSeries;
 /// </remarks>
 public sealed class KalmanSmoother
 {
-    // a double has few digits left below this. The variance of a value that halves at each step gets there
-    private const double SmallestVariance = 1e-300;
-
     private readonly KalmanFilter _filter;
     private readonly List<Step> _steps = [];
 
@@ -97,7 +94,7 @@ public sealed class KalmanSmoother
     {
         // the values can have different units, and their correlations have none
         var scales = Vector<double>.Create(covariance.Rows, i =>
-            covariance[i, i] > SmallestVariance ? 1 / Math.Sqrt(covariance[i, i]) : 0);
+            covariance[i, i] > 0 ? 1 / Math.Sqrt(covariance[i, i]) : 0);
         var svd = Svd<double>.Factorize(covariance.ScaleRows(scales).Transpose().ScaleRows(scales));
 
         // with correlations = U * S * V^T, X = V * S^-1 * U^T * right. Where S is 0, the next state was certain, and
