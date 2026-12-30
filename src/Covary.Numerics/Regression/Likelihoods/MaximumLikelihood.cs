@@ -80,7 +80,7 @@ internal sealed class MaximumLikelihood
         }
 
         throw new CalculationException(
-            "No answer was found. Two inputs may be almost equal, or one value very far from the others" +
+            "No answer was found. Two inputs may be almost equal, or one value or count very far from the others" +
             (penalty is null ? "" : ", or the penalty too small to hold the slopes"));
 
         LeastSquares PenalizedLeastSquaresAt(Vector<double> at, Vector<double> lines)
