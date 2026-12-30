@@ -204,8 +204,8 @@ public class LogisticRegressionTests
         var fit = LogisticRegression.Fit(
             Matrix<double>.From(points), [false, true, false, true, false, true, false, true]);
 
-        // the inputs are rounded by about 1e-16 of their size, and the slopes rest on 1000 / size of it
-        AssertClose([-0.0075966093432756, 0.0075966093432756], fit.Slopes, Tolerance + 1e-20 * size);
+        // rounding moves a u of 1 by about 1e-16 * size, and the equation then moves s by a thousandth of that
+        AssertClose([-0.0075966093432756, 0.0075966093432756], fit.Slopes, Tolerance + 1e-19 * size);
     }
 
     [Fact]
