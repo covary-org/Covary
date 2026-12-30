@@ -254,6 +254,20 @@ public class PoissonRegressionTests
     }
 
     [Fact]
+    public void Fit_WhenAMillionHoldsTheRest_StillSeesThatOneZeroStandsApart()
+    {
+        // a move of 1 in input 2 and of -1 in input 1 changes only the third point, a 0 that can fall for ever. The
+        // search also moves the other lines a little by rounding, and that must not hide it
+        var x = Matrix<double>.From(
+            [[0, 1, 1], [0, 0, 0], [1, 0, 1], [1, 0, 0], [1, 0, 0], [0, 0, 0], [0, 0, 0]]);
+
+        var error = Assert.Throws<CalculationException>(() => PoissonRegression.Fit(
+            x, [2, 0, 0, 3, 0, 1, 3_429_293], [0.1, 1000, 0.01, 0.1, 0.01, 10, 1]));
+
+        Assert.Contains("separates some zeros", error.Message);
+    }
+
+    [Fact]
     public void Fit_WhenOneZeroStandsApart_RefusesHoweverLargeTheOtherCountsAre()
     {
         // input 0 is -2 at every count above 0, so the mean of the last point can fall for ever. One event there is
