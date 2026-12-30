@@ -1,0 +1,214 @@
+# The formulas that are compared with real TeX: a name, the formula, and what to give to TeX instead, if its setup
+# differs on purpose. Between them is a tab. Run measure_tex.py after a change.
+
+# whole formulas
+quadratic-formula	x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
+fraction-in-fraction	\frac{1 + \frac{a}{b}}{1 - \frac{a}{b}}
+continued-fraction	1 + \cfrac{1}{1 + \cfrac{1}{1 + \cfrac{1}{x}}}
+nested-roots-cube-root	\sqrt[3]{1 + \sqrt{2 + \sqrt{x}}}
+sum-with-limits	\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}
+gaussian-integral	\int_{-\infty}^{\infty} e^{-x^2} \, dx = \sqrt{\pi}
+normal-density	f(x) = \frac{1}{\sigma \sqrt{2\pi}} \exp\left(-\frac{(x - \mu)^2}{2\sigma^2}\right)
+bayes-theorem	P(A \mid B) = \frac{P(B \mid A) \, P(A)}{P(B)}
+matrix-times-vector	\begin{pmatrix} a & b \\ c & d \end{pmatrix} \begin{pmatrix} x \\ y \end{pmatrix} = \begin{pmatrix} ax + by \\ cx + dy \end{pmatrix}
+matrix-with-dots	A = \begin{bmatrix} a_{11} & \cdots & a_{1n} \\ \vdots & \ddots & \vdots \\ a_{m1} & \cdots & a_{mn} \end{bmatrix}
+cases	\left|x\right| = \begin{cases} x & \text{if } x \ge 0 \\ -x & \text{if } x < 0 \end{cases}
+aligned-steps	\begin{aligned} x^2 + 6x + 9 &= 16 \\ (x + 3)^2 &= 16 \\ x + 3 &= \pm 4 \end{aligned}
+accents	\hat{\beta} = \bar{y} - \vec{v} \cdot \tilde{x} + \dot{z} + \widehat{abc}
+subscripts-on-superscripts	x_{i_j}^{2^k} + e^{x_1^2} + a_{n+1}''
+gaussian-process-posterior	\mu_* = K_*^\top \left(K + \sigma_n^2 I\right)^{-1} \mathbf{y}
+multivariate-normal	p(\mathbf{x}) = \frac{1}{(2\pi)^{d/2} \left|\Sigma\right|^{1/2}} e^{-\frac{1}{2} (\mathbf{x} - \boldsymbol{\mu})^\top \Sigma^{-1} (\mathbf{x} - \boldsymbol{\mu})}	p(\symbf{x}) = \frac{1}{(2\pi)^{d/2} \left|\Sigma\right|^{1/2}} e^{-\frac{1}{2} (\symbf{x} - {\symbfit{\mu}})^\top \Sigma^{-1} (\symbf{x} - {\symbfit{\mu}})}
+definition-of-the-derivative	f'(x) = \lim_{h \to 0} \frac{f(x + h) - f(x)}{h}
+binomial-theorem	(x + y)^n = \sum_{k=0}^{n} \binom{n}{k} x^{n-k} y^k
+maxwell-and-partial-derivatives	\nabla \times \mathbf{B} - \frac{1}{c^2} \frac{\partial \mathbf{E}}{\partial t} = \frac{4\pi}{c} \mathbf{J}
+sets-blackboard-and-arg-max	\hat{\theta} = \underset{\theta \in \mathbb{R}^d}{\operatorname{arg\,max}} \prod_{i=1}^{n} p(x_i \mid \theta), \quad \mathcal{L} \colon \Theta \to \mathbb{R}
+taylor-series	f(x) = \sum_{n=0}^{\infty} \frac{f^{(n)}(a)}{n!} (x - a)^n
+integration-by-parts	\int_a^b u \, dv = \left[ u v \right]_a^b - \int_a^b v \, du
+euler-product	\zeta(s) = \prod_{p} \frac{1}{1 - p^{-s}}
+determinant	\begin{vmatrix} a & b \\ c & d \end{vmatrix} = ad - bc
+rotation-matrix	\begin{pmatrix} \cos\theta & -\sin\theta \\ \sin\theta & \cos\theta \end{pmatrix}
+cauchy-schwarz	\left| \sum_{i=1}^n a_i b_i \right|^2 \le \sum_{i=1}^n a_i^2 \sum_{i=1}^n b_i^2
+schroedinger	i \hbar \frac{\partial}{\partial t} \Psi = -\frac{\hbar^2}{2m} \nabla^2 \Psi + V \Psi
+root-of-a-fraction	\sigma = \sqrt{\frac{1}{N} \sum_{i=1}^{N} (x_i - \bar{x})^2}
+fourier	\hat{f}(\xi) = \int_{-\infty}^{\infty} f(x) e^{-2 \pi i x \xi} \, dx
+matrix-with-fractions	\begin{pmatrix} \frac{1}{2} & \frac{x^2}{y} \\ \sqrt{2} & 1 \end{pmatrix}
+entropy	H(X) = -\sum_{x \in X} p(x) \log p(x)
+limit-of-e	e = \lim_{n \to \infty} \left(1 + \frac{1}{n}\right)^n
+golden-ratio	\varphi = \frac{1 + \sqrt{5}}{2} \approx 1.618
+chain-rule	\frac{dy}{dx} = \frac{dy}{du} \cdot \frac{du}{dx}
+gamma	\Gamma(z) = \int_0^\infty t^{z-1} e^{-t} \, dt
+woodbury	(A + U C V)^{-1} = A^{-1} - A^{-1} U (C^{-1} + V A^{-1} U)^{-1} V A^{-1}
+sets	A \cup B = \{ x : x \in A \lor x \in B \}
+deep-scripts	2^{2^{2^x}} + \sqrt{x_1^2 + x_2^2} + \frac{a_1^{n+1}}{b_{k_j}}
+double-sum	\sum_{i=1}^{m} \sum_{j=1}^{n} \frac{(O_{ij} - E_{ij})^2}{E_{ij}}
+aligned-with-fractions	\begin{aligned} y &= \frac{a}{b} \\ x^2 &= \frac{c}{d} + 1 \end{aligned}
+compound-angles	\sin(\alpha \pm \beta) = \sin\alpha \cos\beta \pm \cos\alpha \sin\beta
+stokes-theorem	\oint_{\partial S} \mathbf{F} \cdot d\mathbf{r} = \iint_S (\nabla \times \mathbf{F}) \cdot d\mathbf{S}	\oint_{\partial S} \symbf{F} \cdot d\symbf{r} = \iint_S (\nabla \times \symbf{F}) \cdot d\symbf{S}
+epsilon-and-delta	\forall \varepsilon > 0 \; \exists \delta > 0 : 0 < |x - a| < \delta \implies |f(x) - L| < \varepsilon
+eulers-identity	e^{i\pi} + 1 = 0
+fermats-little-theorem	a^{p-1} \equiv 1 \pmod{p}	a^{p-1} \equiv 1 \mkern18mu(\text{mod}\mkern6mu p)
+bessel-function	J_\alpha(x) = \sum_{m=0}^\infty \frac{(-1)^m}{m! \, \Gamma(m + \alpha + 1)} \left(\frac{x}{2}\right)^{2m + \alpha}
+students-t-density	f(t) = \frac{\Gamma\left(\frac{\nu+1}{2}\right)}{\sqrt{\nu\pi} \, \Gamma\left(\frac{\nu}{2}\right)} \left(1 + \frac{t^2}{\nu}\right)^{-\frac{\nu+1}{2}}
+variance	\sigma^2 = \mathbb{E}\left[(X - \mu)^2\right] = \mathbb{E}[X^2] - \mu^2
+lagrange-multipliers	\mathcal{L}(x, y, \lambda) = f(x, y) - \lambda \, g(x, y)
+jacobian	J = \begin{bmatrix} \dfrac{\partial f_1}{\partial x_1} & \cdots & \dfrac{\partial f_1}{\partial x_n} \\ \vdots & \ddots & \vdots \\ \dfrac{\partial f_m}{\partial x_1} & \cdots & \dfrac{\partial f_m}{\partial x_n} \end{bmatrix}
+augmented-matrix	\left(\begin{array}{ccc|c} 1 & 2 & -1 & 4 \\ 0 & 1 & 3 & \frac{1}{2} \end{array}\right) \sim \left(\begin{array}{ccc|c} 1 & 0 & -7 & 3 \\ 0 & 1 & 3 & \frac{1}{2} \end{array}\right)
+singular-values	A = U \Sigma V^\top = \sum_{i=1}^{r} \sigma_i \mathbf{u}_i \mathbf{v}_i^\top	A = U \Sigma V^\top = \sum_{i=1}^{r} \sigma_i \symbf{u}_i \symbf{v}_i^\top
+prime-number-theorem	\lim_{x \to \infty} \frac{\pi(x)}{x / \ln x} = 1
+navier-stokes	\rho \left( \frac{\partial \mathbf{u}}{\partial t} + \mathbf{u} \cdot \nabla \mathbf{u} \right) = -\nabla p + \mu \nabla^2 \mathbf{u} + \mathbf{f}	\rho \left( \frac{\partial \symbf{u}}{\partial t} + \symbf{u} \cdot \nabla \symbf{u} \right) = -\nabla p + \mu \nabla^2 \symbf{u} + \symbf{f}
+telescoping-sum	\underbrace{1 - \frac{1}{2} + \frac{1}{2} - \frac{1}{3} + \cdots}_{\text{telescopes}} = 1
+softmax	\hat{y}_i = \frac{e^{z_i}}{\sum_{j=1}^{K} e^{z_j}}
+two-line-derivation	\begin{aligned} \int_0^1 x^2 \, dx &= \left[ \tfrac{1}{3} x^3 \right]_0^1 \\ &= \tfrac{1}{3} \end{aligned}
+double-angle-by-cases	\operatorname{sgn}(x) = \begin{cases} -1 & \text{if } x < 0, \\ \phantom{-}0 & \text{if } x = 0, \\ \phantom{-}1 & \text{if } x > 0 \end{cases}
+nested-root	\sqrt{2 + \sqrt{2 + \sqrt{2 + \cdots}}} = 2
+kullback-leibler-divergence	D_{\mathrm{KL}}(P \parallel Q) = \int p(x) \log \frac{p(x)}{q(x)} \, dx \ge 0
+
+# one rule or a few commands each
+dots-in-a-list	x_1, \dots, x_n
+dots-in-a-sum	a + \dots + b
+dots-as-written	a + \cdots + b = \ldots
+dots-of-numbers	1, \ldots, n
+pmod	a \equiv b \pmod{n}	a \equiv b \mkern18mu (\text{mod}\mkern6mu n)
+bmod	a \bmod b	a \mkern5mu{\text{mod}}\mkern5mu b
+overbrace	x + \overbrace{a + b + c}^{n} + y
+underbrace	x + \underbrace{a + b + c}_{n+1} + y
+overset	a \overset{!}{=} b \stackrel{d}{=} c
+underset	a \underset{x}{+} b
+substack	\sum_{\substack{i < j \\ j < n}} x_{ij}
+small-matrix	a \begin{smallmatrix} a & b \\ c & d \end{smallmatrix} b
+array-with-line	\left[\begin{array}{cc|c} 1 & 2 & 3 \\ 4 & 5 & 6 \end{array}\right]
+array-with-rule	\begin{array}{lr} a & bbb \\ \hline ccc & d \end{array}
+aligned-tall	\begin{aligned} y &= \frac{a}{\frac{b}{c}} \\ x^2 &= \frac{c}{d} + 1 \\ z &= \sqrt{\frac{a}{b}} \end{aligned}
+aligned-pairs	\begin{aligned} a &= b & c &= d \\ aa &= bb & ccc &= d \end{aligned}
+gathered	\begin{gathered} a + b \\ c \end{gathered}
+boxed	a + \boxed{x^2 + 1}
+phantom	a + \phantom{x^2} + b
+overline	\overline{A \cup B} = \overline{A} \cap \underline{x_1}
+bigs	\big( \Big( \bigg( \Bigg( x \Bigg) \bigg) \Big) \big)
+big-sides	\bigl( x \bigr) \Bigl[ y \Bigr] f \big| g
+middle	P\left( A \middle| \frac{B}{C} \right)
+middle-set	\left\{ x \;\middle|\; x > \frac{1}{2} \right\}
+kerning	\text{Var, AV}
+formula-in-text	\text{if $x_y > 0$}
+operator-names	\operatorname{Var}(X) + \operatorname{Cov}(X, Y)	\mathop{\text{Var}}(X) + \mathop{\text{Cov}}(X, Y)
+operator-name-limits	\operatorname*{argmin}_x f(x)
+limsup	\limsup_{n \to \infty} a_n + \liminf_{n} b_n
+functions	\sin^2 x + \cos 2x + \log_2 n + \ln(x) + \max(a,b) + \arg z
+limits-in-text	\textstyle \sum_{i=1}^n x_i + \lim_{x \to 0} f
+limits-asked-for	\int\limits_0^1 f + \sum\nolimits_i x + \iint_D f + \oint_C g
+accents-all	\dddot{x} + \ddot{y} + \mathring{A} + \check{a} + \breve{b} + \acute{c} + \grave{d}
+long-arrows-over	\overrightarrow{AB} + \overleftarrow{CDE}
+accents-and-scripts	\hat{x}_i^2 + \hat{f} + \bar{X}^2 + \hat{\mathbf{x}} + \hat{ab}	\hat{x}_i^2 + \hat{f} + \bar{X}^2 + \hat{\symbf{x}} + \hat{ab}
+wide-accents	\widetilde{abc} + \widehat{x} + \widehat{abcdef}
+fraction-sizes	\dfrac{a}{b} + \tfrac{a}{b} + \frac{\dfrac{a}{b}}{c}
+binomial-sizes	\binom{n}{k} + \tbinom{n}{k} + \dbinom{n}{k}
+binomial-in-fraction	\frac{\binom{n}{k}}{2^n}
+roots-with-degree	\sqrt[n+1]{\frac{x}{y}} + \sqrt[3]{x}
+roots	\sqrt{a} + \sqrt{b_i} + \sqrt{x^2 + 1}^2
+primes	f'''(x) + f'^2 + y'_1 + x_1'
+degrees	90^\circ + 45^{\circ}
+set-builder	\{ x \in \mathbb{R} \mid x \ge 0 \} \setminus \emptyset
+brackets-that-grow	\left\lfloor \frac{a}{b} \right\rfloor + \left\langle x, \frac{a}{b} \right\rangle + \left\| \frac{a}{b} \right\|
+one-bracket	\left. \frac{x^2}{2} \right|_0^1
+tall-parentheses	\begin{pmatrix} 1 \\ 2 \\ 3 \\ 4 \\ 5 \\ 6 \end{pmatrix}
+tall-braces	\begin{Bmatrix} 1 \\ 2 \\ 3 \\ 4 \\ 5 \\ 6 \end{Bmatrix} \begin{vmatrix} 1 \\ 2 \\ 3 \\ 4 \end{vmatrix} \begin{Vmatrix} 1 \\ 2 \\ 3 \\ 4 \end{Vmatrix}
+matrix-in-script	x^{\begin{pmatrix} a \\ b \end{pmatrix}}
+row-gap	\begin{pmatrix} \frac{1}{2} \\[6pt] \frac{3}{4} \end{pmatrix}
+row-gap-aligned	\begin{aligned} a &= b \\[1em] c &= d \end{aligned}
+spaces	a\,b\:c\;d\!e\quad f\qquad g\ h~i\hspace{1em}j
+signs	a = -b, \; -c + (-d) \cdot -2
+not	x \not= y \not\in z \neq w \notin B
+arrows	A \implies B \iff C \Rightarrow D \mapsto E \longrightarrow F
+colons	f : A \to B, \; f \colon A \to B, \; x := 3
+punctuation	1,000 + 1{,}000 + 3.14; n! = n \cdot (n-1)!
+alphabets	\mathsf{T} + \mathfrak{g} + \mathcal{N} + \mathscr{L} + \mathbb{RQ}	\symsf{T} + \mathfrak{g} + \mathcal{N} + \mathscr{L} + \mathbb{RQ}
+upright-letters	\frac{\mathrm{d}y}{\mathrm{d}x} + \mathrm{const}	\frac{\mathrm{d}y}{\mathrm{d}x} + {\text{const}}
+operators-in-script	2^{\sum_i x_i} + 3^{\int_0^1 f}
+large-operators	\bigcup_{i=1}^n A_i \cap \bigcap_{i} B_i \oplus \bigoplus_i V_i
+scripts-on-all	{x^2}^3 + {}^{14}C + x_{a_{b_c}} + (a+b)^2 + \left(a+b\right)^2 + \frac{a}{b}^2
+absolute-values	\left| \frac{a}{b} \right| + |x| + \lvert y \rvert + \lVert z \rVert + \| w \|
+cases-three	f(x) = \begin{cases} 0 & x < 0 \\ \frac{x}{2} & 0 \le x < 1 \\ 1 & \text{otherwise} \end{cases}
+continued-fraction-tall	\cfrac{x^2}{1 + \cfrac{2}{y}}
+styles	{\scriptstyle a + b} + {\displaystyle \sum_i^n} x + {\textstyle \sum_i^n} + {\scriptscriptstyle a}
+nabla	\nabla \cdot \mathbf{F} + \partial_x f + \hbar + \ell + \Re z + \Im z + \aleph_0
+vectors	\vec{AB} + \vec{a} \cdot \vec{b} + \vec{F}_1
+greek	\Gamma \Delta \Theta \Lambda \Xi \Pi \Sigma \Upsilon \Phi \Psi \Omega \alpha \beta \gamma
+relations	a \le b \ll c \approx d \sim e \propto f \perp g \parallel h \cong i \triangleq j
+operations	a \pm b \mp c \times d \div e \cdot f \ast g \star h \circ i \bullet j \otimes k
+arrows-up	x \uparrow \downarrow \left\uparrow \frac{a}{b} \right\downarrow
+therefore	\therefore x = 1 \because y = 2	\mathrel{\therefore} x = 1 \mathrel{\because} y = 2
+dotless	\hat{\imath} + \hat{\jmath}
+
+# odd ones: braces that matter, scripts on everything, tables in tables
+group-number-power	{16}^2 + {ab}^2 + {f}^2_1
+op-in-braces	{\sum}_{i=1}^n x_i + {+} b
+rel-in-braces	a {=} b {,} c
+scripts-on-everything	\sqrt{x}_1^2 + \hat{x}_i^{\hat{2}} + \left(\frac{a}{b}\right)_{n}^{-1} + \overline{z}^2 + \binom{n}{k}^2
+scripts-on-ops	\int_a^b{}_c + \log_2^3 x + \sin^{-1} x + \max_{x}^{y}
+nested-tables	\begin{pmatrix} \begin{matrix} a & b \\ c & d \end{matrix} & 0 \\ 0 & \begin{bmatrix} 1 \\ 2 \\ 3 \end{bmatrix} \end{pmatrix}
+primes-superscripts	f'^{(2)} + f''_{n+1} + {f'}^2 + x'^{2^n}_{i'} + (f \circ g)''
+minus-after	(-a) + [-b] + |-c| + a \cdot (-b) , -c ; - d \to -e
+not-exists	\not\exists x + \nexists y + \not\equiv z \not\subset w
+overset-ord	a \overset{b}{c} d \underset{n}{\oplus} e \overset{\text{def}}{=} f
+overset-in-script	x^{a \overset{!}{=} b} + \textstyle a \overset{x}{\to} b
+accent-nested	\hat{\hat{x}} + \bar{\hat{x}}^2 + \vec{x_1} + \dot{\vec{r}} + \hat{12}^2 + \hat{f}_1^2
+accent-script-size	e^{\hat{x}} + x_{\bar{y}_1} + \hat{x}^{\hat{y}^{\hat{z}}} + \widehat{f(x)}_1
+accent-tall	\hat{\frac{a}{b}} + \tilde{f} + \bar{i} + \bar{j} + \hat{\beta}' + \bar{x}'
+wide-over-tall	\widehat{\frac{a}{b}} + \overline{\overline{x}} + \overline{x^2} + \underline{\underline{y}} + \widetilde{x}
+braces-nested	\overbrace{a + \underbrace{b + c}_{2}}^{3} + x^{\underbrace{a + b}_{c}}
+arrows-over	\overrightarrow{A} + \overrightarrow{PQRSTU}_1 + x^{\overrightarrow{AB}} + \overleftarrow{x}
+integral-in-fraction	\frac{\int_0^1 f(x) \, dx}{\sum_{i=0}^n x_i} + \frac{d}{dx} \int_a^x f(t) \, dt
+roots-matrix	\sqrt{\begin{matrix} a \\ b \\ c \\ d \\ e \end{matrix}} + \sqrt{y} + \sqrt{g}
+fences-middle	\left\langle \phi \middle| \hat{H} \middle| \psi \right\rangle + \left( a \middle/ b \right)
+fences-updown	\left\Uparrow \frac{a}{b} \right\Downarrow + \left/ \frac{a}{b} \right. + \left\lceil x \right\rfloor
+sized-script	x^{\big( y \big)} + \Big| \frac{a}{b} \Big|_0^1 + \bigl\{ - a \bigr\} \bigm| - b
+binomial-script	x^{\binom{n}{k}} + \binom{\frac{a}{b}}{c} + \binom{n}{k_1^2} + \frac{\tbinom{n}{k}}{2}
+styles-midrow	a + \textstyle \sum_i x + \frac{a}{b} \displaystyle + \sum_i x + \scriptstyle a + b \frac{c}{d}
+array-short-rows	\begin{array}{lcr} a \\ aaa & bbb & ccc \\ & b & c \end{array}
+aligned-many	\begin{aligned} a &= b + c & d &= e & f &< g \\ x + y &\ge 1 & z &= 2 \\ &+ 3 \end{aligned}
+matrix-gap-end	\begin{pmatrix} a \\ b \\[1em] \end{pmatrix}
+cases-tall	|x| = \begin{cases} \dfrac{x}{2} & x \ge 0 \\ \sum_i x_i & \text{else} \\ 0 \end{cases}
+nested-scripts	x_{y_{z_w}}^{a^{b^c}} + {{x}^{2}}_{3}
+overset-operator	a + \underset{i}{\sum} x_i + \overset{a}{\int} f
+stackrel	d \stackrel{a}{\frac{b}{c}} e + a \overset{!}{:=} b + a \overset{x}{-b} c
+dots-before-a-bracket	f(x, \dots) + \bigl( a, \dots \bigr) + \left( \dots \right) + (a \dots b)
+array-double-rule	\begin{array}{rl} a & b \\ \hline\hline\hline c & d \end{array}
+array-star-and-gap	\begin{array}{c} a \\* b \\ [1em] c \\*[1em] d \end{array}
+bmod-before-a-minus	a \bmod -b	a \mskip1mu \mathbin{\text{mod}} \mskip1mu -b
+fraction-in-text	\text{$\frac{1}{2}$ or $\sum_i x_i$}
+classes	( \left( a \right) ( b \left( c \right) , \left( d \right) = \left( e \right) \sum \left( f \right) \left( g \right) + \left( h \right) x ) ( y ) \sin ( z ) , ( u ) = ( v ) \sum ( w ) \sum \sin a, , b
+classes-in-a-script	x^{( \left( a \right) ( b \left( c \right) , \left( d \right) = \left( e \right) \sum \left( f \right) \left( g \right) + \left( h \right) x ) ( y ) \sin ( z ) , ( u ) = ( v ) \sum ( w ) \sum \sin a, , b}
+binomial-with-tall-parts	\binom{x_{y_z}}{\dfrac{a}{b}} + \tbinom{\frac{a}{b}}{\frac{c}{d}}
+leading-point	.5x + 1.5
+
+# every sign, letter and function that this setup of TeX has too
+all-letters-and-signs-1	\alpha \beta \gamma \delta \epsilon \varepsilon \zeta \eta \theta \vartheta \iota \kappa \varkappa \lambda \mu \nu \xi \omicron \pi \varpi \rho \varrho \sigma \varsigma
+all-letters-and-signs-2	\tau \upsilon \phi \varphi \chi \psi \omega \Alpha \Beta \Gamma \Delta \Epsilon \Zeta \Eta \Theta \Iota \Kappa \Lambda \Mu \Nu \Xi \Omicron \Pi \Rho
+all-letters-and-signs-3	\Sigma \Tau \Upsilon \Phi \Chi \Psi \Omega \backslash \vert \| \Vert \% \# \$ \& \infty \partial \nabla \forall \exists \nexists \emptyset \varnothing \hbar
+all-letters-and-signs-4	\ell \Re \Im \aleph \wp \top \angle \measuredangle \triangle \neg \lnot \prime \spadesuit \heartsuit \diamondsuit \clubsuit \flat \natural \sharp \surd \imath \jmath \bot
+all-operations-1	x \pm x \mp x \times x \div x \cdot x \ast x \star x \circ x \bullet x \oplus x \ominus x \otimes x \oslash x \odot x \cap x \cup x \uplus x \sqcap x \sqcup x \setminus f
+all-operations-2	x \wedge x \land x \vee x \lor x \veebar x \dagger x \ddagger x \diamond x \triangleright x \triangleleft x \ltimes x \rtimes x \wr x \amalg f
+all-relations-1	x \le x \leq x \ge x \geq x \leqslant x \geqslant x \ne x \neq x \equiv x \approx x \sim x \simeq x \cong x \approxeq x \propto x \ll x \gg x \lesssim x \gtrsim x \prec f
+all-relations-2	x \succ x \preceq x \succeq x \asymp x \doteq x \triangleq x \in x \notin x \ni x \subset x \supset x \subseteq x \supseteq x \subsetneq x \supsetneq x \sqsubset x \sqsupset x \sqsubseteq x \sqsupseteq x \mid f
+all-relations-3	x \nmid x \parallel x \nparallel x \perp x \vdash x \dashv x \vDash x \models x \nless x \ngtr x \nleq x \ngeq x \nsim x \ncong x \napprox x \nequiv x \nsubset x \nsupset x \nsubseteq x \nsupseteq f
+all-relations-4	x \bowtie x \to x \rightarrow x \gets x \leftarrow x \leftrightarrow x \Rightarrow x \Leftarrow x \Leftrightarrow x \longrightarrow x \longleftarrow x \longleftrightarrow x \Longrightarrow x \Longleftarrow x \Longleftrightarrow x \mapsto x \longmapsto x \hookrightarrow x \hookleftarrow x \twoheadrightarrow f
+all-relations-5	x \rightarrowtail x \rightharpoonup x \rightharpoondown x \leftharpoonup x \leftharpoondown x \rightleftharpoons x \uparrow x \downarrow x \updownarrow x \Uparrow x \Downarrow x \Updownarrow x \nearrow x \searrow x \nwarrow x \swarrow x \nrightarrow x \nleftarrow x \nRightarrow x \nLeftrightarrow f
+all-relations-6	x \rightsquigarrow x \vdots f
+all-brackets-1	\lbrack \{ \lbrace \langle \lfloor \lceil \lvert \lVert \rbrack \} \rbrace \rangle \rfloor \rceil \rvert \rVert
+all-dots-1	x \ldots x \dotsc x \hdots x \cdots x \dotsb x \dotsm y
+all-large-signs-1	\sum \prod \coprod \bigcup \bigcap \bigoplus \bigotimes \bigodot \bigsqcup \biguplus \int \iint \iiint \oint \oiint
+all-functions-1	\arccos_n \arcsin_n \arctan_n \arg_n \cos_n \cosh_n \cot_n \coth_n \csc_n \deg_n \dim_n \exp_n \hom_n \lg_n \ln_n \log_n
+all-functions-2	\sec_n \sin_n \sinh_n \tan_n \tanh_n \det_n \gcd_n \inf_n \lim_n \liminf_n \limsup_n \max_n \min_n \Pr_n \sup_n
+all-negations-1	x \not= x \not< x \not> x \not\le x \not\ge x \not\in x \not\exists x \not\mid x \not\parallel x \not\equiv x \not\sim x \not\cong x \not\approx x \not\subset x \not\supset x \not\subseteq x \not\supseteq x \not\gets x \not\Rightarrow x \not\Leftrightarrow f
+alphabet-double-struck	\mathbb{ABCDEFGHIJKLMNOPQRSTUVWXYZ}
+alphabet-script	\mathcal{ABCDEFGHIJKLMNOPQRSTUVWXYZ}
+alphabet-fraktur	\mathfrak{ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz}
+alphabet-sans	\mathsf{ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz}	\symsf{ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz}
+alphabet-bold	\mathbf{ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz}	\symbf{ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz}
+alphabet-bold-italic	\boldsymbol{ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz}	\symbfit{ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz}
+alphabet-plain	ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz
+alphabet-bold-greek	\boldsymbol{\alpha \beta \gamma \delta \epsilon \varepsilon \zeta \eta \theta \vartheta \iota \kappa \varkappa \lambda \mu \nu \xi \pi \varpi \rho \varrho \sigma \varsigma \tau \upsilon \phi \varphi \chi \psi \omega \partial}	\symbfit{\alpha \beta \gamma \delta \epsilon \varepsilon \zeta \eta \theta \vartheta \iota \kappa \varkappa \lambda \mu \nu \xi \pi \varpi \rho \varrho \sigma \varsigma \tau \upsilon \phi \varphi \chi \psi \omega \partial}
+digits	0123456789 + \mathbf{0123456789} + \mathbb{0123456789}	0123456789 + \symbf{0123456789} + \mathbb{0123456789}
+units	a\hspace{1em}b\hspace{2ex}c\hspace{3pt}d\hspace{4mm}e\hspace{0.5cm}f\hspace{-3mu}g	a\hspace{1em}b\hspace{2ex}c\hspace{3pt}d\hspace{4mm}e\hspace{0.5cm}f\mspace{-3mu}g
+dashes-and-quotes	\text{1--2 --- ``so'' and `x'}
+spaces-in-scripts	x^{a \, b \: c \; d \! e \quad f, g; h}
