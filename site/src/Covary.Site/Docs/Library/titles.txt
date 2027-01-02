@@ -1,5 +1,5 @@
 # What a browser tab and a search engine show for the page of a type, in the words that somebody would search for.
-# A type that is not here has its own name.
+# The page adds "in C#" to them. A type that is not here has its own name.
 Adam = Adam optimization
 AiryFunction = Airy functions
 BandedLu = Banded LU decomposition
@@ -34,7 +34,7 @@ CubicSpline = Cubic spline interpolation
 DensityEstimate = Kernel density estimation (KDE)
 Derivative = Derivative of a function
 DifferentialEquation = Solve differential equations (ODE)
-DifferentialEvolution = Differential evolution, a global search
+DifferentialEvolution = Global optimization by differential evolution
 Dirichlet = Dirichlet distribution
 DiscreteUniform = Discrete uniform distribution
 Dual = Dual numbers, for automatic differentiation
@@ -46,7 +46,7 @@ ErrorFunction = Error function (erf)
 Exponential = Exponential distribution
 ExponentialIntegral = Exponential integral
 ExponentialSmoothing = Exponential smoothing (Holt-Winters)
-Figure = Several charts in one figure
+Figure = Figures with several charts
 Filter = Low-pass and high-pass filters
 FisherF = F-distribution
 FourierTransform = Fourier transform (FFT)
@@ -67,7 +67,7 @@ HaltonSequence = Halton sequence, quasi-random points
 HermitianEigen = Eigenvalues of a Hermitian matrix
 Hessian = Hessian matrix
 Hypergeometric = Hypergeometric distribution
-HypothesisTest = Hypothesis tests: t-test, chi-squared and more
+HypothesisTest = t-test, chi-squared and other hypothesis tests
 Inputs = Regression inputs and dummy variables
 IntegerProgram = Integer programming (MILP)
 Integral = Numerical integration

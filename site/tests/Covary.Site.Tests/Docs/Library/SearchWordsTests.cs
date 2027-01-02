@@ -19,7 +19,7 @@ public class SearchWordsTests
     {
         var titles = Types.Select(SearchWords.TitleOf).ToList();
 
-        Assert.Contains("Cholesky decomposition", titles);
+        Assert.Contains("Cholesky decomposition in C#", titles);
         Assert.Contains("CsvRow", titles); // it is not in titles.txt
         Assert.Equal(titles.Count, titles.Distinct().Count());
     }
@@ -67,8 +67,9 @@ public class SearchWordsTests
         var site = TestSite.LibrarySite;
 
         var page = TestSite.ReadPage(site, "/library/numerics/linear-algebra/cholesky/");
-        Assert.Contains("<title>Cholesky decomposition: Covary</title>", page);
-        Assert.Contains("<meta property=\"og:title\" content=\"Cholesky decomposition\">", page);
+        Assert.Contains("<title>Cholesky decomposition in C#: Covary</title>", page);
+        Assert.Contains("<meta property=\"og:title\" content=\"Cholesky decomposition in C#\">", page);
+        Assert.Matches("<meta property=\"og:description\" content=\"[^\"]+ For C# and .NET.\"", page);
         Assert.Contains("href=\"/library/numerics/linear-algebra/cholesky/index.md\"", page);
         Assert.Matches("<h1>.*Cholesky.*T.*</h1>", page);
 

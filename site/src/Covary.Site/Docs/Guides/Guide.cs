@@ -27,6 +27,14 @@ public sealed record Guide(string Name, string Text)
 
     public string Title => File.Title;
 
+    /// <summary>What a browser tab and a search engine show, in words that somebody would search for.</summary>
+    public string SearchTitle => Name switch
+    {
+        "UseFsharp" => Title,
+        "MoveFromMathNet" => "Math.NET Numerics alternative for C#",
+        _ => $"{Title} in C#",
+    };
+
     /// <summary>The first paragraph, as words.</summary>
     public string Opening => MarkdownFile.TextOf(File.Document.OfType<Markdig.Syntax.ParagraphBlock>().Take(1));
 
