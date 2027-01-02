@@ -27,8 +27,12 @@
         @* the examples start in the language that the reader chose *@
         <script>try { document.documentElement.dataset.code = sessionStorage.getItem("code") ?? "csharp"; } catch { document.documentElement.dataset.code = "csharp"; }</script>
     }
-    @* a message with a link to the page shows the title and the icon *@
+    @* a message with a link to the page shows the title, the description and the icon *@
     <meta property="og:title" content="@Title">
+    @if (!string.IsNullOrEmpty(Description))
+    {
+        <meta property="og:description" content="@Description">
+    }
     <meta property="og:site_name" content="Covary">
     <link rel="icon" href="/favicon.svg">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">

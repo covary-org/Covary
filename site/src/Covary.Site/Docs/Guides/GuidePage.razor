@@ -1,7 +1,7 @@
 @* How to do one common thing. The text comes from site/guide. *@
 @using Markdig.Syntax
 
-<PageFrame Address="@Guide.Address" Title="@Guide.Title" Description="@Guide.Opening"
+<PageFrame Address="@Guide.Address" Title="@Guide.SearchTitle" Description="@Guide.Opening"
            HasText="true" HasEquations="@(Guide.File.Equations.Count > 0)">
     <DocsLayout Page="@Guide.Address">
         <Top>

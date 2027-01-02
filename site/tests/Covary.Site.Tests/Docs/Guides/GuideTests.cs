@@ -37,6 +37,18 @@ public class GuideTests
         Assert.DoesNotContain("class=\"math\"", page);
     }
 
+    [Theory]
+    [InlineData("/guide/fit-data/", "Fit a line or a curve in C#", "Fit a line or a curve")]
+    [InlineData("/guide/move-from-math-net/", "Math.NET Numerics alternative for C#", "Move from Math.NET")]
+    [InlineData("/guide/use-fsharp/", "Notes for F#", "Notes for F#")]
+    public void Build_ForAGuide_PutsSearchWordsInItsHeadAndKeepsItsHeading(string address, string title, string heading)
+    {
+        var page = TestSite.ReadPage(Site, address);
+
+        Assert.Contains($"<title>{title}: Covary</title>", page);
+        Assert.Contains($"<h1>{heading}</h1>", page);
+    }
+
     [Fact]
     public void Build_ForAGuide_LeadsToItsNeighboursInTheMenu()
     {
